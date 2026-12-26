@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>عادل TV</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:#0b0e1a;color:#fff;font-family:Tahoma,Arial,sans-serif}
+body{min-height:100vh;background:radial-gradient(1000px 500px at 80% -10%,#2b1b5e,transparent),radial-gradient(800px 400px at 10% 110%,#063b4d,transparent),#0b0e1a}
+header{display:flex;align-items:center;gap:18px;padding:18px 34px 8px}
+.logo{font-size:44px;font-weight:900;background:linear-gradient(90deg,#ffd54a,#ff7a59,#c86bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo small{font-size:20px}
+.hbtn{margin-inline-start:auto;background:#1c2340;color:#fff;border:2px solid #39406e;border-radius:14px;padding:12px 20px;font-size:20px;cursor:pointer}
+nav{display:flex;gap:14px;padding:12px 34px;flex-wrap:wrap}
+.tab{background:#161c33;color:#cfd6ff;border:3px solid transparent;border-radius:16px;padding:14px 30px;font-size:26px;font-weight:700;cursor:pointer}
+.tab.on{background:linear-gradient(90deg,#6a3df0,#b03df0);color:#fff}
+#groups{display:flex;gap:10px;padding:4px 34px 10px;flex-wrap:wrap;max-height:120px;overflow:auto}
+.chip{background:#141a30;color:#aeb8e8;border:2px solid #2a3157;border-radius:999px;padding:8px 18px;font-size:18px;cursor:pointer}
+.chip.on{background:#ffd54a;color:#221a00;border-color:#ffd54a;font-weight:700}
+#searchRow{padding:0 34px 8px;display:flex;gap:12px;align-items:center}
+#search{flex:1;max-width:560px;background:#11172c;color:#fff;border:2px solid #2a3157;border-radius:14px;padding:12px 18px;font-size:20px}
+#status{color:#9fb0e8;font-size:18px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;padding:14px 34px 50px}
+.card{background:#151b32;border:3px solid transparent;border-radius:18px;padding:14px;cursor:pointer;outline:none;position:relative;min-height:190px}
+.card .thumb{height:105px;border-radius:12px;background:linear-gradient(135deg,#232c52,#3a2560);display:flex;align-items:center;justify-content:center;font-size:52px;overflow:hidden}
+.card .thumb img{width:100%;height:100%;object-fit:contain;background:#0d1122}
+.card h3{margin:12px 0 4px;font-size:20px;line-height:1.35;max-height:54px;overflow:hidden}
+.card p{margin:0;color:#93a2d8;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fav{position:absolute;top:8px;inset-inline-end:8px;background:rgba(0,0,0,.45);border:none;border-radius:50%;width:42px;height:42px;font-size:22px;cursor:pointer;color:#fff}
+:focus,.card:focus,.tab:focus,.chip:focus,.hbtn:focus,button:focus{border-color:#ffd54a!important;box-shadow:0 0 0 3px rgba(255,213,74,.55);outline:none}
+#empty{padding:60px 34px;text-align:center;font-size:26px;color:#c6cff5;line-height:1.9}
+#empty button{background:linear-gradient(90deg,#6a3df0,#b03df0);color:#fff;border:none;border-radius:16px;padding:16px 34px;font-size:24px;cursor:pointer}
+.modal{position:fixed;inset:0;background:rgba(4,6,16,.88);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal.show{display:flex}
+.box{background:#151b32;border:2px solid #39406e;border-radius:22px;padding:28px;width:min(760px,96vw);max-height:92vh;overflow:auto}
+.box h2{margin:0 0 16px;font-size:30px}
+.box input[type=text],.box textarea{width:100%;background:#0d1122;color:#fff;border:2px solid #2a3157;border-radius:12px;padding:13px 16px;font-size:19px;margin:8px 0;font-family:inherit}
+.box textarea{height:110px}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+.btn{background:linear-gradient(90deg,#6a3df0,#b03df0);color:#fff;border:none;border-radius:14px;padding:13px 26px;font-size:20px;cursor:pointer}
+.btn.ghost{background:#232c52}
+.btn.danger{background:#8e2434}
+.note{color:#9fb0e8;font-size:16px;line-height:1.7}
+#player{position:fixed;inset:0;background:#000;display:none;z-index:60}
+#player.show{display:block}
+#video{width:100%;height:100%;background:#000}
+#pbar{position:absolute;left:0;right:0;bottom:0;padding:16px 30px 22px;background:linear-gradient(transparent,rgba(0,0,0,.88));transition:opacity .3s}
+#player.hideui #pbar{opacity:0;pointer-events:none}
+#ptitle{font-size:27px;font-weight:700;margin-bottom:10px;text-shadow:0 2px 8px #000}
+#seek{width:100%;height:28px;accent-color:#ffd54a}
+.pbtns{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pbtn{background:rgba(28,35,64,.92);color:#fff;border:2px solid #46508a;border-radius:12px;padding:10px 18px;font-size:20px;cursor:pointer}
+#qmenu{position:absolute;bottom:150px;inset-inline-end:30px;background:rgba(16,21,42,.97);border:2px solid #46508a;border-radius:16px;padding:12px;display:none;min-width:230px}
+#qmenu.show{display:block}
+#qmenu button{display:block;width:100%;text-align:right;background:none;border:2px solid transparent;color:#fff;font-size:20px;padding:10px 14px;border-radius:10px;cursor:pointer}
+#qmenu button.on{color:#ffd54a;font-weight:700}
+#pmsg{position:absolute;top:36px;left:0;right:0;text-align:center;font-size:24px;text-shadow:0 2px 10px #000;padding:0 30px}
+@media(max-width:700px){.logo{font-size:32px}.tab{font-size:20px;padding:11px 18px}#grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));padding:12px 16px 40px}header,nav,#groups,#searchRow{padding-inline:16px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">📺 عادل <small>TV</small></div>
+  <button class="hbtn" id="addBtn">➕ قائمتي IPTV</button>
+</header>
+<nav id="tabs">
+  <button class="tab" data-sec="live">📺 لايف مباشر</button>
+  <button class="tab" data-sec="movies">🎬 أفلام</button>
+  <button class="tab" data-sec="series">📼 مسلسلات</button>
+  <button class="tab" data-sec="fav">❤️ المفضلة</button>
+  <button class="tab" data-sec="recent">🕘 آخر ما شُوهد</button>
+</nav>
+<div id="searchRow"><input id="search" type="text" placeholder="🔎 بحث..."><span id="status"></span></div>
+<div id="groups"></div>
+<div id="grid"></div>
+<div id="empty" style="display:none"></div>
+
+<div class="modal" id="addModal"><div class="box">
+  <h2>➕ إضافة قائمة IPTV</h2>
+  <div class="note">أضف قائمة اشتراكك أنت. تُحفظ على هذا الجهاز فقط.</div>
+  <input type="text" id="plUrl" placeholder="الصق رابط القائمة M3U / M3U8 هنا">
+  <div class="row"><button class="btn" id="loadUrl">تحميل من الرابط</button>
+  <label class="btn ghost" style="cursor:pointer">📁 رفع ملف .m3u<input type="file" id="plFile" accept=".m3u,.m3u8,text/plain" style="display:none"></label></div>
+  <textarea id="plText" placeholder="أو الصق نص القائمة هنا..."></textarea>
+  <div class="row"><button class="btn" id="loadText">تشغيل النص الملصوق</button>
+  <button class="btn danger" id="delList">🗑 حذف القائمة</button>
+  <button class="btn ghost" id="closeAdd">إغلاق</button></div>
+  <div class="note" id="addMsg"></div>
+</div></div>
+
+<div class="modal" id="epsModal"><div class="box">
+  <h2 id="epsTitle"></h2><div id="epsList" class="row"></div>
+  <div class="row"><button class="btn ghost" id="closeEps">رجوع</button></div>
+</div></div>
+
+<div id="player">
+  <video id="video" playsinline></video>
+  <div id="pmsg"></div>
+  <div id="qmenu"></div>
+  <div id="pbar">
+    <div id="ptitle"></div>
+    <input type="range" id="seek" min="0" max="1000" value="0">
+    <div class="pbtns">
+      <button class="pbtn" id="pBack">⬅ رجوع</button>
+      <button class="pbtn" id="pPrev">⏮ السابق</button>
+      <button class="pbtn" id="pPlay">⏸ إيقاف</button>
+      <button class="pbtn" id="pNext">⏭ التالي</button>
+      <button class="pbtn" id="pRew">⏪ 10</button>
+      <button class="pbtn" id="pFwd">10 ⏩</button>
+      <button class="pbtn" id="pVolDown">🔉</button>
+      <button class="pbtn" id="pVolUp">🔊</button>
+      <button class="pbtn" id="pQuality">⚙ الجودة: أوتوماتيك</button>
+      <button class="pbtn" id="pFull">⛶ ملء الشاشة</button>
+      <span id="ptime" style="font-size:19px"></span>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var items=[],section="live",group="الكل",query="";
+var favs={},recent=[],positions={};
+try{favs=JSON.parse(localStorage.getItem("adelTV_favs")||"{}")}catch(e){}
+try{recent=JSON.parse(localStorage.getItem("adelTV_recent")||"[]")}catch(e){}
+try{positions=JSON.parse(localStorage.getItem("adelTV_pos")||"{}")}catch(e){}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+
+/* ---------- M3U parsing & classification ---------- */
+function parseM3U(text){
+  var lines=String(text||"").split(/\r?\n/),out=[],cur=null;
+  for(var i=0;i<lines.length;i++){
+    var ln=lines[i].trim();if(!ln)continue;
+    if(ln.indexOf("#EXTINF")===0){
+      var comma=ln.lastIndexOf(",");
+      var name=comma>=0?ln.slice(comma+1).trim():"";
+      var attr=function(k){var m=ln.match(new RegExp(k+'="([^"]*)"'));return m?m[1]:""};
+      cur={name:attr("tvg-name")||name,group:attr("group-title")||"عام",logo:attr("tvg-logo")||""};
+      if(name)cur.name=name;
+    }else if(ln.charAt(0)!=="#"){
+      if(!cur)cur={name:ln.split("/").pop(),group:"عام",logo:""};
+      cur.url=ln;cur.sec=classify(cur);out.push(cur);cur=null;
+    }
+  }
+  return out;
+}
+function classify(it){
+  var g=(it.group||"").toLowerCase(),n=(it.name||"").toLowerCase(),u=(it.url||"").toLowerCase();
+  var path=u.split("?")[0];
+  if(/\/series\//.test(path)||/مسلسل|series|season|حلقة|episode/.test(g+" "+n))return"series";
+  if(/\/movie\//.test(path)||/أفلام|افلام|فيلم|movies?|cinema|سينما/.test(g))return"movies";
+  if(/\.(mp4|mkv|webm|avi|mov)$/.test(path)){
+    if(/s\d{1,2}\s*e\d{1,3}|حلقة|episode/.test(n))return"series";
+    return"movies";
+  }
+  if(/\/live\//.test(path)||/مباشر|live|قنوات|channels?|بث/.test(g))return"live";
+  return"live";
+}
+/* series grouping */
+function seriesInfo(name){
+  var m=name.match(/^(.*?)[\s._\-–—]*(?:S(\d{1,2})\s*E(\d{1,3})|الموسم\s*(\d+)\s*الحلقة\s*(\d+)|الحلقة\s*(\d+)|(?:^|[\s\-–—])E(\d{1,3})\b|(?:^|[\s\-–—])(\d{1,3})\s*$)/i);
+  if(!m||!m[1]||m[1].trim().length<2)return null;
+  var season=+(m[2]||m[4]||1),ep=+(m[3]||m[5]||m[6]||m[7]||m[8]||0);
+  if(!ep)return null;
+  return{show:m[1].replace(/[\s._\-–—]+$/,"").trim(),season:season,ep:ep};
+}
+function buildView(){
+  var list;
+  if(section==="fav")list=items.filter(function(it){return favs[it.url]});
+  else if(section==="recent"){
+    list=[];recent.forEach(function(u){var f=items.filter(function(it){return it.url===u})[0];if(f)list.push(f)});
+  }else list=items.filter(function(it){return it.sec===section});
+  if(group!=="الكل")list=list.filter(function(it){return it.group===group});
+  if(query){var q=query.toLowerCase();list=list.filter(function(it){return(it.name+" "+it.group).toLowerCase().indexOf(q)>=0})}
+  if(section==="series"){
+    var shows={},order=[],singles=[];
+    list.forEach(function(it){
+      var si=seriesInfo(it.name);
+      if(si){var key=si.show.toLowerCase();
+        if(!shows[key]){shows[key]={name:si.show,group:it.group,logo:it.logo,eps:[],isShow:true,url:"show:"+key};order.push(shows[key])}
+        shows[key].eps.push({it:it,season:si.season,ep:si.ep});
+        if(!shows[key].logo&&it.logo)shows[key].logo=it.logo;
+      }else singles.push(it);
+    });
+    order.forEach(function(s){s.eps.sort(function(a,b){return a.season-b.season||a.ep-b.ep})});
+    return order.concat(singles);
+  }
+  return list;
+}
+function groupsOf(){
+  var base=section==="fav"?items.filter(function(it){return favs[it.url]}):section==="recent"?[]:items.filter(function(it){return it.sec===section});
+  var seen={},out=["الكل"];
+  base.forEach(function(it){if(it.group&&!seen[it.group]){seen[it.group]=1;out.push(it.group)}});
+  return out;
+}
+var view=[];
+function render(){
+  document.querySelectorAll(".tab").forEach(function(t){t.classList.toggle("on",t.dataset.sec===section)});
+  var gs=groupsOf();if(gs.indexOf(group)<0)group="الكل";
+  $("groups").innerHTML=gs.map(function(g){return'<button class="chip'+(g===group?" on":"")+'" data-g="'+esc(g)+'">'+esc(g)+"</button>"}).join("");
+  $("groups").querySelectorAll(".chip").forEach(function(c){c.onclick=function(){group=c.dataset.g;render()}});
+  view=buildView();
+  var icons={live:"📺",movies:"🎬",series:"📼",fav:"❤️",recent:"🕘"};
+  $("status").textContent=items.length?view.length+" عنصر":"";
+  if(!items.length){
+    $("grid").innerHTML="";$("empty").style.display="block";
+    $("empty").innerHTML="مرحباً بك في عادل TV 📺<br>أضف قائمة IPTV الخاصة باشتراكك لتبدأ المشاهدة.<br><br><button id='emptyAdd'>➕ إضافة قائمتي</button>";
+    $("emptyAdd").onclick=openAdd;return;
+  }
+  $("empty").style.display=view.length?"none":"block";
+  if(!view.length)$("empty").textContent="لا يوجد شيء هنا بعد.";
+  $("grid").innerHTML=view.slice(0,600).map(function(it,i){
+    var sub=it.isShow?it.eps.length+" حلقة":it.group;
+    var fav=!it.isShow&&favs[it.url];
+    return'<div class="card" tabindex="0" data-i="'+i+'">'+
+      (it.isShow?"":'<button class="fav" data-fav="'+i+'" title="المفضلة">'+(fav?"❤️":"🤍")+"</button>")+
+      '<div class="thumb">'+(it.logo?'<img loading="lazy" src="'+esc(it.logo)+'" onerror="this.remove()">':icons[section]||"📺")+"</div>"+
+      "<h3>"+esc(it.name)+"</h3><p>"+esc(sub)+"</p></div>";
+  }).join("");
+  $("grid").querySelectorAll(".card").forEach(function(card){
+    var it=view[+card.dataset.i];
+    card.onclick=function(e){
+      if(e.target.dataset&&e.target.dataset.fav!==undefined&&e.target.classList.contains("fav"))return;
+      openItem(it);
+    };
+    card.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();openItem(it)}};
+  });
+  $("grid").querySelectorAll("[data-fav]").forEach(function(b){
+    b.onclick=function(e){e.stopPropagation();var it=view[+b.dataset.fav];
+      if(favs[it.url])delete favs[it.url];else favs[it.url]=1;
+      save("adelTV_favs",favs);render();};
+  });
+}
+function openItem(it){
+  if(it.isShow){
+    $("epsTitle").textContent="📼 "+it.name;
+    $("epsList").innerHTML=it.eps.map(function(e,i){
+      return'<button class="btn ghost" data-ep="'+i+'">م'+e.season+" ح"+e.ep+"</button>"}).join("");
+    $("epsModal").classList.add("show");
+    $("epsList").querySelectorAll("[data-ep]").forEach(function(b){
+      b.onclick=function(){$("epsModal").classList.remove("show");
+        playList(it.eps.map(function(e){return e.it}),+b.dataset.ep)};
+    });
+    var f=$("epsList").querySelector("button");if(f)f.focus();
+  }else{
+    var plain=view.filter(function(v){return!v.isShow});
+    playList(plain,plain.indexOf(it));
+  }
+}
+document.querySelectorAll(".tab").forEach(function(t){
+  t.onclick=function(){section=t.dataset.sec;group="الكل";render();
+    var c=$("grid").querySelector(".card");if(c)c.focus();};
+});
+$("search").oninput=function(){query=this.value.trim();render()};
+$("closeEps").onclick=function(){$("epsModal").classList.remove("show")};
+
+/* ---------- playlist add ---------- */
+function openAdd(){$("addModal").classList.add("show");$("plUrl").focus()}
+$("addBtn").onclick=openAdd;
+$("closeAdd").onclick=function(){$("addModal").classList.remove("show")};
+function setList(text,srcLabel){
+  var parsed=parseM3U(text);
+  if(!parsed.length){$("addMsg").textContent="⚠ لم أجد قنوات أو أفلاماً في هذه القائمة. تأكد من الرابط أو الملف.";return false}
+  items=parsed;
+  var saved=true;
+  try{localStorage.setItem("adelTV_list",text)}catch(e){saved=false}
+  $("addModal").classList.remove("show");section="live";group="الكل";render();
+  var c={live:0,movies:0,series:0};items.forEach(function(it){c[it.sec]++});
+  $("status").textContent="تم: 📺 "+c.live+" لايف | 🎬 "+c.movies+" أفلام | 📼 "+c.series+" مسلسلات"+(saved?"":" (القائمة كبيرة، قد لا تبقى بعد الإغلاق)");
+  var card=$("grid").querySelector(".card");if(card)card.focus();
+  return true;
+}
+$("loadUrl").onclick=function(){
+  var url=$("plUrl").value.trim();if(!url){$("addMsg").textContent="الصق رابط القائمة أولاً.";return}
+  $("addMsg").textContent="جارٍ التحميل...";
+  fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.text()})
+    .then(function(t){setList(t)})
+    .catch(function(){
+      $("addMsg").innerHTML="⚠ تعذّر تحميل الرابط من الشاشة (قد يمنع الخادم ذلك). جرّب: افتح الرابط على هاتفك، نزّل ملف القائمة، ثم ارفعه هنا بزر «رفع ملف»، أو الصق نص القائمة.";
+    });
+};
+$("plFile").onchange=function(){
+  var f=this.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){setList(String(r.result||""))};
+  r.onerror=function(){$("addMsg").textContent="⚠ تعذّرت قراءة الملف."};
+  r.readAsText(f);
+};
+$("loadText").onclick=function(){setList($("plText").value)};
+$("delList").onclick=function(){
+  items=[];try{localStorage.removeItem("adelTV_list")}catch(e){}
+  $("addModal").classList.remove("show");render();
+};
+try{var savedList=localStorage.getItem("adelTV_list");if(savedList)items=parseM3U(savedList)}catch(e){}
+render();
+
+/* ---------- player ---------- */
+var video=$("video"),hls=null,queue=[],qIndex=-1,curItem=null,hideTimer=null,seeking=false;
+function fmt(s){if(!isFinite(s)||s<0)return"--:--";s=Math.floor(s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
+  return(h?h+":":"")+(m<10&&h?"0":"")+m+":"+(x<10?"0":"")+x}
+function showUI(){$("player").classList.remove("hideui");clearTimeout(hideTimer);
+  hideTimer=setTimeout(function(){if(!video.paused)$("player").classList.add("hideui")},4500)}
+function pmsg(t){$("pmsg").textContent=t||""}
+function destroyHls(){if(hls){try{hls.destroy()}catch(e){}hls=null}}
+function playList(list,idx){if(!list.length||idx<0)return;queue=list;qIndex=idx;playCurrent()}
+function playCurrent(){
+  curItem=queue[qIndex];if(!curItem)return;
+  $("player").classList.add("show");
+  $("ptitle").textContent=curItem.name;
+  $("qmenu").classList.remove("show");
+  setQualityLabel("أوتوماتيك");
+  pmsg("جارٍ التشغيل...");
+  recent=[curItem.url].concat(recent.filter(function(u){return u!==curItem.url})).slice(0,60);
+  save("adelTV_recent",recent);
+  destroyHls();video.removeAttribute("src");video.load();
+  var url=curItem.url,isHls=/\.m3u8($|\?)/i.test(url);
+  var resume=function(){
+    if(curItem.sec!=="live"&&positions[curItem.url]>20&&isFinite(video.duration)&&positions[curItem.url]<video.duration-30){
+      try{video.currentTime=positions[curItem.url]}catch(e){}
+    }
+  };
+  video.onloadedmetadata=function(){resume();updateTime()};
+  if(isHls&&window.Hls&&Hls.isSupported()){
+    hls=new Hls({capLevelToPlayerSize:true,autoStartLoad:true});
+    hls.loadSource(url);hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED,function(){pmsg("");video.play().catch(function(){})});
+    hls.on(Hls.Events.LEVEL_SWITCHED,function(ev,d){updateQualityLabel()});
+    hls.on(Hls.Events.ERROR,function(ev,d){
+      if(d.fatal){
+        if(d.type===Hls.ErrorTypes.NETWORK_ERROR){pmsg("⚠ تعذّر الوصول إلى البث. قد يكون الرابط متوقفاً أو يمنع الخادم الشاشة.");try{hls.startLoad()}catch(e){}}
+        else if(d.type===Hls.ErrorTypes.MEDIA_ERROR){try{hls.recoverMediaError()}catch(e){}}
+        else pmsg("⚠ تعذّر تشغيل هذا البث على الشاشة.");
+      }
+    });
+  }else{
+    video.src=url;
+    video.play().then(function(){pmsg("")}).catch(function(){pmsg("اضغط ▶ للتشغيل")});
+  }
+  showUI();$("pPlay").focus();
+}
+function stopPlayer(){
+  savePos();destroyHls();video.pause();video.removeAttribute("src");video.load();
+  $("player").classList.remove("show");curItem=null;render();
+  var c=$("grid").querySelector(".card");if(c)c.focus();
+}
+function savePos(){
+  if(curItem&&curItem.sec!=="live"&&video.currentTime>5){
+    positions[curItem.url]=video.currentTime;save("adelTV_pos",positions);
+  }
+}
+setInterval(function(){if(curItem&&!video.paused)savePos()},10000);
+function updateTime(){
+  var d=video.duration;
+  $("ptime").textContent=fmt(video.currentTime)+(isFinite(d)?" / "+fmt(d):" • مباشر");
+  if(!seeking&&isFinite(d)&&d>0)$("seek").value=Math.round(video.currentTime/d*1000);
+}
+video.ontimeupdate=updateTime;
+video.onplay=function(){$("pPlay").textContent="⏸ إيقاف";pmsg("");showUI()};
+video.onpause=function(){$("pPlay").textContent="▶ تشغيل";showUI();savePos()};
+video.onwaiting=function(){pmsg("جارٍ التحميل...")};
+video.onplaying=function(){pmsg("")};
+video.onerror=function(){if(curItem)pmsg("⚠ تعذّر تشغيل هذا الملف على الشاشة (صيغة أو حماية خادم).")};
+video.onended=function(){if(qIndex<queue.length-1){qIndex++;playCurrent()}};
+$("pPlay").onclick=function(){video.paused?video.play():video.pause();showUI()};
+$("pBack").onclick=stopPlayer;
+$("pNext").onclick=function(){if(qIndex<queue.length-1){savePos();qIndex++;playCurrent()}};
+$("pPrev").onclick=function(){if(qIndex>0){savePos();qIndex--;playCurrent()}};
+$("pRew").onclick=function(){video.currentTime=Math.max(0,video.currentTime-10);showUI()};
+$("pFwd").onclick=function(){video.currentTime=video.currentTime+10;showUI()};
+$("pVolUp").onclick=function(){video.volume=Math.min(1,video.volume+0.1);showUI()};
+$("pVolDown").onclick=function(){video.volume=Math.max(0,video.volume-0.1);showUI()};
+$("pFull").onclick=function(){
+  var el=$("player");
+  if(document.fullscreenElement)document.exitFullscreen();
+  else if(el.requestFullscreen)el.requestFullscreen();
+  else if(video.webkitEnterFullscreen)video.webkitEnterFullscreen();
+};
+$("seek").oninput=function(){seeking=true;
+  if(isFinite(video.duration))$("ptime").textContent=fmt(this.value/1000*video.duration)+" / "+fmt(video.duration)};
+$("seek").onchange=function(){seeking=false;
+  if(isFinite(video.duration))video.currentTime=this.value/1000*video.duration;showUI()};
+$("player").addEventListener("mousemove",showUI);
+$("player").addEventListener("click",function(e){if(e.target===video){video.paused?video.play():video.pause();showUI()}});
+
+/* qualities */
+function levelLabel(l){
+  var h=l.height||0;
+  if(h)return h+"p";
+  if(l.bitrate)return Math.round(l.bitrate/1000)+" kbps";
+  return"جودة";
+}
+function setQualityLabel(t){$("pQuality").textContent="⚙ الجودة: "+t}
+function updateQualityLabel(){
+  if(hls&&hls.autoLevelEnabled)setQualityLabel("أوتوماتيك"+(hls.levels[hls.currentLevel]?" ("+levelLabel(hls.levels[hls.currentLevel])+")":""));
+  else if(hls&&hls.levels[hls.currentLevel])setQualityLabel(levelLabel(hls.levels[hls.currentLevel]));
+}
+$("pQuality").onclick=function(){
+  var menu=$("qmenu");showUI();
+  if(menu.classList.contains("show")){menu.classList.remove("show");return}
+  var html="";
+  if(hls&&hls.levels&&hls.levels.length>1){
+    html+='<button data-q="-1" class="'+(hls.autoLevelEnabled?"on":"")+'">✨ أوتوماتيك (الأفضل للايف)</button>';
+    var lv=hls.levels.map(function(l,i){return{l:l,i:i}}).sort(function(a,b){return(a.l.height||a.l.bitrate)-(b.l.height||b.l.bitrate)});
+    lv.forEach(function(x){
+      html+='<button data-q="'+x.i+'" class="'+(!hls.autoLevelEnabled&&hls.currentLevel===x.i?"on":"")+'">'+levelLabel(x.l)+"</button>";
+    });
+  }else if(hls&&hls.levels&&hls.levels.length===1){
+    html='<button class="on">'+levelLabel(hls.levels[0])+" — جودة واحدة في هذا البث</button>";
+  }else{
+    var res=video.videoHeight?video.videoHeight+"p":"";
+    html='<button class="on">'+(res?res+" — ":"")+"جودة ثابتة في هذا الملف</button>";
+  }
+  menu.innerHTML=html;menu.classList.add("show");
+  menu.querySelectorAll("[data-q]").forEach(function(b){
+    b.onclick=function(){
+      if(hls){hls.currentLevel=+b.dataset.q;updateQualityLabel()}
+      menu.classList.remove("show");showUI();
+    };
+  });
+  var f=menu.querySelector("button");if(f)f.focus();
+};
+
+/* remote / keyboard navigation */
+document.addEventListener("keydown",function(e){
+  var k=e.key,code=e.keyCode;
+  var back=(k==="Escape"||k==="Backspace"&&document.activeElement.tagName!=="INPUT"&&document.activeElement.tagName!=="TEXTAREA"||code===461||code===10009||code===8&&document.activeElement.tagName!=="INPUT");
+  if($("player").classList.contains("show")){
+    showUI();
+    if(back){e.preventDefault();
+      if($("qmenu").classList.contains("show"))$("qmenu").classList.remove("show");
+      else stopPlayer();return}
+    if(k==="MediaPlayPause"||code===415||code===19){e.preventDefault();video.paused?video.play():video.pause();return}
+    if(k==="MediaFastForward"){video.currentTime+=10;return}
+    if(k==="MediaRewind"){video.currentTime-=10;return}
+    if(k==="ArrowLeft"&&document.activeElement.tagName!=="INPUT"){/* rtl: left = forward visually handled by focus */ }
+    return;
+  }
+  if(back){
+    if($("epsModal").classList.contains("show")){$("epsModal").classList.remove("show");e.preventDefault();return}
+    if($("addModal").classList.contains("show")){$("addModal").classList.remove("show");e.preventDefault();return}
+  }
+  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].indexOf(k)>=0){
+    var ae=document.activeElement;
+    if(ae&&ae.id==="search"&&(k==="ArrowLeft"||k==="ArrowRight"))return;
+    e.preventDefault();moveFocus(k);
+  }
+});
+function moveFocus(dir){
+  var els=Array.prototype.slice.call(document.querySelectorAll(
+    ".modal.show button,.modal.show input,.modal.show textarea,.modal.show label,"+
+    "header button,nav .tab,#search,#groups .chip,#grid .card,#empty button"))
+    .filter(function(el){return el.offsetParent!==null});
+  if(!els.length)return;
+  var cur=document.activeElement,idx=els.indexOf(cur);
+  if(idx<0){els[0].focus();return}
+  var r=cur.getBoundingClientRect(),best=null,bestScore=1e18;
+  els.forEach(function(el){
+    if(el===cur)return;
+    var b=el.getBoundingClientRect();
+    var dx=(b.left+b.width/2)-(r.left+r.width/2),dy=(b.top+b.height/2)-(r.top+r.height/2);
+    var ok=false,score=0;
+    if(dir==="ArrowDown"&&dy>10){ok=true;score=dy*3+Math.abs(dx)}
+    if(dir==="ArrowUp"&&dy<-10){ok=true;score=-dy*3+Math.abs(dx)}
+    if(dir==="ArrowLeft"&&dx<-10){ok=true;score=-dx*3+Math.abs(dy)}
+    if(dir==="ArrowRight"&&dx>10){ok=true;score=dx*3+Math.abs(dy)}
+    if(ok&&score<bestScore){bestScore=score;best=el}
+  });
+  if(best){best.focus();best.scrollIntoView({block:"nearest"})}
+}
+</script>
+</body>
+</html>
