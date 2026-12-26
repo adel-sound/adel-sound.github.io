@@ -35,7 +35,7 @@ nav{display:flex;gap:14px;padding:12px 34px;flex-wrap:wrap}
 .modal.show{display:flex}
 .box{background:#151b32;border:2px solid #39406e;border-radius:22px;padding:28px;width:min(760px,96vw);max-height:92vh;overflow:auto}
 .box h2{margin:0 0 16px;font-size:30px}
-.box input[type=text],.box textarea{width:100%;background:#0d1122;color:#fff;border:2px solid #2a3157;border-radius:12px;padding:13px 16px;font-size:19px;margin:8px 0;font-family:inherit}
+.box input[type=text],.box input[type=password],.box textarea{width:100%;background:#0d1122;color:#fff;border:2px solid #2a3157;border-radius:12px;padding:13px 16px;font-size:19px;margin:8px 0;font-family:inherit}
 .box textarea{height:110px}
 .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
 .btn{background:linear-gradient(90deg,#6a3df0,#b03df0);color:#fff;border:none;border-radius:14px;padding:13px 26px;font-size:20px;cursor:pointer}
@@ -62,7 +62,7 @@ nav{display:flex;gap:14px;padding:12px 34px;flex-wrap:wrap}
 <body>
 <header>
   <div class="logo">📺 عادل <small>TV</small></div>
-  <button class="hbtn" id="addBtn">➕ قائمتي IPTV</button>
+  <button class="hbtn" id="addBtn">⚙️ الإعدادات</button>
 </header>
 <nav id="tabs">
   <button class="tab" data-sec="live">📺 لايف مباشر</button>
@@ -77,15 +77,42 @@ nav{display:flex;gap:14px;padding:12px 34px;flex-wrap:wrap}
 <div id="empty" style="display:none"></div>
 
 <div class="modal" id="addModal"><div class="box">
-  <h2>➕ إضافة قائمة IPTV</h2>
-  <div class="note">أضف قائمة اشتراكك أنت. تُحفظ على هذا الجهاز فقط.</div>
-  <input type="text" id="plUrl" placeholder="الصق رابط القائمة M3U / M3U8 هنا">
-  <div class="row"><button class="btn" id="loadUrl">تحميل من الرابط</button>
-  <label class="btn ghost" style="cursor:pointer">📁 رفع ملف .m3u<input type="file" id="plFile" accept=".m3u,.m3u8,text/plain" style="display:none"></label></div>
-  <textarea id="plText" placeholder="أو الصق نص القائمة هنا..."></textarea>
-  <div class="row"><button class="btn" id="loadText">تشغيل النص الملصوق</button>
-  <button class="btn danger" id="delList">🗑 حذف القائمة</button>
-  <button class="btn ghost" id="closeAdd">إغلاق</button></div>
+  <h2>⚙️ الإعدادات — إضافة اشتراكك</h2>
+  <div class="note" id="connInfo">لا يوجد اتصال محفوظ بعد.</div>
+  <div class="row">
+    <button class="btn" data-settab="m3u">📄 M3U</button>
+    <button class="btn ghost" data-settab="xtream">🔑 Xtream Codes</button>
+    <button class="btn ghost" data-settab="portal">🌐 Portal (Stalker)</button>
+  </div>
+
+  <div id="set-m3u">
+    <div class="note">أضف قائمة اشتراكك أنت. تُحفظ على هذا الجهاز فقط.</div>
+    <input type="text" id="plUrl" placeholder="الصق رابط القائمة M3U / M3U8 هنا">
+    <div class="row"><button class="btn" id="loadUrl">تحميل من الرابط</button>
+    <label class="btn ghost" style="cursor:pointer">📁 رفع ملف .m3u<input type="file" id="plFile" accept=".m3u,.m3u8,text/plain" style="display:none"></label></div>
+    <textarea id="plText" placeholder="أو الصق نص القائمة هنا..."></textarea>
+    <div class="row"><button class="btn" id="loadText">تشغيل النص الملصوق</button></div>
+  </div>
+
+  <div id="set-xtream" style="display:none">
+    <div class="note">بيانات اشتراك Xtream من مزوّدك. تُرسل لسيرفرك أنت فقط وتُحفظ على هذا الجهاز.</div>
+    <input type="text" id="xtServer" placeholder="السيرفر: مثال host:8080 أو http://host:8080">
+    <input type="text" id="xtUser" placeholder="اسم المستخدم">
+    <input type="password" id="xtPass" placeholder="كلمة المرور">
+    <div class="row"><button class="btn" id="xtConnect">🔑 اتصال وجلب القنوات</button></div>
+  </div>
+
+  <div id="set-portal" style="display:none">
+    <div class="note">رابط البوابة وعنوان MAC من اشتراكك. تنبيه بصدق: كثير من البوابات تمنع متصفح الشاشة، فقد لا يعمل Portal هنا؛ إن فشل جرّب M3U أو Xtream من مزوّدك.</div>
+    <input type="text" id="ptUrl" placeholder="رابط البوابة: مثال http://host/c/ أو http://host:8080">
+    <input type="text" id="ptMac" placeholder="MAC address: مثال 00:1A:79:XX:XX:XX">
+    <div class="row"><button class="btn" id="ptConnect">🌐 اتصال بالبوابة</button></div>
+  </div>
+
+  <div class="row">
+    <button class="btn danger" id="delList">🗑 حذف الاتصال والقائمة</button>
+    <button class="btn ghost" id="closeAdd">إغلاق</button>
+  </div>
   <div class="note" id="addMsg"></div>
 </div></div>
 
@@ -176,6 +203,7 @@ function buildView(){
   if(section==="series"){
     var shows={},order=[],singles=[];
     list.forEach(function(it){
+      if(it.isXtreamSeries){order.push(it);return}
       var si=seriesInfo(it.name);
       if(si){var key=si.show.toLowerCase();
         if(!shows[key]){shows[key]={name:si.show,group:it.group,logo:it.logo,eps:[],isShow:true,url:"show:"+key};order.push(shows[key])}
@@ -205,13 +233,13 @@ function render(){
   $("status").textContent=items.length?view.length+" عنصر":"";
   if(!items.length){
     $("grid").innerHTML="";$("empty").style.display="block";
-    $("empty").innerHTML="مرحباً بك في عادل TV 📺<br>أضف قائمة IPTV الخاصة باشتراكك لتبدأ المشاهدة.<br><br><button id='emptyAdd'>➕ إضافة قائمتي</button>";
+    $("empty").innerHTML="مرحباً بك في عادل TV 📺<br>أضف اشتراكك من الإعدادات: M3U أو Xtream أو Portal.<br><br><button id='emptyAdd'>⚙️ الإعدادات</button>";
     $("emptyAdd").onclick=openAdd;return;
   }
   $("empty").style.display=view.length?"none":"block";
   if(!view.length)$("empty").textContent="لا يوجد شيء هنا بعد.";
   $("grid").innerHTML=view.slice(0,600).map(function(it,i){
-    var sub=it.isShow?it.eps.length+" حلقة":it.group;
+    var sub=it.isXtreamSeries?"اضغط لعرض الحلقات":it.isShow?it.eps.length+" حلقة":it.group;
     var fav=!it.isShow&&favs[it.url];
     return'<div class="card" tabindex="0" data-i="'+i+'">'+
       (it.isShow?"":'<button class="fav" data-fav="'+i+'" title="المفضلة">'+(fav?"❤️":"🤍")+"</button>")+
@@ -233,6 +261,7 @@ function render(){
   });
 }
 function openItem(it){
+  if(it.isXtreamSeries){openXtreamSeries(it);return}
   if(it.isShow){
     $("epsTitle").textContent="📼 "+it.name;
     $("epsList").innerHTML=it.eps.map(function(e,i){
@@ -255,16 +284,223 @@ document.querySelectorAll(".tab").forEach(function(t){
 $("search").oninput=function(){query=this.value.trim();render()};
 $("closeEps").onclick=function(){$("epsModal").classList.remove("show")};
 
+/* ---------- connection state ---------- */
+var conn=null;
+try{conn=JSON.parse(localStorage.getItem("adelTV_conn")||"null")}catch(e){}
+function connLabel(){
+  if(!conn)return"لا يوجد اتصال محفوظ بعد.";
+  if(conn.type==="xtream")return"الاتصال الحالي: 🔑 Xtream — "+conn.server+" ("+conn.user+")";
+  if(conn.type==="portal")return"الاتصال الحالي: 🌐 Portal — "+conn.portal+" ("+conn.mac+")";
+  return"الاتصال الحالي: 📄 M3U";
+}
+function saveConn(c){conn=c;try{localStorage.setItem("adelTV_conn",JSON.stringify(c))}catch(e){}
+  $("connInfo").textContent=connLabel()}
+function setItems(newItems,c){
+  if(!newItems.length){$("addMsg").textContent="⚠ لم أجد قنوات أو أفلاماً. تأكد من البيانات.";return false}
+  items=newItems;saveConn(c);
+  var saved=true;
+  try{localStorage.setItem("adelTV_items",JSON.stringify(items))}catch(e){saved=false}
+  $("addModal").classList.remove("show");section="live";group="الكل";render();
+  var cnt={live:0,movies:0,series:0};items.forEach(function(it){cnt[it.sec]++});
+  $("status").textContent="تم: 📺 "+cnt.live+" لايف | 🎬 "+cnt.movies+" أفلام | 📼 "+cnt.series+" مسلسلات"+(saved?"":" (القائمة كبيرة، قد لا تبقى بعد الإغلاق)");
+  var card=$("grid").querySelector(".card");if(card)card.focus();
+  return true;
+}
+function fetchJSON(url,opts){
+  opts=opts||{};
+  var ctl=("AbortController" in window)?new AbortController():null;
+  if(ctl){opts.signal=ctl.signal;setTimeout(function(){try{ctl.abort()}catch(e){}},25000)}
+  return fetch(url,opts).then(function(r){
+    if(!r.ok)throw new Error("http"+r.status);
+    return r.text();
+  }).then(function(t){
+    try{return JSON.parse(t)}catch(e){throw new Error("badjson")}
+  });
+}
+function errText(e,what){
+  if(e&&e.name==="AbortError")return"⚠ السيرفر لا يرد (انتهت المهلة). تأكد من عنوان السيرفر والإنترنت.";
+  return"⚠ تعذّر "+what+". قد تكون البيانات خاطئة، أو يمنع السيرفر متصفح الشاشة (CORS).";
+}
+
+/* ---------- Xtream Codes ---------- */
+function xtBase(server){
+  var v=String(server||"").trim().replace(/\/+$/,"");
+  if(!/^https?:\/\//i.test(v))v="http://"+v;
+  v=v.replace(/\/(player_api\.php|get\.php).*$/i,"");
+  return v;
+}
+function xtApi(c,action,extra){
+  return c.server+"/player_api.php?username="+encodeURIComponent(c.user)+
+    "&password="+encodeURIComponent(c.pass)+(action?"&action="+action:"")+(extra||"");
+}
+function xtStreamUrl(c,kind,id,ext){
+  return c.server+"/"+kind+"/"+encodeURIComponent(c.user)+"/"+encodeURIComponent(c.pass)+
+    "/"+encodeURIComponent(id)+"."+(ext||"m3u8");
+}
+function xtMapCats(arr){
+  var m={};(arr||[]).forEach(function(x){m[String(x.category_id)]=x.category_name||"عام"});return m;
+}
+function connectXtream(){
+  var c={type:"xtream",server:xtBase($("xtServer").value),
+    user:$("xtUser").value.trim(),pass:$("xtPass").value};
+  if(!$("xtServer").value.trim()||!c.user||!c.pass){
+    $("addMsg").textContent="املأ السيرفر واسم المستخدم وكلمة المرور.";return}
+  $("addMsg").textContent="جارٍ الاتصال بالسيرفر...";
+  fetchJSON(xtApi(c,"")).then(function(auth){
+    if(!auth||!auth.user_info||String(auth.user_info.auth)!=="1")
+      throw new Error("auth");
+    $("addMsg").textContent="تم تسجيل الدخول، جارٍ جلب القنوات والأفلام والمسلسلات...";
+    return Promise.all([
+      fetchJSON(xtApi(c,"get_live_categories")).catch(function(){return[]}),
+      fetchJSON(xtApi(c,"get_vod_categories")).catch(function(){return[]}),
+      fetchJSON(xtApi(c,"get_series_categories")).catch(function(){return[]}),
+      fetchJSON(xtApi(c,"get_live_streams")),
+      fetchJSON(xtApi(c,"get_vod_streams")).catch(function(){return[]}),
+      fetchJSON(xtApi(c,"get_series")).catch(function(){return[]})
+    ]);
+  }).then(function(r){
+    var lc=xtMapCats(r[0]),vc=xtMapCats(r[1]),sc=xtMapCats(r[2]),out=[];
+    (r[3]||[]).forEach(function(x){out.push({name:x.name||"",group:lc[String(x.category_id)]||"عام",
+      logo:x.stream_icon||"",sec:"live",url:xtStreamUrl(c,"live",x.stream_id,"m3u8")})});
+    (r[4]||[]).forEach(function(x){out.push({name:x.name||"",group:vc[String(x.category_id)]||"عام",
+      logo:x.stream_icon||"",sec:"movies",
+      url:xtStreamUrl(c,"movie",x.stream_id,x.container_extension||"mp4")})});
+    (r[5]||[]).forEach(function(x){out.push({name:x.name||"",group:sc[String(x.category_id)]||"عام",
+      logo:x.cover||x.stream_icon||"",sec:"series",isShow:true,isXtreamSeries:true,
+      seriesId:x.series_id,url:"xtream-series:"+x.series_id})});
+    if(setItems(out,c))$("addMsg").textContent="";
+  }).catch(function(e){
+    $("addMsg").textContent=(e&&e.message==="auth")
+      ?"⚠ بيانات Xtream غير صحيحة أو الاشتراك منتهٍ. راجع اسم المستخدم وكلمة المرور."
+      :errText(e,"الاتصال بسيرفر Xtream");
+  });
+}
+function openXtreamSeries(it){
+  if(!conn||conn.type!=="xtream")return;
+  $("epsTitle").textContent="📼 "+it.name;
+  $("epsList").innerHTML='<span class="note">جارٍ جلب الحلقات...</span>';
+  $("epsModal").classList.add("show");
+  fetchJSON(xtApi(conn,"get_series_info","&series_id="+encodeURIComponent(it.seriesId)))
+  .then(function(info){
+    var eps=[],seasons=(info&&info.episodes)||{};
+    Object.keys(seasons).sort(function(a,b){return a-b}).forEach(function(sn){
+      (seasons[sn]||[]).slice().sort(function(a,b){
+        return (+a.episode_num||0)-(+b.episode_num||0)}).forEach(function(ep){
+        eps.push({season:+sn,ep:+ep.episode_num||eps.length+1,it:{
+          name:it.name+" — م"+sn+" ح"+(ep.episode_num||"")+(ep.title?" "+ep.title:""),
+          group:it.group,logo:it.logo,sec:"series",
+          url:xtStreamUrl(conn,"series",ep.id,ep.container_extension||"mp4")}});
+      });
+    });
+    if(!eps.length){$("epsList").innerHTML='<span class="note">لا توجد حلقات في هذا المسلسل.</span>';return}
+    $("epsList").innerHTML=eps.map(function(e,i){
+      return'<button class="btn ghost" data-ep="'+i+'">م'+e.season+" ح"+e.ep+"</button>"}).join("");
+    $("epsList").querySelectorAll("[data-ep]").forEach(function(b){
+      b.onclick=function(){$("epsModal").classList.remove("show");
+        playList(eps.map(function(e){return e.it}),+b.dataset.ep)};
+    });
+    var f=$("epsList").querySelector("button");if(f)f.focus();
+  }).catch(function(e){
+    $("epsList").innerHTML='<span class="note">'+errText(e,"جلب الحلقات")+"</span>";
+  });
+}
+
+/* ---------- Portal / Stalker ---------- */
+function ptBase(portal){
+  var v=String(portal||"").trim().replace(/\/+$/,"");
+  if(!/^https?:\/\//i.test(v))v="http://"+v;
+  v=v.replace(/\/c$/i,"").replace(/\/stalker_portal.*$/i,"");
+  return v;
+}
+function ptApi(c,type,action,extra,token){
+  return c.portal+"/portal.php?type="+type+"&action="+action+
+    "&token="+encodeURIComponent(token||"")+"&JsHttpRequest=1-xml"+(extra||"");
+}
+function ptFetch(c,url){
+  /* المتصفح يمنع ترويسات Cookie/User-Agent الحقيقية؛ نرسل ما يسمح به فقط */
+  return fetchJSON(url,{credentials:"include",headers:{
+    "X-User-Agent":"Model: MAG250; Link: WiFi",
+    "X-Mac":c.mac
+  }});
+}
+function ptItems(data,sec,group){
+  var arr=(data&&data.js&&(data.js.data||data.js))||[];
+  if(!Array.isArray(arr))arr=[];
+  return arr.filter(function(x){return x&&(x.cmd||x.name)}).map(function(x){
+    return{name:x.name||x.o_name||"",group:x.genres_str||group||"عام",
+      logo:x.logo||x.screenshot_uri||"",sec:sec,
+      portalCmd:x.cmd||"",portalId:x.id||"",
+      url:"portal:"+sec+":"+(x.id||x.cmd||x.name)};
+  });
+}
+function connectPortal(){
+  var c={type:"portal",portal:ptBase($("ptUrl").value),
+    mac:$("ptMac").value.trim().toUpperCase()};
+  if(!$("ptUrl").value.trim()||!c.mac){
+    $("addMsg").textContent="املأ رابط البوابة وعنوان MAC.";return}
+  $("addMsg").textContent="جارٍ الاتصال بالبوابة...";
+  ptFetch(c,ptApi(c,"stb","handshake")).then(function(h){
+    var token=h&&h.js&&h.js.token;
+    if(!token)throw new Error("notoken");
+    c.token=token;
+    $("addMsg").textContent="تم الاتصال بالبوابة، جارٍ جلب القنوات...";
+    return Promise.all([
+      ptFetch(c,ptApi(c,"itv","get_all_channels","",token)).catch(function(){return null}),
+      ptFetch(c,ptApi(c,"vod","get_ordered_list","&p=1",token)).catch(function(){return null}),
+      ptFetch(c,ptApi(c,"series","get_ordered_list","&p=1",token)).catch(function(){return null})
+    ]);
+  }).then(function(r){
+    var out=ptItems(r[0],"live","قنوات")
+      .concat(ptItems(r[1],"movies","أفلام"))
+      .concat(ptItems(r[2],"series","مسلسلات"));
+    if(!out.length)throw new Error("empty");
+    if(setItems(out,c))$("addMsg").textContent="";
+  }).catch(function(){
+    $("addMsg").textContent="⚠ تعذّر عمل Portal من متصفح الشاشة. كثير من البوابات تمنع المتصفح (CORS/ترويسات MAC). اطلب من مزوّدك رابط M3U أو بيانات Xtream واستخدمهما هنا.";
+  });
+}
+function resolvePortalUrl(it){
+  var type=it.sec==="live"?"itv":it.sec==="movies"?"vod":"series";
+  var url=ptApi(conn,type,"create_link",
+    "&cmd="+encodeURIComponent(it.portalCmd||""),conn.token||"");
+  return ptFetch(conn,url).then(function(r){
+    var cmd=(r&&r.js&&r.js.cmd)||"";
+    var m=String(cmd).match(/https?:\/\/\S+/);
+    if(!m)throw new Error("nolink");
+    return m[0];
+  });
+}
+
 /* ---------- playlist add ---------- */
-function openAdd(){$("addModal").classList.add("show");$("plUrl").focus()}
+function showSetTab(name){
+  ["m3u","xtream","portal"].forEach(function(n){
+    $("set-"+n).style.display=n===name?"block":"none"});
+  document.querySelectorAll("[data-settab]").forEach(function(b){
+    b.classList.toggle("ghost",b.dataset.settab!==name)});
+}
+document.querySelectorAll("[data-settab]").forEach(function(b){
+  b.onclick=function(){showSetTab(b.dataset.settab);
+    var f=$("set-"+b.dataset.settab).querySelector("input");if(f)f.focus()};
+});
+$("xtConnect").onclick=connectXtream;
+$("ptConnect").onclick=connectPortal;
+function openAdd(){
+  $("connInfo").textContent=connLabel();
+  if(conn&&conn.type==="xtream"){$("xtServer").value=conn.server;$("xtUser").value=conn.user;$("xtPass").value=conn.pass;showSetTab("xtream")}
+  else if(conn&&conn.type==="portal"){$("ptUrl").value=conn.portal;$("ptMac").value=conn.mac;showSetTab("portal")}
+  else showSetTab("m3u");
+  $("addModal").classList.add("show");
+  var f=$("addModal").querySelector("[data-settab]");if(f)f.focus();
+}
 $("addBtn").onclick=openAdd;
 $("closeAdd").onclick=function(){$("addModal").classList.remove("show")};
 function setList(text,srcLabel){
   var parsed=parseM3U(text);
   if(!parsed.length){$("addMsg").textContent="⚠ لم أجد قنوات أو أفلاماً في هذه القائمة. تأكد من الرابط أو الملف.";return false}
-  items=parsed;
+  items=parsed;saveConn({type:"m3u"});
   var saved=true;
-  try{localStorage.setItem("adelTV_list",text)}catch(e){saved=false}
+  try{localStorage.setItem("adelTV_list",text);
+      localStorage.setItem("adelTV_items",JSON.stringify(items))}catch(e){saved=false}
   $("addModal").classList.remove("show");section="live";group="الكل";render();
   var c={live:0,movies:0,series:0};items.forEach(function(it){c[it.sec]++});
   $("status").textContent="تم: 📺 "+c.live+" لايف | 🎬 "+c.movies+" أفلام | 📼 "+c.series+" مسلسلات"+(saved?"":" (القائمة كبيرة، قد لا تبقى بعد الإغلاق)");
@@ -289,10 +525,16 @@ $("plFile").onchange=function(){
 };
 $("loadText").onclick=function(){setList($("plText").value)};
 $("delList").onclick=function(){
-  items=[];try{localStorage.removeItem("adelTV_list")}catch(e){}
+  items=[];conn=null;
+  try{localStorage.removeItem("adelTV_list");localStorage.removeItem("adelTV_items");
+      localStorage.removeItem("adelTV_conn")}catch(e){}
   $("addModal").classList.remove("show");render();
 };
-try{var savedList=localStorage.getItem("adelTV_list");if(savedList)items=parseM3U(savedList)}catch(e){}
+try{
+  var savedItems=localStorage.getItem("adelTV_items");
+  if(savedItems)items=JSON.parse(savedItems)||[];
+  else{var savedList=localStorage.getItem("adelTV_list");if(savedList)items=parseM3U(savedList)}
+}catch(e){}
 render();
 
 /* ---------- player ---------- */
@@ -314,7 +556,20 @@ function playCurrent(){
   recent=[curItem.url].concat(recent.filter(function(u){return u!==curItem.url})).slice(0,60);
   save("adelTV_recent",recent);
   destroyHls();video.removeAttribute("src");video.load();
-  var url=curItem.url,isHls=/\.m3u8($|\?)/i.test(url);
+  if(curItem.portalCmd&&conn&&conn.type==="portal"){
+    var thisItem=curItem;
+    resolvePortalUrl(curItem).then(function(real){
+      if(curItem!==thisItem)return;
+      thisItem.resolvedUrl=real;startPlayback(real);
+    }).catch(function(){
+      pmsg("⚠ تعذّر جلب رابط التشغيل من البوابة. قد تمنع البوابة متصفح الشاشة؛ جرّب M3U أو Xtream.");
+    });
+    showUI();$("pPlay").focus();return;
+  }
+  startPlayback(curItem.url);
+}
+function startPlayback(url){
+  var isHls=/\.m3u8($|\?)/i.test(url);
   var resume=function(){
     if(curItem.sec!=="live"&&positions[curItem.url]>20&&isFinite(video.duration)&&positions[curItem.url]<video.duration-30){
       try{video.currentTime=positions[curItem.url]}catch(e){}
