@@ -183,7 +183,7 @@ function openPage(p){
   localStorage.setItem('q_page',String(curPage));
   view='page';updateTop();
   const items=PAGE[curPage]||[];
-  let html='<div id="page">';
+  let html='<div id="page"><div id="pageInner">';
   let lastSurah=0;
   items.forEach(it=>{
     if(it.a===1&&it.s!==lastSurah){
@@ -199,9 +199,9 @@ function openPage(p){
       +(isRubEnd(it.s,it.a)?' <span class="rubstar">✳</span>':'')
       +' </span>';
   });
-  html+='</div><div class="pagenav"><button onclick="openPage('+(curPage+1)+')">⬅ الصفحة التالية</button>'
+  html+='</div></div><div class="pagenav"><button onclick="openPage('+(curPage+1)+')">⬅ الصفحة التالية</button>'
     +'<button onclick="openPage('+(curPage-1)+')">الصفحة السابقة ➡</button></div>'
-    +'<p class="small" style="color:#ffd778;text-align:center">اسحبي بإصبعك يميناً للصفحة التالية ويساراً للسابقة، واضغطي الآية للتفسير وأسباب النزول، وضغطتين لتظليلها ونسخها.</p>';
+    +'<p id="pageHint" class="small" style="color:#ffd778;text-align:center">اسحبي بإصبعك يميناً للصفحة التالية ويساراً للسابقة، واضغطي الآية للتفسير وأسباب النزول، وضغطتين لتظليلها ونسخها.</p>';
   $('main').innerHTML=html;
   document.querySelectorAll('.ayah').forEach(el=>{
     let taps=0,timer=null;
@@ -212,7 +212,48 @@ function openPage(p){
     });
   });
   window.scrollTo(0,0);
+  fitPage();
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(view==='page')fitPage();});
 }
+
+// ملء صفحة التابلت كاملة: تكبير خط الآيات حتى تملأ الصفحة بلا فراغ، وتصغيره في الصفحات المزدحمة حتى لا تفيض
+function fitPage(){
+  const page=$('page'),inner=$('pageInner');
+  if(!page||!inner)return;
+  const nav=document.querySelector('.pagenav'),hint=$('pageHint');
+  const used=$('topbar').offsetHeight+$('off').offsetHeight+$('botbar').offsetHeight
+    +(nav?nav.offsetHeight+6:0)+(hint?hint.offsetHeight+4:0)+16;
+  const target=Math.max(320,window.innerHeight-used);
+  page.style.height=target+'px';
+  const avail=target-28;
+  let lo=15,hi=80,best=15;
+  for(let i=0;i<26;i++){
+    const mid=(lo+hi)/2;
+    page.style.setProperty('--qfs',mid+'px');
+    page.style.setProperty('--qlh','2.05');
+    if(inner.scrollHeight<=avail){best=mid;lo=mid;}else hi=mid;
+  }
+  page.style.setProperty('--qfs',best+'px');
+  page.style.setProperty('--qlh','2.05');
+  if(inner.scrollHeight<avail-36){
+    let llo=2.05,lhi=3.8,lbest=2.05;
+    for(let i=0;i<20;i++){
+      const mid=(llo+lhi)/2;
+      page.style.setProperty('--qlh',String(mid));
+      if(inner.scrollHeight<=avail){lbest=mid;llo=mid;}else lhi=mid;
+    }
+    page.style.setProperty('--qlh',String(lbest));
+  }
+  let guard=0;
+  while(inner.scrollHeight>avail+2&&best>13&&guard++<60){
+    best-=0.5;page.style.setProperty('--qfs',best+'px');
+  }
+}
+let fitTimer=null;
+window.addEventListener('resize',()=>{
+  if(view!=='page')return;
+  clearTimeout(fitTimer);fitTimer=setTimeout(fitPage,120);
+});
 function highlightCopy(el,s,a){
   document.querySelectorAll('.ayah.sel').forEach(x=>x.classList.remove('sel'));
   el.classList.add('sel');
