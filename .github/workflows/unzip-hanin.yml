@@ -1,0 +1,32 @@
+name: unzip-hanin
+on:
+  push:
+    paths:
+      - 'Hanin-Adel-Web.zip'
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract into hanin/
+        run: |
+          rm -rf _extract hanin
+          mkdir -p _extract hanin
+          unzip -q Hanin-Adel-Web.zip -d _extract
+          shopt -s dotglob nullglob
+          entries=(_extract/*)
+          if [ ${#entries[@]} -eq 1 ] && [ -d "${entries[0]}" ]; then
+            mv "${entries[0]}"/* hanin/
+          else
+            mv _extract/* hanin/
+          fi
+          rm -rf _extract Hanin-Adel-Web.zip .github/workflows/unzip-hanin.yml
+      - name: Commit
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git commit -m "Update hanin to version 3"
+          git push
