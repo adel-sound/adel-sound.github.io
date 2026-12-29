@@ -1,0 +1,30 @@
+name: Unzip hanin version 7
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and unzip into hanin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download hanin-v7-temp --pattern 'Hanin-Adel-Web.zip' --dir /tmp
+          rm -rf hanin
+          mkdir -p hanin
+          unzip -o /tmp/Hanin-Adel-Web.zip -d hanin
+          rm -f .github/workflows/unzip-hanin.yml
+      - name: Commit and push
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'Publish hanin version 7 (30 solved exams)'
+          git push
+      - name: Delete temporary release and tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete hanin-v7-temp --yes --cleanup-tag
