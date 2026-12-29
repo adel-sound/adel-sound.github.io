@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://www.youtube.com">
+<link rel="preconnect" href="https://i.ytimg.com">
+<link rel="dns-prefetch" href="https://www.google.com">
 <title>مشغّل يوتيوب عبدالله</title>
 <style>
 html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden}
@@ -28,12 +31,19 @@ function post(type,data){
   var m={adelYT:1,type:type};if(data)for(var k in data)m[k]=data[k];
   try{parent.postMessage(m,"*")}catch(e){}
 }
+/* الجودة تُطلب مع تحميل الفيديو نفسه (suggestedQuality) فتثبت كما
+   اختارها عادل، ولا نعيد فرضها عند كل تشغيل فلا إعادة تحميل ولا
+   قفز من جودة سيئة إلى عالية جداً. السرعة والصوت مرة واحدة. */
 function applyAll(){
   if(!ready)return;
-  try{if(P.q)player.setPlaybackQuality(P.q)}catch(e){}
   try{player.setPlaybackRate(Number(P.speed)||1)}catch(e){}
   try{player.setVolume(P.vol==null?80:Number(P.vol))}catch(e){}
-  try{if(P.caps==="1"){player.loadModule("captions");setCapsTrack()}else player.unloadModule("captions")}catch(e){}
+}
+function loadCurrent(startAt,play){
+  if(!ready||!P.v)return;
+  var o={videoId:P.v,startSeconds:Math.max(0,Number(startAt)||0)};
+  if(P.q&&P.q!=="auto")o.suggestedQuality=P.q;
+  try{if(play===false)player.cueVideoById(o);else player.loadVideoById(o)}catch(e){}
 }
 function setCapsTrack(){
   try{player.setOption("captions","track",{languageCode:"ar"})}catch(e){}
@@ -47,13 +57,13 @@ function onYouTubeIframeAPIReady(){
     events:{
       onReady:function(){ready=true;applyAll();
         post("ready",{qualities:player.getAvailableQualityLevels?player.getAvailableQualityLevels():[],dur:player.getDuration?player.getDuration():0,t:0});
-        try{player.playVideo()}catch(e){}},
+        if(P.v)loadCurrent(0,true);},
       onStateChange:function(e){
         post("state",{state:e.data,
           qualities:player.getAvailableQualityLevels?player.getAvailableQualityLevels():[],
+          quality:player.getPlaybackQuality?player.getPlaybackQuality():"",
           dur:player.getDuration?player.getDuration():0,
           t:player.getCurrentTime?player.getCurrentTime():0});
-        if(e.data===YT.PlayerState.PLAYING)applyAll();
       },
       onApiChange:function(){if(P.caps==="1")setCapsTrack()},
       onError:function(e){post("error",{code:e.data})}
@@ -61,14 +71,15 @@ function onYouTubeIframeAPIReady(){
 }
 setInterval(function(){
   if(ready&&player.getCurrentTime)
-    post("time",{t:player.getCurrentTime(),state:player.getPlayerState(),dur:player.getDuration?player.getDuration():0});
+    post("time",{t:player.getCurrentTime(),state:player.getPlayerState(),quality:player.getPlaybackQuality?player.getPlaybackQuality():"",dur:player.getDuration?player.getDuration():0});
 },250);
 window.addEventListener("message",function(e){
   var d=e.data;if(!d||!d.adelYT||!d.cmd)return;
   if(d.cmd==="load"){P=d.val||P;
-    if(ready){player.loadVideoById(P.v);applyAll()}
+    if(ready){loadCurrent(0,true);applyAll()}
     else location.hash="v="+P.v+"&q="+(P.q||"")+"&speed="+(P.speed||1)+"&caps="+(P.caps||0)+"&vol="+(P.vol==null?80:P.vol);
     return;}
+  if(d.cmd==="stop"){P.v="";try{player.stopVideo()}catch(e){}return;}
   if(!ready)return;
   try{
     if(d.cmd==="play")player.playVideo();
@@ -80,7 +91,13 @@ window.addEventListener("message",function(e){
     else if(d.cmd==="seekTo")player.seekTo(Number(d.val||0),true);
     else if(d.cmd==="seekFrac"){var dur=player.getDuration?player.getDuration():0;
       if(dur)player.seekTo(dur*Math.min(1,Math.max(0,Number(d.val||0))),true);}
-    else if(d.cmd==="quality"){P.q=d.val;player.setPlaybackQuality(d.val)}
+    else if(d.cmd==="quality"){P.q=d.val;
+      /* تغيير الجودة فعلياً وفوراً من نفس الموضع ونفس حالة التشغيل،
+         لأن setPlaybackQuality وحدها يتجاهلها يوتيوب غالباً */
+      var wasPlaying=player.getPlayerState()===YT.PlayerState.PLAYING||
+                     player.getPlayerState()===YT.PlayerState.BUFFERING;
+      loadCurrent(player.getCurrentTime?player.getCurrentTime():0,wasPlaying);
+      applyAll();}
     else if(d.cmd==="speed"){P.speed=d.val;player.setPlaybackRate(Number(d.val)||1)}
     else if(d.cmd==="volume"){P.vol=d.val;player.setVolume(Number(d.val)||0);if(Number(d.val)>0)player.unMute()}
     else if(d.cmd==="mute")player.mute();
