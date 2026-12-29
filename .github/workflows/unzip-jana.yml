@@ -1,0 +1,33 @@
+name: unzip-jana
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip into jana
+        run: |
+          set -e
+          rm -rf /tmp/jana-src jana
+          mkdir -p /tmp/jana-src jana
+          unzip -q -o Jana-Adel-Web.zip -d /tmp/jana-src
+          rm -rf /tmp/jana-src/__MACOSX
+          src=/tmp/jana-src
+          if [ ! -f "$src/index.html" ]; then
+            for d in /tmp/jana-src/*/ /tmp/jana-src/*/*/; do
+              if [ -f "${d}index.html" ]; then src="${d%/}"; break; fi
+            done
+          fi
+          echo "source dir: $src"
+          find /tmp/jana-src -maxdepth 2 | head -n 100
+          cp -a "$src"/. jana/
+          rm -rf jana/__MACOSX
+          test -f jana/index.html
+          rm -f Jana-Adel-Web.zip .github/workflows/unzip-jana.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add Jana web app under jana/"
+          git push
