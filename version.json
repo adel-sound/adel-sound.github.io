@@ -1,6 +1,1 @@
-{
-  "versionCode": 25,
-  "versionName": "3.4",
-  "apkUrl": "https://adel-sound.github.io/Adel-sound.apk",
-  "notes": "منظومة تنقية احترافية: إزالة ضوضاء ثابتة ومتحركة، عزل أصوات خارجية، خفض النفس بشريط تحكم مع بقاء أثر خفيف، De-esser وHigh-Pass، بوضعين: مباشر أثناء التسجيل أخف، وبعد التسجيل أنظف وأدق. وسلسلة صوت احترافية Professional Vocal Chain بنماذج جاهزة بنقرة ووضع يدوي ومقارنة A/B: EQ وCompressor وLimiter وAuto-Tune بالمقامات وReverb بأنواعه وDelay بأنواعه ودفء Analog."
-}
+{"apkUrl":"https://adel-sound.github.io/Adel-sound.apk","notes":"إصلاح زر التسجيل: كان لا يعمل في 3.4 بسبب خطأ أوقف التطبيق عند بدء التشغيل قبل ربط الزر. الآن التسجيل يعمل، ومعه منظومة التنقية الاحترافية وسلسلة الصوت Professional Vocal Chain والأزرار الأربعة أسفل المقطع كما هي.","versionCode":26,"versionName":"3.5"}
