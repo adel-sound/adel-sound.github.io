@@ -1,8 +1,6 @@
 name: Unzip hanin
 on:
-  push:
-    paths:
-      - 'Hanin-Adel-Web.zip'
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -10,6 +8,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Download zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download hanin-v4-temp --pattern 'Hanin-Adel-Web.zip' --repo "$GITHUB_REPOSITORY"
       - name: Unzip into hanin
         run: |
           rm -rf hanin
@@ -24,3 +26,7 @@ jobs:
           git add -A
           git commit -m "Update hanin to version 4"
           git push
+      - name: Delete temporary release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete hanin-v4-temp --cleanup-tag --yes --repo "$GITHUB_REPOSITORY"
