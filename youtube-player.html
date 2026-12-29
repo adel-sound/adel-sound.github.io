@@ -6,34 +6,45 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://www.youtube.com">
 <link rel="preconnect" href="https://i.ytimg.com">
-<link rel="dns-prefetch" href="https://www.google.com">
 <title>مشغّل يوتيوب عبدالله</title>
 <style>
 html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden}
-#player,#player iframe{width:100%;height:100%}
+#stage{position:absolute;top:50%;left:50%;transform-origin:center center}
+#player,#player iframe{width:100%;height:100%;border:0;background:#000}
 </style>
 </head>
 <body>
-<div id="player"></div>
+<div id="stage"><div id="player"></div></div>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
-/* صفحة مشغّل رسمية مستضافة على موقع عادل نفسه.
-   سبب وجودها: يوتيوب يرفض المشغّل المضمّن داخل تطبيق الشاشة المحلي
-   لأنه بلا عنوان موقع (Referer) فيعطي خطأ 153 لكل فيديو.
-   هذه الصفحة على https فيصل يوتيوبَ عنوانُها ويعمل المشغّل الرسمي. */
+/* صفحة مشغّل رسمية مستضافة على موقع عادل نفسه (يوتيوب يرفض التضمين
+   من تطبيق محلي بلا عنوان موقع، خطأ 153).
+   إصلاح السرعة والجودة من الجذر: يوتيوب تجاهل أوامر فرض الجودة
+   فكان يبدأ رديئاً ثم يقفز ويعيد التحميل. الآن حجم المشغّل نفسه
+   على قدر الجودة المختارة (360 = 640×360) ويُكبَّر للشاشة، فيختار
+   يوتيوب تلك الجودة من أول لحظة ويحمّل بسرعة ويثبت عليها،
+   وتغيير الجودة يغيّر الحجم فقط دون إعادة تحميل الفيديو. */
 function params(){
   var h=(location.hash||"").replace(/^#/,""),o={};
   h.split("&").forEach(function(p){var i=p.indexOf("=");if(i>0)o[p.slice(0,i)]=decodeURIComponent(p.slice(i+1))});
   return o;
 }
 var P=params(),player=null,ready=false;
+var SIZES={tiny:[256,144],small:[426,240],medium:[640,360],large:[854,480],
+  hd720:[1280,720],hd1080:[1920,1080],hd1440:[1920,1080],hd2160:[1920,1080]};
+function sizeFor(q){return SIZES[q]||[1920,1080]}
+function fitStage(){
+  var sz=sizeFor(P.q),st=document.getElementById("stage");
+  st.style.width=sz[0]+"px";st.style.height=sz[1]+"px";
+  var sc=Math.min(window.innerWidth/sz[0],window.innerHeight/sz[1]);
+  st.style.transform="translate(-50%,-50%) scale("+sc+")";
+}
+fitStage();
+window.addEventListener("resize",fitStage);
 function post(type,data){
   var m={adelYT:1,type:type};if(data)for(var k in data)m[k]=data[k];
   try{parent.postMessage(m,"*")}catch(e){}
 }
-/* الجودة تُطلب مع تحميل الفيديو نفسه (suggestedQuality) فتثبت كما
-   اختارها عادل، ولا نعيد فرضها عند كل تشغيل فلا إعادة تحميل ولا
-   قفز من جودة سيئة إلى عالية جداً. السرعة والصوت مرة واحدة. */
 function applyAll(){
   if(!ready)return;
   try{player.setPlaybackRate(Number(P.speed)||1)}catch(e){}
@@ -41,6 +52,7 @@ function applyAll(){
 }
 function loadCurrent(startAt,play){
   if(!ready||!P.v)return;
+  fitStage();
   var o={videoId:P.v,startSeconds:Math.max(0,Number(startAt)||0)};
   if(P.q&&P.q!=="auto")o.suggestedQuality=P.q;
   try{if(play===false)player.cueVideoById(o);else player.loadVideoById(o)}catch(e){}
@@ -50,12 +62,13 @@ function setCapsTrack(){
   try{player.setOption("captions","fontSize",2)}catch(e){}
 }
 function onYouTubeIframeAPIReady(){
-  player=new YT.Player("player",{width:"100%",height:"100%",videoId:P.v||"",
+  var sz=sizeFor(P.q);
+  player=new YT.Player("player",{width:sz[0],height:sz[1],videoId:P.v||"",
     playerVars:{autoplay:1,controls:0,disablekb:1,fs:0,rel:0,hl:"ar",playsinline:1,
       iv_load_policy:3,modestbranding:1,cc_load_policy:0,
       origin:location.origin,widget_referrer:location.href},
     events:{
-      onReady:function(){ready=true;applyAll();
+      onReady:function(){ready=true;fitStage();applyAll();
         post("ready",{qualities:player.getAvailableQualityLevels?player.getAvailableQualityLevels():[],dur:player.getDuration?player.getDuration():0,t:0});
         if(P.v)loadCurrent(0,true);},
       onStateChange:function(e){
@@ -72,12 +85,16 @@ function onYouTubeIframeAPIReady(){
 setInterval(function(){
   if(ready&&player.getCurrentTime)
     post("time",{t:player.getCurrentTime(),state:player.getPlayerState(),quality:player.getPlaybackQuality?player.getPlaybackQuality():"",dur:player.getDuration?player.getDuration():0});
-},250);
+},500);
+/* تغيير الهاش وحده لا يعيد تحميل الصفحة، فنلتقطه هنا ونحمّل الفيديو */
+window.addEventListener("hashchange",function(){
+  var n=params();
+  if(n.v&&n.v!==P.v){P=n;fitStage();if(ready){loadCurrent(0,true);applyAll()}}
+});
 window.addEventListener("message",function(e){
   var d=e.data;if(!d||!d.adelYT||!d.cmd)return;
-  if(d.cmd==="load"){P=d.val||P;
+  if(d.cmd==="load"){P=d.val||P;fitStage();
     if(ready){loadCurrent(0,true);applyAll()}
-    else location.hash="v="+P.v+"&q="+(P.q||"")+"&speed="+(P.speed||1)+"&caps="+(P.caps||0)+"&vol="+(P.vol==null?80:P.vol);
     return;}
   if(d.cmd==="stop"){P.v="";try{player.stopVideo()}catch(e){}return;}
   if(!ready)return;
@@ -91,13 +108,10 @@ window.addEventListener("message",function(e){
     else if(d.cmd==="seekTo")player.seekTo(Number(d.val||0),true);
     else if(d.cmd==="seekFrac"){var dur=player.getDuration?player.getDuration():0;
       if(dur)player.seekTo(dur*Math.min(1,Math.max(0,Number(d.val||0))),true);}
-    else if(d.cmd==="quality"){P.q=d.val;
-      /* تغيير الجودة فعلياً وفوراً من نفس الموضع ونفس حالة التشغيل،
-         لأن setPlaybackQuality وحدها يتجاهلها يوتيوب غالباً */
-      var wasPlaying=player.getPlayerState()===YT.PlayerState.PLAYING||
-                     player.getPlayerState()===YT.PlayerState.BUFFERING;
-      loadCurrent(player.getCurrentTime?player.getCurrentTime():0,wasPlaying);
-      applyAll();}
+    else if(d.cmd==="quality"){P.q=d.val;fitStage();
+      /* بلا إعادة تحميل: الحجم الجديد يجعل يوتيوب ينتقل للجودة
+         المختارة من نفس الموضع دون تقطيع ولا شاشة سوداء */
+      try{player.setPlaybackQuality(d.val)}catch(e){}}
     else if(d.cmd==="speed"){P.speed=d.val;player.setPlaybackRate(Number(d.val)||1)}
     else if(d.cmd==="volume"){P.vol=d.val;player.setVolume(Number(d.val)||0);if(Number(d.val)>0)player.unMute()}
     else if(d.cmd==="mute")player.mute();
