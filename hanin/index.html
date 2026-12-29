@@ -45,6 +45,10 @@ audio{width:100%;height:40px;flex:0 0 auto}
 .gov .q{font-weight:bold;color:#0e2654;margin-top:14px}
 .gov .a{background:#e9f9ee;border-right:5px solid #1a9e4b;border-radius:10px;padding:7px 10px}
 .gov .e{background:#fff7e0;border-right:5px solid #cd961e;border-radius:10px;padding:7px 10px;margin-top:5px}
+.govNav{background:#fff;border-radius:16px;padding:12px;margin-bottom:14px;color:#123;text-align:center}
+.govNav b{color:#7a3b8f;font-size:19px}
+.govNav .nums{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:9px}
+.govNav button{background:#7a3b8f;padding:8px 12px;border-radius:999px;font-size:15px}
 </style></head><body>
 <main id="home">
 <h1>🎧 مذكرة حنين عادل للعلوم المتكاملة</h1>
@@ -71,7 +75,7 @@ audio{width:100%;height:40px;flex:0 0 auto}
 <button class="folder f2" onclick="openSec('diverse','🎯 أسئلة متنوعة متوقعة — محلولة ومشروحة')"><span class="num">٢</span>📁 أسئلة متنوعة<small>أسئلة متوقعة محلولة ومشروحة</small></button>
 <button class="folder f3" onclick="openSec('exams','📝 عشرة نماذج امتحانات محلولة — الحل أسفل كل نموذج')"><span class="num">٣</span>📁 عشر نماذج امتحانات<small>محلولة — الحل أسفل كل نموذج</small></button>
 <button class="folder f4" onclick="openSec('laws','💡 شرح إجابة كل سؤال — القوانين محلولة والمراجعة الأخيرة')"><span class="num">٤</span>📁 شرح إجابة كل سؤال<small>القوانين محلولة + مراجعة علل وما النتائج</small></button>
-<button class="folder f5" onclick="openSec('gov','🏛️ امتحانات المحافظات محلولة — بأسلوب امتحانات المحافظات، بالإجابات والشرح')"><span class="num">٥</span>📁 امتحانات المحافظات<small>محلولة بالإجابات والشرح</small></button>
+<button class="folder f5" onclick="openSec('gov','🏛️ ثلاثون امتحان محافظات محلولاً — بالإجابات والشرح')"><span class="num">٥</span>📁 امتحانات المحافظات<small>٣٠ امتحاناً محلولاً بالإجابات والشرح</small></button>
 </div>
 </main>
 <section id="section" aria-label="قسم المذكرة">
@@ -128,12 +132,16 @@ var bs=document.querySelectorAll('.unit');for(var j=0;j<bs.length;j++)bs[j].clas
 document.getElementById('now').textContent='يُشغَّل الآن: '+names[i];}
 function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
 function buildGov(){var box=document.getElementById('govBody');if(box.innerHTML||typeof QA_DATA==='undefined')return;
-var govs=['القاهرة','الجيزة','الإسكندرية','الدقهلية','الشرقية','الغربية'];var h='';
-for(var g=0;g<govs.length;g++){h+='<div class="gov"><h2>🏛️ نموذج بأسلوب امتحان محافظة '+govs[g]+' — محلول</h2>';
-for(var k=0;k<12;k++){var d=QA_DATA[(g*12+k*7)%QA_DATA.length];
+var govs=['القاهرة','الجيزة','الإسكندرية','الدقهلية','البحر الأحمر','البحيرة','الفيوم','الغربية','الإسماعيلية','المنوفية','المنيا','القليوبية','الوادي الجديد','السويس','أسوان','أسيوط','بني سويف','بورسعيد','دمياط','الشرقية','جنوب سيناء','كفر الشيخ','مطروح','الأقصر','قنا','شمال سيناء','سوهاج','القاهرة — نموذج ثانٍ','الجيزة — نموذج ثانٍ','الإسكندرية — نموذج ثانٍ'];
+var h='<div class="govNav"><b>🏛️ ثلاثون امتحان محافظات محلولاً</b><div>اضغطي رقم الامتحان فتصلين إليه مباشرة — كل امتحان ١٢ سؤالاً بالإجابة والشرح</div><div class="nums">';
+for(var n=0;n<govs.length;n++)h+='<button onclick="jumpGov('+n+')">'+(n+1)+'</button>';
+h+='</div></div>';
+for(var g=0;g<govs.length;g++){h+='<div class="gov" id="gov'+g+'"><h2>🏛️ الامتحان '+(g+1)+' من ٣٠ — نموذج بأسلوب امتحان محافظة '+govs[g]+' — محلول</h2>';
+for(var k=0;k<12;k++){var d=QA_DATA[(g*11+k*17)%QA_DATA.length];
 h+='<div class="q">س'+(k+1)+': '+esc(d.q)+'</div><div class="a"><b>✅ الإجابة:</b> '+esc(d.a)+'</div><div class="e"><b>💡 الشرح:</b> '+esc(d.e)+' <span style="color:#7a3b8f">('+esc(d.l)+')</span></div>';}
 h+='</div>';}
 box.innerHTML=h;}
+function jumpGov(g){var el=document.getElementById('gov'+g);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
 var secOpen=false;
 function openSec(sec,label){buildGov();
 var imgs=document.querySelectorAll('#secBody img');for(var j=0;j<imgs.length;j++)imgs[j].style.display=(imgs[j].getAttribute('data-sec')===sec)?'block':'none';
@@ -151,7 +159,7 @@ document.getElementById('section').addEventListener('touchend',function(e){var d
 if(Math.abs(dx)>90&&Math.abs(dx)>Math.abs(dy)*1.6)goHome();},{passive:true});
 function checkUpdate(manual){if(!navigator.onLine){if(manual)document.getElementById('now').textContent='لا يوجد إنترنت الآن — وصّلي التابلت بالإنترنت ثم اضغطي تحديث';return;}
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
-var cur=parseInt(localStorage.getItem('hanin-ver')||'6',10);
+var cur=parseInt(localStorage.getItem('hanin-ver')||'7',10);
 if(v.version>cur){document.getElementById('now').textContent='يوجد تحديث جديد: '+v.label+' — جارٍ التحديث أوتوماتيك…';
 localStorage.setItem('hanin-ver',String(v.version));
 var done=function(){location.reload(true);};
