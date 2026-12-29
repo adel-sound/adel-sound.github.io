@@ -1,0 +1,26 @@
+name: Unzip hanin
+on:
+  push:
+    paths:
+      - 'Hanin-Adel-Web.zip'
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip into hanin
+        run: |
+          rm -rf hanin
+          mkdir -p hanin
+          unzip -o Hanin-Adel-Web.zip -d hanin
+          rm Hanin-Adel-Web.zip
+          rm .github/workflows/unzip-hanin.yml
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Update hanin to version 4"
+          git push
