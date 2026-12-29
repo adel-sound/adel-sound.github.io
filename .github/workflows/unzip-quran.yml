@@ -1,0 +1,43 @@
+name: Unzip Quran
+on:
+  push:
+    paths:
+      - '.github/workflows/unzip-quran.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip into quran and remove temporary files
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/quran-unzip
+          mkdir -p /tmp/quran-unzip
+          unzip -o Adel-Quran-Web.zip -d /tmp/quran-unzip
+          rm -rf /tmp/quran-unzip/__MACOSX
+          SRC=/tmp/quran-unzip
+          if [ -d "$SRC/quran" ]; then
+            SRC="$SRC/quran"
+          elif [ ! -f "$SRC/index.html" ] && [ "$(find "$SRC" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1 ] && [ -z "$(find "$SRC" -mindepth 1 -maxdepth 1 -type f -print -quit)" ]; then
+            SRC="$(find "$SRC" -mindepth 1 -maxdepth 1 -type d -print -quit)"
+            if [ -d "$SRC/quran" ]; then SRC="$SRC/quran"; fi
+          fi
+          echo "Source: $SRC"
+          find "$SRC" -type f | sort
+          test -f "$SRC/index.html"
+          test -f "$SRC/version.json"
+          grep -Eq '"version"[[:space:]]*:[[:space:]]*2([^0-9]|$)' "$SRC/version.json"
+          mkdir -p quran
+          cp -a "$SRC"/. quran/
+          rm -rf quran/__MACOSX quran/Adel-Quran-Web.zip
+          rm -f Adel-Quran-Web.zip .github/workflows/unzip-quran.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- quran Adel-Quran-Web.zip .github/workflows/unzip-quran.yml
+          git status --short
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Update quran to version 2"
+          git push
