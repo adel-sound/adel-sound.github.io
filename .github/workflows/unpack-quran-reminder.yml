@@ -1,0 +1,42 @@
+name: Unpack quran and reminder
+"on":
+  push:
+    branches: [main]
+    paths: [".github/workflows/unpack-quran-reminder.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack zip files and remove temporaries
+        run: |
+          set -euo pipefail
+          unpack() {
+            zip="$1"
+            dest="$2"
+            tmp="$(mktemp -d)"
+            unzip -q -o "$zip" -d "$tmp"
+            rm -rf "$tmp/__MACOSX"
+            mkdir -p "$dest"
+            count=$(find "$tmp" -mindepth 1 -maxdepth 1 | wc -l)
+            if [ "$count" -eq 1 ] && [ -d "$(find "$tmp" -mindepth 1 -maxdepth 1)" ]; then
+              src="$(find "$tmp" -mindepth 1 -maxdepth 1)"
+              cp -a "$src"/. "$dest"/
+            else
+              cp -a "$tmp"/. "$dest"/
+            fi
+            rm -rf "$tmp"
+            echo "Contents of $dest:"
+            ls -la "$dest"
+          }
+          unpack Adel-Quran-Web.zip quran
+          unpack Adel-Reminder-Web.zip reminder
+          rm -f Adel-Quran-Web.zip Adel-Reminder-Web.zip .github/workflows/unpack-quran-reminder.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A quran reminder Adel-Quran-Web.zip Adel-Reminder-Web.zip .github/workflows/unpack-quran-reminder.yml
+          git commit -m "Add quran and reminder web apps"
+          git push
