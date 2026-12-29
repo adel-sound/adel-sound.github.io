@@ -70,7 +70,7 @@ function onYouTubeIframeAPIReady(){
     events:{
       onReady:function(){ready=true;fitStage();applyAll();
         post("ready",{qualities:player.getAvailableQualityLevels?player.getAvailableQualityLevels():[],dur:player.getDuration?player.getDuration():0,t:0});
-        if(P.v)loadCurrent(0,true);},
+        if(P.v)loadCurrent(Number(P.start)||0,true);},
       onStateChange:function(e){
         post("state",{state:e.data,
           qualities:player.getAvailableQualityLevels?player.getAvailableQualityLevels():[],
@@ -94,7 +94,7 @@ window.addEventListener("hashchange",function(){
 window.addEventListener("message",function(e){
   var d=e.data;if(!d||!d.adelYT||!d.cmd)return;
   if(d.cmd==="load"){P=d.val||P;fitStage();
-    if(ready){loadCurrent(0,true);applyAll()}
+    if(ready){loadCurrent(Number(P.start)||0,true);applyAll()}
     return;}
   if(d.cmd==="stop"){P.v="";try{player.stopVideo()}catch(e){}return;}
   if(!ready)return;
