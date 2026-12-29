@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b6e4f">
+<link rel="icon" href="icon.png"><title>فاذكروني</title>
+<link rel="stylesheet" href="style.css"></head><body>
+<header>
+<h1>فاذكروني</h1>
+<p class="verse">﴿فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ﴾</p>
+<div id="off">جارٍ حفظ «فاذكروني» على التابلت للعمل بدون إنترنت… انتظري حتى تظهر كلمة «اكتمل الحفظ»</div>
+<button id="upd" onclick="checkUpdate(true)">🔄 تحديث فاذكروني — اضغطي هنا عند نزول جديد</button>
+</header>
+<main id="main"><p class="wait">جارٍ الفتح…</p></main>
+<div id="alert" hidden><div id="alertBox"><div id="alertText"></div><div id="alertSrc"></div></div></div>
+<div id="toast" hidden></div>
+<audio id="player" preload="auto"></audio>
+<audio id="ding" src="tone.wav" preload="auto"></audio>
+<script src="app.js"></script>
+</body></html>
