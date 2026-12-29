@@ -1,4 +1,4 @@
-const C='hanin-v1';const F=["./", "index.html", "manifest.json", "icon.png", "audio/u1.mp3", "audio/u2.mp3", "audio/u3.mp3", "audio/u4.mp3", "pages/p00.jpg", "pages/p01.jpg", "pages/p02.jpg", "pages/p03.jpg", "pages/p04.jpg", "pages/p05.jpg", "pages/p06.jpg", "pages/p07.jpg", "pages/p08.jpg", "pages/p09.jpg", "pages/p10.jpg", "pages/p11.jpg", "pages/p12.jpg", "pages/p13.jpg", "pages/p14.jpg", "pages/p15.jpg", "pages/p16.jpg", "pages/p17.jpg", "pages/p18.jpg", "pages/p19.jpg", "pages/p20.jpg", "pages/p21.jpg", "pages/p22.jpg", "pages/p23.jpg", "pages/p24.jpg", "pages/p25.jpg", "pages/p26.jpg", "pages/p27.jpg", "pages/p28.jpg", "pages/p29.jpg", "pages/p30.jpg", "pages/p31.jpg", "pages/p32.jpg", "pages/p33.jpg", "pages/p34.jpg", "pages/p35.jpg", "pages/p36.jpg", "pages/p37.jpg", "pages/p38.jpg", "pages/p39.jpg"];
+const C='hanin-v3';const F=["./", "index.html", "manifest.json", "qa.js", "icon.png", "audio/u1.mp3", "audio/u2.mp3", "audio/u3.mp3", "audio/u4.mp3", "pages/p00.jpg", "pages/p01.jpg", "pages/p02.jpg", "pages/p03.jpg", "pages/p04.jpg", "pages/p05.jpg", "pages/p06.jpg", "pages/p07.jpg", "pages/p08.jpg", "pages/p09.jpg", "pages/p10.jpg", "pages/p11.jpg", "pages/p12.jpg", "pages/p13.jpg", "pages/p14.jpg", "pages/p15.jpg", "pages/p16.jpg", "pages/p17.jpg", "pages/p18.jpg", "pages/p19.jpg", "pages/p20.jpg", "pages/p21.jpg", "pages/p22.jpg", "pages/p23.jpg", "pages/p24.jpg", "pages/p25.jpg", "pages/p26.jpg", "pages/p27.jpg", "pages/p28.jpg", "pages/p29.jpg", "pages/p30.jpg", "pages/p31.jpg", "pages/p32.jpg", "pages/p33.jpg", "pages/p34.jpg", "pages/p35.jpg", "pages/p36.jpg", "pages/p37.jpg", "pages/p38.jpg", "pages/p39.jpg"];
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(C);let done=0;
 for(const f of F){try{const r=await fetch(f,{cache:'reload'});if(r.ok)await c.put(f,r);}catch(err){}
 done++;const cs=await self.clients.matchAll({includeUncontrolled:true});cs.forEach(cl=>cl.postMessage({type:'hanin-progress',done:done,total:F.length}));}
@@ -6,7 +6,7 @@ await self.skipWaiting();})());});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{const ks=await caches.keys();
 await Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)));await self.clients.claim();})());});
 self.addEventListener('fetch',e=>{e.respondWith((async()=>{
-if(e.request.url.includes('version.json')){try{return await fetch(e.request,{cache:'no-store'});}catch(err){return new Response('{"version":1}',{headers:{'Content-Type':'application/json'}});}}
+if(e.request.url.includes('version.json')){try{return await fetch(e.request,{cache:'no-store'});}catch(err){return new Response('{"version":3}',{headers:{'Content-Type':'application/json'}});}}
 const cached=await caches.match(e.request,{ignoreSearch:true});
 const range=e.request.headers.get('range');
 if(cached&&range){const m=/bytes=(\d*)-(\d*)/.exec(range);

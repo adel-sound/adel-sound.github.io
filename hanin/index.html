@@ -1,21 +1,24 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0e2654"><link rel="icon" href="icon.png"><title>مذكرة حنين عادل للعلوم المتكاملة</title>
-<style>body{margin:0;background:#0e2654;font-family:sans-serif}header{position:fixed;top:0;left:0;right:0;z-index:9;background:#0e2654;color:#fff;padding:10px}h1{font-size:19px;margin:2px 0 8px;color:#ffd778;text-align:center}.btns{overflow:hidden}button{float:right;width:49%;margin:0 0 7px 1%;border:0;border-radius:14px;padding:12px 6px;font-size:16px;font-weight:bold;background:#008091;color:#fff}button small{display:block;font-weight:normal}button.on{background:#cd961e}audio{width:100%;margin-top:4px;height:44px}#now{text-align:center;font-size:14px;margin-top:5px}img{display:block;width:100%;max-width:900px;margin:8px auto;background:#fff}</style></head><body>
+<style>body{margin:0;background:#0e2654;font-family:sans-serif}header{position:fixed;top:0;left:0;right:0;z-index:9;background:#0e2654;color:#fff;padding:10px}h1{font-size:19px;margin:2px 0 8px;color:#ffd778;text-align:center}.btns{overflow:hidden}button{float:right;width:49%;margin:0 0 7px 1%;border:0;border-radius:14px;padding:12px 6px;font-size:16px;font-weight:bold;background:#008091;color:#fff}button small{display:block;font-weight:normal}button.on{background:#cd961e}audio{width:100%;margin-top:4px;height:44px}#now{text-align:center;font-size:14px;margin-top:5px}#qa{display:block;background:#fff;color:#123;border-radius:14px;padding:10px;margin-top:6px;text-align:right}#qa input{width:100%;box-sizing:border-box;font-size:17px;padding:12px;border:2px solid #008091;border-radius:12px;font-family:sans-serif}#qa .row{display:flex;gap:6px;margin-top:6px}#qa .row button{float:none;width:auto;flex:1;margin:0}#askBtn{background:#1a9e4b}#micBtn{background:#cd961e;flex:0 0 64px!important}.chip{float:none;width:auto;background:#e8f4f6;color:#0e4a54;font-size:14px;padding:8px 10px;margin:4px 0 0 4px}#qaTitle{background:#1a9e4b;color:#fff;border-radius:14px;padding:12px 6px;font-size:16px;font-weight:bold;text-align:center;margin-top:6px}#chips{display:flex;gap:4px;overflow-x:auto;padding:2px 0 4px}.chip{flex:0 0 auto;white-space:nowrap}#qaAns{margin-top:6px;font-size:16px;line-height:1.7;max-height:32vh;overflow:auto}#qaAns .ans{background:#e9f9ee;border-right:5px solid #1a9e4b;border-radius:10px;padding:8px 10px}#qaAns .exp{background:#fff7e0;border-right:5px solid #cd961e;border-radius:10px;padding:8px 10px;margin-top:6px}#qaAns .les{color:#7a3b8f;font-weight:bold;font-size:14px}img{display:block;width:100%;max-width:900px;margin:8px auto;background:#fff}</style></head><body>
 <header id="hd"><h1>🎧 مذكرة حنين عادل — اضغطي الجزء الصوتي واستمعي وقلّبي أسفل</h1><div class="btns">
 <button onclick="playUnit(0)">▶ الجزء الأول<small>الماء وخواصه</small></button><button onclick="playUnit(1)">▶ الجزء الثاني<small>الحياة في الماء</small></button>
 <button onclick="playUnit(2)">▶ الجزء الثالث<small>الضغط والغلاف الجوي</small></button><button onclick="playUnit(3)">▶ الجزء الرابع<small>تفاعلات الجو واستدامته</small></button></div>
-<audio id="player" controls preload="metadata"></audio><button id="upd" onclick="checkUpdate(true)" style="width:100%;float:none;background:#7a3b8f;margin-top:2px">🔄 تحديث المذكرة — اضغطي هنا عند نزول جديد أو الترم الثاني</button><div id="now">اختاري جزءًا صوتيًا لبدء أهم الأسئلة المتوقعة</div><div id="off" style="text-align:center;font-size:14px;margin-top:4px;color:#ffd778">جارٍ حفظ المذكرة والصوت على التابلت للعمل بدون إنترنت… انتظري حتى تظهر كلمة «اكتمل الحفظ»</div></header>
+<audio id="player" controls preload="metadata"></audio><div id="qaTitle">❓ اسألي سؤالاً في العلوم المتكاملة — مكان ثابت هنا تحت الصوتيات، والإجابة والشرح بدون إنترنت</div>
+<div id="qa"><input id="qaIn" type="text" placeholder="اكتبي سؤالك هنا يا باشمهندسة حنين… مثال: لماذا يطفو الجليد؟" onkeydown="if(event.key==='Enter')askQA()">
+<div class="row"><button id="askBtn" onclick="askQA()">🔍 اعرضي الإجابة</button><button id="micBtn" onclick="micQA()">🎙️ صوت</button></div>
+<div id="chips"></div><div id="qaAns">اكتبي السؤال في المربع أعلاه ثم اضغطي «🔍 اعرضي الإجابة» ✍️</div></div><button id="upd" onclick="checkUpdate(true)" style="width:100%;float:none;background:#7a3b8f;margin-top:2px">🔄 تحديث المذكرة — اضغطي هنا عند نزول جديد أو الترم الثاني</button><div id="now">اختاري جزءًا صوتيًا لبدء أهم الأسئلة المتوقعة</div><div id="off" style="text-align:center;font-size:14px;margin-top:4px;color:#ffd778">جارٍ حفظ المذكرة والصوت على التابلت للعمل بدون إنترنت… انتظري حتى تظهر كلمة «اكتمل الحفظ»</div></header>
 <div id="pages"><img src="pages/p00.jpg" alt="صفحة 1"><img src="pages/p01.jpg" alt="صفحة 2"><img src="pages/p02.jpg" alt="صفحة 3"><img loading=lazy decoding=async src="pages/p03.jpg" alt="صفحة 4"><img loading=lazy decoding=async src="pages/p04.jpg" alt="صفحة 5"><img loading=lazy decoding=async src="pages/p05.jpg" alt="صفحة 6"><img loading=lazy decoding=async src="pages/p06.jpg" alt="صفحة 7"><img loading=lazy decoding=async src="pages/p07.jpg" alt="صفحة 8"><img loading=lazy decoding=async src="pages/p08.jpg" alt="صفحة 9"><img loading=lazy decoding=async src="pages/p09.jpg" alt="صفحة 10"><img loading=lazy decoding=async src="pages/p10.jpg" alt="صفحة 11"><img loading=lazy decoding=async src="pages/p11.jpg" alt="صفحة 12"><img loading=lazy decoding=async src="pages/p12.jpg" alt="صفحة 13"><img loading=lazy decoding=async src="pages/p13.jpg" alt="صفحة 14"><img loading=lazy decoding=async src="pages/p14.jpg" alt="صفحة 15"><img loading=lazy decoding=async src="pages/p15.jpg" alt="صفحة 16"><img loading=lazy decoding=async src="pages/p16.jpg" alt="صفحة 17"><img loading=lazy decoding=async src="pages/p17.jpg" alt="صفحة 18"><img loading=lazy decoding=async src="pages/p18.jpg" alt="صفحة 19"><img loading=lazy decoding=async src="pages/p19.jpg" alt="صفحة 20"><img loading=lazy decoding=async src="pages/p20.jpg" alt="صفحة 21"><img loading=lazy decoding=async src="pages/p21.jpg" alt="صفحة 22"><img loading=lazy decoding=async src="pages/p22.jpg" alt="صفحة 23"><img loading=lazy decoding=async src="pages/p23.jpg" alt="صفحة 24"><img loading=lazy decoding=async src="pages/p24.jpg" alt="صفحة 25"><img loading=lazy decoding=async src="pages/p25.jpg" alt="صفحة 26"><img loading=lazy decoding=async src="pages/p26.jpg" alt="صفحة 27"><img loading=lazy decoding=async src="pages/p27.jpg" alt="صفحة 28"><img loading=lazy decoding=async src="pages/p28.jpg" alt="صفحة 29"><img loading=lazy decoding=async src="pages/p29.jpg" alt="صفحة 30"><img loading=lazy decoding=async src="pages/p30.jpg" alt="صفحة 31"><img loading=lazy decoding=async src="pages/p31.jpg" alt="صفحة 32"><img loading=lazy decoding=async src="pages/p32.jpg" alt="صفحة 33"><img loading=lazy decoding=async src="pages/p33.jpg" alt="صفحة 34"><img loading=lazy decoding=async src="pages/p34.jpg" alt="صفحة 35"><img loading=lazy decoding=async src="pages/p35.jpg" alt="صفحة 36"><img loading=lazy decoding=async src="pages/p36.jpg" alt="صفحة 37"><img loading=lazy decoding=async src="pages/p37.jpg" alt="صفحة 38"><img loading=lazy decoding=async src="pages/p38.jpg" alt="صفحة 39"><img loading=lazy decoding=async src="pages/p39.jpg" alt="صفحة 40"></div>
-<script>
+<script src="qa.js"></script><script>
 var names=['الجزء الأول','الجزء الثاني','الجزء الثالث','الجزء الرابع'];
 var player=document.getElementById('player');
 function pad(){document.getElementById('pages').style.paddingTop=(document.getElementById('hd').offsetHeight+8)+'px';}
 window.onload=pad;window.onresize=pad;setTimeout(pad,300);
 function playUnit(i){player.src='audio/u'+(i+1)+'.mp3';player.load();var p=player.play();if(p&&p.catch)p.catch(function(e){document.getElementById('now').textContent='اضغطي زر التشغيل ▶ في شريط الصوت';});
-var bs=document.getElementsByTagName('button');for(var j=0;j<bs.length;j++){bs[j].className=(i===j?'on':'');}
+var bs=document.querySelectorAll('.btns button');for(var j=0;j<bs.length;j++){bs[j].className=(i===j?'on':'');}
 document.getElementById('now').textContent='يُشغَّل الآن: '+names[i]+' — قلّبي في المذكرة أسفل والصوت مستمر';}
 function checkUpdate(manual){if(!navigator.onLine){if(manual)document.getElementById('now').textContent='لا يوجد إنترنت الآن — وصّلي التابلت بالإنترنت ثم اضغطي تحديث';return;}
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
-var cur=parseInt(localStorage.getItem('hanin-ver')||'1',10);
+var cur=parseInt(localStorage.getItem('hanin-ver')||'3',10);
 if(v.version>cur){document.getElementById('now').textContent='يوجد تحديث جديد: '+v.label+' — جارٍ التحديث أوتوماتيك…';
 localStorage.setItem('hanin-ver',String(v.version));
 var done=function(){location.reload(true);};
@@ -24,6 +27,30 @@ if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){navigator.s
 else done();}
 else if(manual){document.getElementById('now').textContent='✅ مذكرتك محدثة لآخر نسخة: '+v.label;}
 }).catch(function(){if(manual)document.getElementById('now').textContent='تعذر فحص التحديث الآن، حاولي مرة أخرى بالإنترنت';});}
+
+var QA_SUGGEST=['لماذا يطفو الجليد على الماء؟','علل: الماء مذيب عام جيد؟','ما النتائج المترتبة على نقص الأكسجين الذائب؟','كيف يتكون الأوزون؟','ما قانون كمية الحرارة؟','احسب ضغط الماء عند عمق 20 متر'];
+document.getElementById('chips').innerHTML=QA_SUGGEST.map(function(t){return '<button class="chip" onclick="askText(this.textContent)">'+t+'</button>';}).join('');
+pad();setTimeout(pad,300);
+function askText(t){document.getElementById('qaIn').value=t;askQA();}
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+var lastAns='';
+function askQA(){var q=document.getElementById('qaIn').value.trim();var box=document.getElementById('qaAns');if(!q){box.innerHTML='اكتبي السؤال أولاً يا باشمهندسة حنين ✍️';return;}
+var r=(typeof qaAnswer==='function')?qaAnswer(q):null;
+if(!r){box.innerHTML='<div class="exp">لم أجد إجابة هذا السؤال في المذكرة بعد يا باشمهندسة حنين. جرّبي كتابته بكلمات أخرى، أو اسألي عن: الماء وخواصه، الحياة في الماء، الضغط، الغلاف الجوي، الأوزون، القوانين.</div>';pad();return;}
+var d=r.best;lastAns=d.a+'. '+d.e;
+var h='<div class="les">📚 من درس: '+esc(d.l)+'</div><div><b>السؤال:</b> '+esc(d.q)+'</div><div class="ans"><b>✅ الإجابة:</b> '+esc(d.a)+'</div><div class="exp"><b>💡 الشرح:</b> '+esc(d.e)+'</div>';
+h+='<div class="row"><button style="background:#008091" onclick="readAns()">🔊 اقرئي الإجابة بصوت</button></div>';
+if(r.related&&r.related.length){h+='<div style="margin-top:6px"><b>أسئلة قريبة:</b><br>'+r.related.map(function(x){return '<button class="chip" onclick="askText(this.textContent)">'+esc(x.q)+'</button>';}).join('')+'</div>';}
+box.innerHTML=h;pad();}
+function readAns(){if(!lastAns||!window.speechSynthesis)return;speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(lastAns);u.lang='ar-EG';u.rate=0.95;speechSynthesis.speak(u);}
+function micQA(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;var box=document.getElementById('qaAns');
+if(!SR){box.innerHTML='<div class="exp">السؤال بالصوت غير متاح في هذا المتصفح، اكتبي السؤال بيدك ✍️</div>';pad();return;}
+var rec=new SR();rec.lang='ar-EG';rec.interimResults=false;
+box.innerHTML='🎙️ أستمع إليك… تكلّمي الآن يا باشمهندسة حنين';pad();
+rec.onresult=function(e){document.getElementById('qaIn').value=e.results[0][0].transcript;askQA();};
+rec.onerror=function(){box.innerHTML='<div class="exp">لم أسمع السؤال جيدًا، حاولي مرة أخرى أو اكتبيه ✍️</div>';pad();};
+rec.start();}
+
 setTimeout(function(){checkUpdate(false);},2500);
 player.addEventListener('error',function(){document.getElementById('now').textContent='حدث خطأ في الصوت، اضغطي الجزء مرة أخرى';},true);
 </script><script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js");
