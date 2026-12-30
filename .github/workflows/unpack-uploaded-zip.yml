@@ -8,13 +8,14 @@ permissions:
   contents: write
 jobs:
   unpack:
-    runs-on: macos-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - name: Unpack and commit
+        shell: bash
         run: |
           shopt -s nullglob
-          for f in *.zip; do unzip -o "$f"; rm "$f"; done
+          for f in *.zip; do python -m zipfile -e "$f" .; rm "$f"; done
           rm -f .github/workflows/unpack-uploaded-zip.yml
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
