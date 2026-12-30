@@ -1,5 +1,6 @@
 name: Unpack uploaded zip
 on:
+  workflow_dispatch:
   push:
     paths:
       - '*.zip'
@@ -7,7 +8,7 @@ permissions:
   contents: write
 jobs:
   unpack:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - name: Unpack and commit
