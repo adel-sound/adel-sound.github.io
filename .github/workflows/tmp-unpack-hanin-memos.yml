@@ -1,0 +1,32 @@
+name: tmp-unpack-hanin-memos
+on:
+  push:
+    paths:
+      - ".github/workflows/tmp-unpack-hanin-memos.yml"
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and unpack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download tmp-hanin-memos-v2-20261230 --pattern "Hanin-Memos-Web-GitHub.zip" --dir /tmp/pkg
+          unzip -l /tmp/pkg/Hanin-Memos-Web-GitHub.zip
+          unzip -o /tmp/pkg/Hanin-Memos-Web-GitHub.zip -d .
+          rm -rf __MACOSX
+          rm -f .github/workflows/tmp-unpack-hanin-memos.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Unpack Hanin Memos v2"
+          git push
+      - name: Delete temporary release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete tmp-hanin-memos-v2-20261230 --yes --cleanup-tag
