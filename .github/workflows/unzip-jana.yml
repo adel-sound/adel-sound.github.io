@@ -1,0 +1,25 @@
+name: Unzip Jana updates
+
+on:
+  push:
+    paths:
+      - ".github/workflows/unzip-jana.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip and clean temporary files
+        run: |
+          unzip -o Jana-Updates-GitHub.zip -d .
+          rm -f Jana-Updates-GitHub.zip
+          rm -f .github/workflows/unzip-jana.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Unpack Jana updates contentVersion 5"
+          git push
