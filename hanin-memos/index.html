@@ -144,6 +144,35 @@ iframe.vidPlayer{width:100%;aspect-ratio:16/9;border:0;border-radius:8px;backgro
 .msgBox textarea{width:100%;padding:14px;font-size:17px;border-radius:12px;border:2px solid #25d366;min-height:80px;margin-bottom:8px;font-family:sans-serif}
 .pasteBtn{background:linear-gradient(135deg,#6a1b9a,#8e24aa)}
 .lastMsgBtn{background:linear-gradient(135deg,#128c7e,#25d366)}
+
+.chatThread{display:flex;flex-direction:column;gap:8px;padding:14px 10px;background:#ece5dd;border:3px solid #128c7e;border-radius:16px;margin:10px 0;min-height:320px}
+.chatDay{align-self:center;background:#fff;color:#546e7a;font-size:13px;font-weight:bold;padding:4px 14px;border-radius:999px;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.bubble{max-width:84%;padding:9px 12px 6px;border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.bubble.mine{align-self:flex-end;background:#dcf8c6;border-top-left-radius:2px}
+.bubble.theirs{align-self:flex-start;background:#fff;border-top-right-radius:2px}
+.bubble.newMsg{outline:2px solid #c62828}
+.bubble .bText{font-size:18px;line-height:1.75;white-space:pre-wrap;word-break:break-word;color:#263238}
+.bubble .bMeta{font-size:12px;color:#78909c;text-align:left;margin-top:3px}
+.bubble .bMeta .ticks{color:#039be5;font-weight:bold}
+.bubble .bName{font-size:13px;font-weight:bold;color:#1565c0;margin-bottom:2px}
+.linkChip{display:inline-block;margin-top:6px;padding:8px 12px;font-size:15px;font-weight:bold;border-radius:999px;border:2px solid #ffd700;background:linear-gradient(135deg,#c62828,#e53935);color:#fff;cursor:pointer}
+.voiceRow{display:flex;align-items:center;gap:10px;min-width:215px}
+.voicePlay{width:48px;height:48px;flex:none;border-radius:50%;border:2px solid #ffd700;background:linear-gradient(135deg,#128c7e,#25d366);color:#fff;font-size:19px;cursor:pointer}
+.voiceBar{flex:1;height:8px;background:rgba(0,0,0,.15);border-radius:999px;overflow:hidden}
+.voiceBar i{display:block;height:100%;width:0;background:#128c7e}
+.voiceDur{font-size:14px;font-weight:bold;color:#546e7a;direction:ltr;white-space:nowrap}
+.chatHead{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#075e54,#128c7e);color:#fff;border-radius:16px;padding:12px 14px;margin:10px 0;border:3px solid #ffd700}
+.chatHead .who{font-size:21px;font-weight:bold}
+.chatHead .st{font-size:14px;opacity:.94;line-height:1.6}
+.chatBar{position:sticky;bottom:64px;z-index:6;display:flex;gap:8px;align-items:flex-end;background:#f0f0f0;border:3px solid #128c7e;border-radius:16px;padding:10px;box-shadow:0 -3px 12px rgba(0,0,0,.18)}
+.chatBar textarea{flex:1;min-width:0;padding:13px;font-size:18px;border-radius:22px;border:2px solid #25d366;min-height:52px;max-height:130px;font-family:inherit;resize:vertical}
+.chatRoundBtn{width:56px;height:56px;flex:none;border-radius:50%;border:2px solid #ffd700;color:#fff;font-size:24px;cursor:pointer;background:linear-gradient(135deg,#128c7e,#25d366)}
+.chatRoundBtn.mic{background:linear-gradient(135deg,#6a1b9a,#8e24aa)}
+.recBar{position:sticky;bottom:64px;z-index:6;display:flex;gap:8px;align-items:center;background:#fff3e0;border:3px solid #c62828;border-radius:16px;padding:12px;box-shadow:0 -3px 12px rgba(0,0,0,.18)}
+.recDot{width:16px;height:16px;flex:none;border-radius:50%;background:#c62828;animation:recPulse 1s infinite}
+@keyframes recPulse{50%{opacity:.25}}
+.recTime{font-size:20px;font-weight:bold;color:#c62828;direction:ltr}
+.recBar button{flex:1;padding:14px 4px;font-size:17px;font-weight:bold;border-radius:12px;border:2px solid #ffd700;color:#fff;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1654,6 +1683,10 @@ function receiveMessage(text,from,opts){
     at:opts.at||Date.now(),
     read:!!opts.mine||onMessages,
     mine:!!opts.mine,
+    kind:opts.kind||"text",
+    dur:opts.dur||0,
+    mime:opts.mime||"",
+    voiceReady:!!opts.voiceReady,
     status:opts.status||(opts.mine?"sent":"received"),
     readByPeer:!!opts.readByPeer
   });
@@ -1678,7 +1711,7 @@ function messagesHomeHTML(){
   var h="";
   if(un>0)h+='<div class="msgBanner" onclick="nav({v:\'messages\'})">🔔 وصلتك '+un+' رسالة جديدة — اضغطي هنا لفتح الرسائل 📩</div>';
   h+='<button class="msgCard" onclick="nav({v:\'messages\'})">📩 الرسائل'+(un>0?'<span class="msgBadge">'+un+' جديدة</span>':"")
-    +'<small>'+(total?("فيها "+total+" رسالة — "):"")+'رسائل فقط بين تطبيق الهاتف ومذكرة التابلت: اكتبي هنا فتظهر هناك، وترد عليك من هناك</small></button>';
+    +'<small>'+(total?("فيها "+total+" رسالة — "):"")+'رسائل فقط بين تطبيق الهاتف ومذكرة التابلت — شات نصي وصوتي: اكتبي أو سجّلي هنا فتظهر هناك، ويرد عليك في نفس الصفحة</small></button>';
   return h;
 }
 function fmtMsgDate(at){
@@ -1694,42 +1727,78 @@ function chatMessageStatus(m){
   if(m.status==="sent")return "✓ أُرسلت";
   return "⏳ في انتظار الاتصال";
 }
+function fmtChatTime(at){
+  try{
+    var d=new Date(at),hh=d.getHours(),mm=d.getMinutes();
+    var ap=hh>=12?"م":"ص";hh=hh%12||12;
+    return hh+":"+(mm<10?"0":"")+mm+" "+ap;
+  }catch(e){return ""}
+}
+function fmtChatDay(at){
+  try{
+    var d=new Date(at),n=new Date();
+    var same=function(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()};
+    if(same(d,n))return "اليوم";
+    if(same(d,new Date(n.getTime()-86400000)))return "أمس";
+    return d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate();
+  }catch(e){return ""}
+}
+function fmtDur(sec){
+  sec=Math.max(0,Math.round(sec||0));
+  return Math.floor(sec/60)+":"+(sec%60<10?"0":"")+(sec%60);
+}
+function chatBubbleHTML(m,i,role){
+  var link=m.kind==="voice"?"":extractLink(m.text);
+  var h='<div class="bubble '+(m.mine?"mine":"theirs")+(!m.mine&&!m.read?" newMsg":"")+'">';
+  if(!m.mine)h+='<div class="bName">'+esc(m.from||chatRoleName(role==="dad"?"hanin":"dad"))+'</div>';
+  if(m.kind==="voice"){
+    h+='<div class="voiceRow"><button class="voicePlay" id="vplay-'+m.id+'" onclick="playVoiceMessage(\''+m.id+'\')">▶️</button>'
+      +'<div class="voiceBar"><i id="vbar-'+m.id+'"></i></div>'
+      +'<span class="voiceDur" id="vdur-'+m.id+'">🎤 '+fmtDur(m.dur)+'</span></div>';
+  }else{
+    h+='<div class="bText">'+esc(m.text)+'</div>';
+    if(link)h+='<button class="linkChip" onclick="pasteMessageToVideos('+i+')">🎬 لصق الرابط في فيديوهات '
+      +(m.subject&&DATA.subjects[m.subject]?esc(DATA.subjects[m.subject].name):"المادة")+'</button>';
+  }
+  h+='<div class="bMeta">'+fmtChatTime(m.at)
+    +(m.mine?' <span class="ticks">'+chatMessageStatus(m)+'</span>':"")+'</div>';
+  h+='</div>';
+  return h;
+}
 function messagesHTML(){
   var list=messagesOf();
   var role=chatRole();
-  var h='<div class="head">📩 الرسائل</div>';
-  h+='<div class="sub">رسائل فقط بين التطبيق الموجود على الهاتف والمذكرة الموجودة على مستعرض التابلت. اكتبي الرسالة هنا فتظهر في المذكرة الأخرى، ويستطيع الطرف الآخر الرد عليها من عنده.</div>';
-  h+='<div class="inboxBox chatStatusBox"><div id="chatStatus">'+esc(chatStatusText())+'</div>';
+  var peer=role==="dad"?"hanin":"dad";
+  var h='<div class="head">💬 الرسائل</div>';
+  h+='<div class="chatHead"><div style="font-size:34px">'+(peer==="dad"?"👨":"👧")+'</div>'
+    +'<div><div class="who">'+chatRoleName(peer)+'</div>'
+    +'<div class="st" id="chatStatus">'+esc(chatStatusText())+'</div></div></div>';
   h+='<div class="roleRow"><span>أنا على هذا الجهاز:</span>'
     +'<button class="roleBtn'+(role==="dad"?" active":"")+'" onclick="setChatRole(\'dad\')">👨 بابا — الهاتف</button>'
     +'<button class="roleBtn'+(role==="hanin"?" active":"")+'" onclick="setChatRole(\'hanin\')">👧 حنين — التابلت</button></div>';
   if(typeof Notification!=="undefined"&&Notification.permission==="default"){
     h+='<button class="vidBtn linkBtn" onclick="enableChatNotifications()">🔔 تفعيل إشعار الرسائل</button>';
   }
-  h+='</div>';
-  if(!list.length){
-    h+='<div class="sub">لا توجد رسائل بعد — اكتبي أول رسالة أسفل الصفحة واضغطي إرسال، فتظهر في المذكرة الأخرى 🌸</div>';
-  }
+  h+='<div class="chatThread" id="chatThread">';
+  if(!list.length)h+='<div class="chatDay">لا توجد رسائل بعد — اكتبي أول رسالة أو سجّلي رسالة صوتية أسفل الصفحة 🌸</div>';
   var chronological=list.map(function(m,i){return {m:m,i:i}}).reverse();
+  var lastDay="";
   chronological.forEach(function(entry){
-    var m=entry.m,i=entry.i;
-    var link=extractLink(m.text);
-    h+='<div class="msgItem '+(m.mine?"mine":"theirs")+(!m.mine&&!m.read?" newMsg":"")+'">';
-    h+='<div class="msgMeta">'+(m.mine?"أنا — "+chatRoleName(role):"📩 "+esc(m.from||"المذكرة الأخرى"))+' — '+fmtMsgDate(m.at)+' — '+chatMessageStatus(m)+'</div>';
-    h+='<div class="msgText">'+esc(m.text)+'</div>';
-    h+='<div class="msgBtns">';
-    h+='<button onclick="copyMessage('+i+')">📋 نسخ الرسالة</button>';
-    h+='<button class="msgDel" onclick="deleteMessage('+i+')">🗑️ حذف من هذا الجهاز</button>';
-    h+='</div>';
-    h+='<div class="msgPasteRow"><select id="msgSubject-'+i+'">';
-    ORDER.forEach(function(id){h+='<option value="'+id+'"'+(m.subject===id?" selected":"")+'>فيديوهات '+esc(DATA.subjects[id].name)+'</option>'});
-    h+='</select><button onclick="pasteMessageToVideos('+i+')">🎬 لصق '+(link?"الرابط":"الرسالة")+' في الفيديوهات</button></div>';
-    h+='</div>';
+    var day=fmtChatDay(entry.m.at);
+    if(day!==lastDay){h+='<div class="chatDay">'+day+'</div>';lastDay=day}
+    h+=chatBubbleHTML(entry.m,entry.i,role);
   });
-  h+='<div class="inboxBox chatCompose"><h3>✉️ اكتبي رسالة إلى المذكرة الأخرى</h3>';
-  h+='<textarea id="inboxCompose" placeholder="اكتبي الرسالة أو الصقي رابط فيديو هنا..." oninput="chatDraft=this.value">'+esc(chatDraft)+'</textarea>';
-  h+='<select id="inboxComposeSubject" onchange="chatDraftSubject=this.value">'+subjectOptions(chatDraftSubject)+'</select>';
-  h+='<button class="vidBtn linkBtn" onclick="sendChatMessage()">📤 إرسال إلى المذكرة الأخرى</button></div>';
+  h+='</div>';
+  if(chatRecording){
+    h+='<div class="recBar"><span class="recDot"></span><span class="recTime" id="recTime">0:00</span>'
+      +'<button style="background:linear-gradient(135deg,#128c7e,#25d366)" onclick="stopVoiceRecord(true)">📤 إرسال الصوتية</button>'
+      +'<button style="background:#fff;color:#c62828;border-color:#c62828" onclick="stopVoiceRecord(false)">✕ إلغاء</button></div>';
+  }else{
+    h+='<div class="chatBar"><textarea id="inboxCompose" placeholder="اكتبي رسالة..." oninput="chatDraft=this.value">'+esc(chatDraft)+'</textarea>'
+      +'<button class="chatRoundBtn mic" title="رسالة صوتية" onclick="startVoiceRecord()">🎤</button>'
+      +'<button class="chatRoundBtn" title="إرسال إلى المذكرة الأخرى" onclick="sendChatMessage()">📤</button></div>';
+    h+='<select id="inboxComposeSubject" style="width:100%;padding:10px;font-size:15px;border-radius:12px;border:2px solid #64b5f6;margin-top:8px;background:#fff" onchange="chatDraftSubject=this.value">'+subjectOptions(chatDraftSubject)+'</select>';
+  }
   var unreadIds=list.filter(function(m){return !m.mine&&!m.read}).map(function(m){return m.id});
   if(unreadIds.length){
     var key=unreadIds.join(",");
@@ -1780,8 +1849,7 @@ function deleteMessage(i){
 }
 function pasteMessageToVideos(i){
   var m=messagesOf()[i];if(!m)return;
-  var sel=document.getElementById("msgSubject-"+i);
-  var subject=sel?sel.value:"science";
+  var subject=(m.subject&&DATA.subjects[m.subject])?m.subject:"science";
   pendingPasteLink=extractLink(m.text)||m.text;
   nav({v:"videos",id:subject});
 }
@@ -1850,14 +1918,18 @@ function publishChatPresence(online){
   return sent;
 }
 function publishChatMessage(m){
-  return publishChatPayload({
-    type:"msg",id:m.id,text:m.text,subject:m.subject||"",sentAt:m.at
-  },m.id,true);
+  var sent=publishChatPayload({
+    type:"msg",id:m.id,text:m.text,subject:m.subject||"",sentAt:m.at,
+    kind:m.kind||"text",dur:m.dur||0,mime:m.mime||""
+  },m.id,m.kind!=="voice");
+  if(m.kind==="voice"&&sent>0)publishVoiceChunks(m);
+  return sent;
 }
 function flushChatOutbox(force){
   var now=Date.now(),changed=false;
   messagesOf().forEach(function(m){
     if(!m.mine||m.status==="delivered"||m.readByPeer)return;
+    if(m.kind==="voice"&&m.status==="sent"&&!force)return;
     if(m.status==="pending"||force||!m.publishedAt||now-m.publishedAt>30000){
       if(publishChatMessage(m)>0){
         m.publishedAt=now;
@@ -1944,6 +2016,7 @@ function handleChatPayload(obj){
       if(obj.online&&!wasOnline){
         flushChatOutbox(true);
         requestChatSync();
+        requestMissingVoice();
       }
     }
     return;
@@ -1955,10 +2028,29 @@ function handleChatPayload(obj){
       receiveMessage(obj.text,chatRoleName(obj.role),{
         id:obj.id,role:obj.role,senderId:obj.deviceId,
         subject:obj.subject||"",at:obj.sentAt||obj.at,
-        mine:mine,status:mine?"sent":"received",silent:mine
+        mine:mine,status:mine?"sent":"received",silent:mine,
+        kind:obj.kind||"text",dur:obj.dur||0,mime:obj.mime||""
       });
     }
-    if(!mine)publishChatPayload({type:"ack",id:obj.id});
+    if(!mine){
+      publishChatPayload({type:"ack",id:obj.id});
+      if(obj.kind==="voice"){
+        voiceGet(obj.id,function(blob){
+          if(!blob)publishChatPayload({type:"vreq",id:obj.id});
+        });
+      }
+    }
+    return;
+  }
+  if(obj.type==="vchunk"){
+    if(obj.deviceId!==chatDeviceId())handleVoiceChunk(obj);
+    return;
+  }
+  if(obj.type==="vreq"){
+    if(obj.deviceId===chatDeviceId())return;
+    var vm=null;
+    messagesOf().forEach(function(m){if(m.id===obj.id&&m.mine&&m.kind==="voice")vm=m});
+    if(vm)publishVoiceChunks(vm);
     return;
   }
   if(obj.type==="ack"){
@@ -1980,7 +2072,7 @@ function handleChatPayload(obj){
       publishChatPayload({
         type:"syncBatch",
         messages:missing.map(function(m){
-          return {id:m.id,text:m.text,subject:m.subject||"",sentAt:m.at,role:m.role||chatRole(),senderId:m.senderId};
+          return {id:m.id,text:m.text,subject:m.subject||"",sentAt:m.at,role:m.role||chatRole(),senderId:m.senderId,kind:m.kind||"text",dur:m.dur||0,mime:m.mime||""};
         })
       });
     }
@@ -1994,10 +2086,18 @@ function handleChatPayload(obj){
       if(!existed){
         receiveMessage(m.text,chatRoleName(m.role),{
           id:m.id,role:m.role,senderId:m.senderId,subject:m.subject||"",
-          at:m.sentAt,mine:mine,status:mine?"sent":"received",silent:mine
+          at:m.sentAt,mine:mine,status:mine?"sent":"received",silent:mine,
+          kind:m.kind||"text",dur:m.dur||0,mime:m.mime||""
         });
       }
-      if(!mine)publishChatPayload({type:"ack",id:m.id});
+      if(!mine){
+        publishChatPayload({type:"ack",id:m.id});
+        if(m.kind==="voice"){
+          voiceGet(m.id,function(blob){
+            if(!blob)publishChatPayload({type:"vreq",id:m.id});
+          });
+        }
+      }
     });
   }
 }
@@ -2162,6 +2262,284 @@ function restartChat(){
   startChat();
 }
 
+
+/* ===== الرسائل الصوتية داخل الشات =====
+   A voice note is recorded on the device (native recorder in the
+   phone app, MediaRecorder in the tablet browser), stored on the
+   device in IndexedDB, and sent to the other memo in small chunks
+   over the same chat room so no single MQTT packet is large. The
+   receiving side reassembles it, stores it, and plays it inside
+   the chat bubble. If a voice note arrives while a side was
+   offline, its meta syncs first and the audio is then requested
+   again with vreq until it is complete. */
+var chatRecording=null;
+var recTimer=null;
+var voiceMemStore={};
+var voiceChunksIn={};
+var voiceAudioEl=null;
+var voicePlayingId="";
+var VOICE_CHUNK=12000;
+var VOICE_MAX_SEC=120;
+function voiceDbOpen(cb){
+  try{
+    if(typeof indexedDB==="undefined"){cb(null);return}
+    var req=indexedDB.open("haninVoice",1);
+    req.onupgradeneeded=function(){
+      try{req.result.createObjectStore("audio")}catch(e){}
+    };
+    req.onsuccess=function(){cb(req.result)};
+    req.onerror=function(){cb(null)};
+  }catch(e){cb(null)}
+}
+function voicePut(id,blob,cb){
+  voiceMemStore[id]=blob;
+  voiceDbOpen(function(db){
+    if(!db){if(cb)cb(true);return}
+    try{
+      var tx=db.transaction("audio","readwrite");
+      tx.objectStore("audio").put(blob,id);
+      tx.oncomplete=function(){try{db.close()}catch(e){};if(cb)cb(true)};
+      tx.onerror=function(){try{db.close()}catch(e){};if(cb)cb(true)};
+    }catch(e){if(cb)cb(true)}
+  });
+}
+function voiceGet(id,cb){
+  if(voiceMemStore[id]){cb(voiceMemStore[id]);return}
+  voiceDbOpen(function(db){
+    if(!db){cb(null);return}
+    try{
+      var req=db.transaction("audio","readonly").objectStore("audio").get(id);
+      req.onsuccess=function(){
+        try{db.close()}catch(e){};
+        if(req.result)voiceMemStore[id]=req.result;
+        cb(req.result||null);
+      };
+      req.onerror=function(){try{db.close()}catch(e){};cb(null)};
+    }catch(e){cb(null)}
+  });
+}
+function blobToB64(blob,cb){
+  function fromBuffer(buf){
+    var bytes=new Uint8Array(buf),bin="";
+    for(var i=0;i<bytes.length;i+=8192){
+      bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+    }
+    cb(btoa(bin));
+  }
+  try{
+    if(blob.arrayBuffer){blob.arrayBuffer().then(fromBuffer,function(){cb("")});return}
+  }catch(e){}
+  try{
+    var fr=new FileReader();
+    fr.onload=function(){cb(String(fr.result||"").split(",")[1]||"")};
+    fr.onerror=function(){cb("")};
+    fr.readAsDataURL(blob);
+  }catch(e){cb("")}
+}
+function b64ToBlob(b64,mime){
+  var bin=atob(b64||""),bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return new Blob([bytes],{type:mime||"audio/mp4"});
+}
+function publishVoiceChunks(m){
+  voiceGet(m.id,function(blob){
+    if(!blob)return;
+    blobToB64(blob,function(b64){
+      if(!b64)return;
+      var total=Math.max(1,Math.ceil(b64.length/VOICE_CHUNK));
+      for(var s=0;s<total;s++){
+        (function(seq){
+          setTimeout(function(){
+            publishChatPayload({type:"vchunk",id:m.id,seq:seq,total:total,
+              data:b64.substr(seq*VOICE_CHUNK,VOICE_CHUNK)});
+          },seq*70);
+        })(s);
+      }
+    });
+  });
+}
+function requestMissingVoice(){
+  messagesOf().forEach(function(m){
+    if(m.kind!=="voice"||m.mine)return;
+    voiceGet(m.id,function(blob){
+      if(!blob)publishChatPayload({type:"vreq",id:m.id});
+    });
+  });
+}
+function handleVoiceChunk(obj){
+  if(!obj.id||typeof obj.seq!=="number"||!obj.total)return;
+  var entry=voiceChunksIn[obj.id]||(voiceChunksIn[obj.id]={total:obj.total,parts:{},got:0});
+  if(entry.parts[obj.seq]===undefined){entry.parts[obj.seq]=obj.data||"";entry.got++}
+  if(entry.got<entry.total)return;
+  var b64="";
+  for(var s=0;s<entry.total;s++)b64+=entry.parts[s]||"";
+  delete voiceChunksIn[obj.id];
+  var m=null;
+  messagesOf().forEach(function(x){if(x.id===obj.id)m=x});
+  var mime=(m&&m.mime)||"audio/mp4";
+  try{
+    voicePut(obj.id,b64ToBlob(b64,mime),function(){
+      var list=messagesOf(),changed=false;
+      list.forEach(function(x){if(x.id===obj.id&&!x.voiceReady){x.voiceReady=true;changed=true}});
+      if(changed)saveMessages(list);
+      if(chatCurrentView()==="messages")render();
+    });
+  }catch(e){}
+  publishChatPayload({type:"ack",id:obj.id});
+}
+function sendVoiceMessage(blob,mime,durSec){
+  var m={
+    id:chatDeviceId()+"-"+Date.now().toString(36)+"-"+chatRandomId(6),
+    text:"🎤 رسالة صوتية",kind:"voice",dur:Math.round(durSec||0),mime:mime||"",
+    from:chatRoleName(chatRole()),role:chatRole(),
+    senderId:chatDeviceId(),subject:chatDraftSubject||"",at:Date.now(),
+    read:true,mine:true,status:"pending",readByPeer:false,voiceReady:true
+  };
+  voicePut(m.id,blob,function(){
+    var list=messagesOf();list.unshift(m);saveMessages(list);
+    var sent=publishChatMessage(m);
+    if(sent>0){
+      var fresh=messagesOf();
+      fresh.forEach(function(x){if(x.id===m.id){x.status="sent";x.publishedAt=Date.now()}});
+      saveMessages(fresh);
+      toast("🎤 أُرسلت الرسالة الصوتية إلى المذكرة الأخرى",4500);
+    }else{
+      toast("⏳ حُفظت الرسالة الصوتية، وستُرسل وحدها عند عودة الاتصال",6500);
+      startChat();
+    }
+    render();
+  });
+}
+function startRecTimer(){
+  stopRecTimer();
+  recTimer=setInterval(function(){
+    if(!chatRecording){stopRecTimer();return}
+    var sec=(Date.now()-chatRecording.startedAt)/1000;
+    var el=document.getElementById("recTime");
+    if(el)el.textContent=fmtDur(sec);
+    if(sec>=VOICE_MAX_SEC)stopVoiceRecord(true);
+  },400);
+}
+function stopRecTimer(){
+  if(recTimer){clearInterval(recTimer);recTimer=null}
+}
+function startVoiceRecord(){
+  if(chatRecording)return;
+  if(typeof window!=="undefined"&&window.Android&&Android.recordVoiceStart){
+    chatRecording={native:true,startedAt:Date.now(),send:false};
+    render();startRecTimer();
+    try{Android.recordVoiceStart()}
+    catch(e){
+      chatRecording=null;stopRecTimer();render();
+      toast("🎤 تعذر فتح الميكروفون — تأكدي من إذن الميكروفون للمذكرة",7000);
+    }
+    return;
+  }
+  if(typeof navigator==="undefined"||!navigator.mediaDevices||
+     !navigator.mediaDevices.getUserMedia||typeof MediaRecorder==="undefined"){
+    toast("🎤 هذا الجهاز لا يدعم التسجيل الصوتي من المتصفح — جرّبي الرسالة الصوتية من تطبيق الهاتف 🌸",8000);
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+    var mime="";
+    ["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus","audio/webm"].forEach(function(t){
+      if(!mime&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))mime=t;
+    });
+    var rec;
+    try{rec=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:24000}:{audioBitsPerSecond:24000})}
+    catch(e){rec=new MediaRecorder(stream)}
+    var chunks=[];
+    rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+    rec.onstop=function(){
+      try{stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
+      var was=chatRecording;chatRecording=null;stopRecTimer();
+      var dur=(Date.now()-(was?was.startedAt:Date.now()))/1000;
+      if(was&&was.send&&chunks.length&&dur>=0.7){
+        var type=rec.mimeType||mime||"audio/webm";
+        sendVoiceMessage(new Blob(chunks,{type:type}),type,dur);
+      }else{
+        render();
+        if(was&&was.send)toast("الرسالة الصوتية قصيرة جداً — سجّلي مرة أخرى 🌸",5000);
+      }
+    };
+    chatRecording={rec:rec,startedAt:Date.now(),send:false};
+    rec.start(250);render();startRecTimer();
+  }).catch(function(){
+    toast("🎤 لم يُسمح بالميكروفون — اسمحي بالميكروفون للمذكرة ثم جرّبي مرة أخرى",8000);
+  });
+}
+function stopVoiceRecord(send){
+  if(!chatRecording)return;
+  if(chatRecording.native){
+    chatRecording.send=send;
+    chatRecording.dur=(Date.now()-chatRecording.startedAt)/1000;
+    stopRecTimer();
+    try{
+      if(send)Android.recordVoiceStop();
+      else{Android.recordVoiceCancel();chatRecording=null;render()}
+    }catch(e){chatRecording=null;render()}
+    return;
+  }
+  chatRecording.send=send;
+  try{chatRecording.rec.stop()}
+  catch(e){chatRecording=null;stopRecTimer();render()}
+}
+if(typeof window!=="undefined"){
+  window.voiceRecorded=function(b64,mime,durMs){
+    var was=chatRecording;chatRecording=null;stopRecTimer();
+    var dur=durMs?durMs/1000:(was?was.dur||0:0);
+    if(!b64||dur<0.7){
+      render();
+      toast("الرسالة الصوتية قصيرة جداً — سجّلي مرة أخرى 🌸",5000);
+      return;
+    }
+    sendVoiceMessage(b64ToBlob(b64,mime||"audio/mp4"),mime||"audio/mp4",dur);
+  };
+  window.voiceRecordError=function(msg){
+    chatRecording=null;stopRecTimer();render();
+    toast(msg||"🎤 تعذر التسجيل — تأكدي من إذن الميكروفون للمذكرة",7000);
+  };
+}
+function setVoiceBtn(id,icon){
+  var b=document.getElementById("vplay-"+id);
+  if(b)b.textContent=icon;
+}
+function playVoiceMessage(id){
+  if(voiceAudioEl&&voicePlayingId===id){
+    if(voiceAudioEl.paused){voiceAudioEl.play();setVoiceBtn(id,"⏸️")}
+    else{voiceAudioEl.pause();setVoiceBtn(id,"▶️")}
+    return;
+  }
+  voiceGet(id,function(blob){
+    if(!blob){
+      publishChatPayload({type:"vreq",id:id});
+      toast("🎤 جارٍ جلب الرسالة الصوتية من المذكرة الأخرى… اضغطي تشغيل بعد لحظات",6500);
+      return;
+    }
+    if(voiceAudioEl){
+      try{voiceAudioEl.pause()}catch(e){}
+      setVoiceBtn(voicePlayingId,"▶️");
+    }
+    voiceAudioEl=new Audio(URL.createObjectURL(blob));
+    voicePlayingId=id;
+    voiceAudioEl.ontimeupdate=function(){
+      var bar=document.getElementById("vbar-"+id);
+      if(bar&&voiceAudioEl.duration)
+        bar.style.width=Math.min(100,voiceAudioEl.currentTime/voiceAudioEl.duration*100)+"%";
+      var d=document.getElementById("vdur-"+id);
+      if(d&&voiceAudioEl.duration)
+        d.textContent="🎤 "+fmtDur(voiceAudioEl.currentTime)+" / "+fmtDur(voiceAudioEl.duration);
+    };
+    voiceAudioEl.onended=function(){
+      setVoiceBtn(id,"▶️");
+      var bar=document.getElementById("vbar-"+id);
+      if(bar)bar.style.width="0";
+      voicePlayingId="";
+    };
+    voiceAudioEl.play();
+    setVoiceBtn(id,"⏸️");
+  });
+}
 
 function pressUpdate(){checkWebUpdate(true)}
 function checkWebUpdate(manual){
