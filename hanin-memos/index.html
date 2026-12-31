@@ -558,7 +558,7 @@ function youtubeCardHTML(v,subject,isLink){
   h+='</div>';
   return h;
 }
-var reviewDownloading={};
+var reviewDownloading={};var downloadRetried={};
 function setDownloadProgress(id,pct,mbText){
   var bar=document.getElementById("vprog-"+id),wrap=document.getElementById("vprogwrap-"+id),st=document.getElementById("vstatus-"+id);
   if(wrap)wrap.style.display="block";
@@ -580,14 +580,31 @@ function fillSavedDownloads(subject){
     }).catch(function(){});
   });
 }
+function fetchWithTimeout(url,opts,ms){
+  opts=opts||{};
+  if(window.AbortController){
+    var ctl=new AbortController();opts.signal=ctl.signal;
+    var t=setTimeout(function(){try{ctl.abort()}catch(e){}},ms||30000);
+    return fetch(url,opts).then(function(r){clearTimeout(t);return r},
+      function(e){clearTimeout(t);throw e});
+  }
+  return fetch(url,opts);
+}
 function invidiousInstances(){
-  var fallback=["https://yt.chocolatemoo53.com"];
-  return fetch("https://api.invidious.io/instances.json?sort_by=type,users").then(function(r){return r.json()})
+  /* The known working source goes FIRST and directly: fetching the
+     public instances list first could hang or be blocked on the
+     tablet, which made the whole download fail with a misleading
+     "check your internet" message. The list is only a backup. */
+  var known=["https://yt.chocolatemoo53.com"];
+  return fetchWithTimeout("https://api.invidious.io/instances.json?sort_by=type,users",{},8000)
+    .then(function(r){return r.json()})
     .then(function(list){
-      var uris=(list||[]).filter(function(x){return x[1]&&x[1].api&&x[1].cors&&x[1].uri}).map(function(x){return x[1].uri});
-      fallback.forEach(function(u){if(uris.indexOf(u)<0)uris.push(u)});
-      return uris.length?uris:fallback;
-    }).catch(function(){return fallback});
+      var uris=known.slice();
+      (list||[]).forEach(function(x){
+        if(x[1]&&x[1].api&&x[1].cors&&x[1].uri&&uris.indexOf(x[1].uri)<0)uris.push(x[1].uri);
+      });
+      return uris;
+    }).catch(function(){return known});
 }
 function pick360Streams(data){
   var formats=(data&&data.adaptiveFormats)||[];
@@ -607,14 +624,14 @@ function downloadStreamWithProgress(url,total,onBytes){
      full download is cut off part-way, chunks complete and the progress
      bar moves with every chunk. A failed chunk retries from its start. */
   var chunks=[],got=0;
-  var CHUNK=1024*1024;
+  var CHUNK=512*1024;
   function nextChunk(){
     if(total>0&&got>=total)return Promise.resolve(new Blob(chunks));
     var end=total>0?Math.min(total-1,got+CHUNK-1):got+CHUNK-1;
     var attempt=0;
     function tryOnce(){
       attempt++;
-      return fetch(url,{headers:{"Range":"bytes="+got+"-"+end}}).then(function(r){
+      return fetchWithTimeout(url,{headers:{"Range":"bytes="+got+"-"+end}},90000).then(function(r){
         if(!r.ok&&r.status!==206)throw new Error("HTTP "+r.status);
         return r.arrayBuffer();
       }).then(function(buf){
@@ -625,7 +642,7 @@ function downloadStreamWithProgress(url,total,onBytes){
         chunks.push(new Uint8Array(buf));got+=buf.byteLength;onBytes(got);
         return nextChunk();
       }).catch(function(err){
-        if(attempt<4)return new Promise(function(res){setTimeout(res,1500*attempt)}).then(tryOnce);
+        if(attempt<6)return new Promise(function(res){setTimeout(res,2000*attempt)}).then(tryOnce);
         throw err;
       });
     }
@@ -648,7 +665,7 @@ function downloadReviewVideo(id){
     var lastErr=null;
     function tryInstance(i){
       if(i>=instances.length)throw lastErr||new Error("no instance");
-      return fetch(instances[i]+"/api/v1/videos/"+id+"?local=true")
+      return fetchWithTimeout(instances[i]+"/api/v1/videos/"+id+"?local=true",{},25000)
         .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})
         .then(function(data){return pick360Streams(data)})
         .catch(function(err){lastErr=err;return tryInstance(i+1)});
@@ -681,11 +698,24 @@ function downloadReviewVideo(id){
     var cur=stack[stack.length-1];if(cur.v==="videos")render();
   }).catch(function(err){
     reviewDownloading[id]=false;
+    var msg=String(err&&err.message||err||"");
+    var quota=/quota|storage|space/i.test(msg);
     var b=document.getElementById("vdl-"+id);
     if(b){b.disabled=false;b.textContent="⬇️ تحميل الفيديو بجودة 360";}
     var st=document.getElementById("vstatus-"+id);
-    if(st)st.textContent="⚠️ تعذر إكمال التحميل الآن — تأكدي من الإنترنت واضغطي «تحميل الفيديو بجودة 360» مرة أخرى فيبدأ من جديد ويظهر شريط التحميل";
-    toast("⚠️ تعذر إكمال تحميل الفيديو الآن، تأكدي من الإنترنت واضغطي تحميل مرة أخرى 🌸",8000);
+    if(quota){
+      if(st)st.textContent="⚠️ لا توجد مساحة كافية على التابلت لحفظ الفيديو داخل المذكرة — احذفي فيديو محملاً أو ملفات لا تحتاجينها ثم اضغطي «تحميل الفيديو بجودة 360» مرة أخرى. وحتى ذلك الحين اضغطي «تشغيل الفيديو داخل المذكرة» فيشتغل بالإنترنت";
+      toast("⚠️ المساحة لا تكفي لحفظ الفيديو على التابلت 🌸",8000);
+    }else if(!downloadRetried[id]){
+      downloadRetried[id]=true;
+      if(st)st.textContent="⬇️ انقطع التحميل، أعيد المحاولة تلقائياً الآن من جديد...";
+      toast("⬇️ أعيد محاولة تحميل الفيديو تلقائياً الآن",6000);
+      setTimeout(function(){downloadReviewVideo(id)},1500);
+    }else{
+      downloadRetried[id]=false;
+      if(st)st.textContent="⚠️ لم يصل التحميل من مصدر الفيديو الآن رغم إعادة المحاولة — قد يكون المصدر محجوباً على شبكة التابلت أو مشغولاً. اضغطي «تشغيل الفيديو داخل المذكرة» فيشتغل بالإنترنت، أو جرّبي «تحميل الفيديو بجودة 360» مرة أخرى بعد قليل، أو أضيفي الفيديو من الجهاز فيبقى داخل المذكرة بدون إنترنت";
+      toast("⚠️ لم يصل تحميل الفيديو من المصدر الآن — شغّليه بالإنترنت أو حاولي التحميل بعد قليل 🌸",9000);
+    }
   });
 }
 function deleteReviewDownload(id){
@@ -1083,16 +1113,45 @@ function inboxSendText(){
   if(!d.text){toast("اكتبي الرسالة أو الصقي الرابط أولاً 🌸",5000);return ""}
   return d.text+"\n\n📥 لاستلامها في مذكرات الباشمهندسة حنين افتحي هذا الرابط:\n"+memoReceiveLink(d.text,d.subject);
 }
+/* Sending must never open WhatsApp or the system share sheet: the
+   tablet policy blocks that communication and shows an error. Instead
+   the message is copied and shown in a big selectable box to paste by
+   hand, and "send to the other memo" also saves it straight into the
+   messages inbox on this same device/browser. */
+function showSendBox(text,instructions){
+  var box=document.getElementById("sendOutBox");
+  if(!box){
+    box=document.createElement("div");box.id="sendOutBox";box.className="inboxBox";
+    var anchor=document.getElementById("inboxCompose");
+    try{
+      if(anchor&&anchor.parentNode)anchor.parentNode.appendChild(box);
+      else if(document.body&&document.body.appendChild)document.body.appendChild(box);
+    }catch(e){}
+  }
+  box.innerHTML='<h3>📤 الرسالة جاهزة للإرسال</h3><div class="sub">'+instructions+'</div>'
+    +'<textarea id="sendOutText" readonly></textarea>'
+    +'<button class="vidBtn addBtn" onclick="copySendOut()">📋 نسخ الرسالة مرة أخرى</button>';
+  var ta=document.getElementById("sendOutText");
+  if(ta){ta.value=text;try{ta.focus();ta.select()}catch(e){}}
+  try{if(box.scrollIntoView)box.scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}
+}
+function copySendOut(){
+  var ta=document.getElementById("sendOutText");
+  if(ta)copyText(ta.value,"📋 نُسخت الرسالة — الصقيها الآن في المكان الذي تريدينه");
+}
 function sendInboxToMemo(){
+  var d=inboxComposeData();
   var text=inboxSendText();if(!text)return;
-  if(window.Android&&Android.shareText){Android.shareText(text);return}
-  if(navigator.share){navigator.share({title:"مذكرات الباشمهندسة حنين عادل",text:text}).catch(function(){});return}
-  copyText(text,"📤 نُسخت الرسالة مع رابط الاستلام — الصقيها في واتساب أو أرسليها للمذكرة الأخرى");
+  /* Same device/browser: deliver directly into the messages inbox so
+     the other memo here receives it at once, no external app needed. */
+  receiveMessage(d.text,"من مذكرة إلى مذكرة");
+  copyText(text,"📤 وصلت الرسالة إلى «📩 الرسائل» في هذه المذكرة ونُسخت مع رابط الاستلام");
+  showSendBox(text,"وصلت الرسالة الآن إلى «📩 الرسائل» في المذكرة على هذا الجهاز. ولإرسالها إلى مذكرة على جهاز آخر: الرسالة منسوخة، الصقيها في الواتساب بنفسك وأرسليها، فإذا فُتح رابط الاستلام وصلت إلى «الرسائل» هناك. ولو لم تُنسخ، اضغطي مطولاً داخل المربع واختاري «نسخ».");
 }
 function sendInboxWhatsApp(){
   var text=inboxSendText();if(!text)return;
-  if(window.Android&&Android.shareWhatsApp){Android.shareWhatsApp(text);return}
-  window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank");
+  copyText(text,"💬 نُسخت الرسالة — افتحي الواتساب بنفسك والصقيها في المحادثة");
+  showSendBox(text,"الرسالة منسوخة الآن. افتحي الواتساب بنفسك، وادخلي المحادثة، واضغطي مطولاً في مكان الكتابة واختاري «لصق» ثم أرسلي. لا تفتح المذكرة الواتساب بنفسها لأن سياسة التابلت تمنع ذلك. ولو لم تُنسخ، اضغطي مطولاً داخل المربع واختاري «نسخ» ثم الصقيها في الواتساب.");
 }
 function copyInboxReceiveLink(){
   var d=inboxComposeData();
@@ -1247,13 +1306,8 @@ function copyMessage(i){
 }
 function shareMessage(i){
   var m=messagesOf()[i];if(!m)return;
-  try{
-    if(window.Android&&Android.shareText){Android.shareText(m.text);return}
-  }catch(e){}
-  try{
-    if(navigator.share){navigator.share({text:m.text});return}
-  }catch(e){}
-  copyTextAny(m.text,"📋 نُسخت الرسالة — الصقيها في الواتساب أو أي مكان تريدين إرسالها إليه");
+  copyTextAny(m.text,"📋 نُسخت الرسالة — افتحي الواتساب بنفسك والصقيها في المحادثة");
+  showSendBox(m.text,"الرسالة منسوخة الآن. افتحي الواتساب بنفسك والصقيها في المحادثة ثم أرسلي، فسياسة التابلت تمنع المذكرة من فتح الواتساب بنفسها. ولو لم تُنسخ، اضغطي مطولاً داخل المربع واختاري «نسخ».");
 }
 function deleteMessage(i){
   var list=messagesOf();list.splice(i,1);saveMessages(list);
