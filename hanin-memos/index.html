@@ -550,6 +550,7 @@ function youtubeCardHTML(v,subject,isLink){
   h+='<div class="progWrap" id="vprogwrap-'+v.id+'"><div class="progBar" id="vprog-'+v.id+'">0٪</div></div>';
   h+='<div class="videoStatus" id="vstatus-'+v.id+'">⬇️ اضغطي «تحميل الفيديو بجودة 360» في الأعلى فينزل مباشرة من الإنترنت داخل المذكرة ويظهر شريط التحميل، ويبقى محملاً فيها بدون إنترنت</div>';
   h+='<button class="vidBtn playBtn" onclick="playReviewVideo(\''+v.id+'\')">▶️ تشغيل الفيديو داخل المذكرة</button>';
+  h+='<button class="vidBtn delBtn" id="vfallback-'+v.id+'" style="display:none" onclick="nativeDownloadFallback(\''+v.id+'\')">⬇️ تحميل ببرنامج التابلت ثم إضافته من الجهاز</button>';
   h+=playerHTML(v.id);
   h+='<audio id="audPlayer-'+v.id+'" preload="metadata" style="display:none"></audio>';
   h+=ytPlayerHTML(v);
@@ -558,12 +559,17 @@ function youtubeCardHTML(v,subject,isLink){
   h+='</div>';
   return h;
 }
-var reviewDownloading={};var downloadRetried={};
+var reviewDownloading={};
 function setDownloadProgress(id,pct,mbText){
   var bar=document.getElementById("vprog-"+id),wrap=document.getElementById("vprogwrap-"+id),st=document.getElementById("vstatus-"+id);
   if(wrap)wrap.style.display="block";
   if(bar){bar.style.width=pct+"%";bar.textContent=pct+"٪";}
   if(st)st.textContent="⬇️ جارٍ تحميل الفيديو بجودة 360 مباشرة من الإنترنت داخل المذكرة... "+pct+"٪"+(mbText?" ("+mbText+")":"")+" — انتبهي لا تغلقي المذكرة";
+}
+function setDownloadStage(id,msg){
+  var wrap=document.getElementById("vprogwrap-"+id),st=document.getElementById("vstatus-"+id);
+  if(wrap)wrap.style.display="block";
+  if(st)st.textContent=msg;
 }
 function savedDownloadId(id){return "yt-"+id}
 function fillSavedDownloads(subject){
@@ -572,7 +578,7 @@ function fillSavedDownloads(subject){
   ids.forEach(function(id){
     getDeviceVideo(savedDownloadId(id)).then(function(rec){
       var st=document.getElementById("vstatus-"+id),del=document.getElementById("vdel-"+id),btn=document.getElementById("vdl-"+id);
-      if(rec&&rec.blob&&rec.audioBlob){
+      if(rec&&rec.blob&&(rec.audioBlob||rec.muxed)){
         if(st)st.textContent="✅ الفيديو محمل داخل المذكرة ("+fmtMB(rec.size)+" ميجا) بجودة 360 — اضغطي تشغيل، يعمل بدون إنترنت";
         if(del)del.style.display="block";
         if(btn)btn.textContent="✅ الفيديو محمل داخل المذكرة بجودة 360";
@@ -590,18 +596,19 @@ function fetchWithTimeout(url,opts,ms){
   }
   return fetch(url,opts);
 }
+function delayMs(ms){return new Promise(function(res){setTimeout(res,ms)})}
 function invidiousInstances(){
-  /* The known working source goes FIRST and directly: fetching the
-     public instances list first could hang or be blocked on the
-     tablet, which made the whole download fail with a misleading
-     "check your internet" message. The list is only a backup. */
-  var known=["https://yt.chocolatemoo53.com"];
-  return fetchWithTimeout("https://api.invidious.io/instances.json?sort_by=type,users",{},8000)
+  /* Known source first, without waiting for the public list. The list
+     only adds more candidates; it must never block the first attempt. */
+  var known=["https://yt.chocolatemoo53.com","https://inv.nadeko.net",
+    "https://invidious.nerdvpn.de","https://invidious.tiekoetter.com",
+    "https://y.com.sb","https://invidious.darkness.services"];
+  return fetchWithTimeout("https://api.invidious.io/instances.json?sort_by=type,users",{},6000)
     .then(function(r){return r.json()})
     .then(function(list){
       var uris=known.slice();
       (list||[]).forEach(function(x){
-        if(x[1]&&x[1].api&&x[1].cors&&x[1].uri&&uris.indexOf(x[1].uri)<0)uris.push(x[1].uri);
+        if(x[1]&&x[1].type==="https"&&x[1].uri&&uris.indexOf(x[1].uri)<0)uris.push(x[1].uri);
       });
       return uris;
     }).catch(function(){return known});
@@ -619,76 +626,420 @@ function pick360Streams(data){
     videoSize:parseInt(video.clen||"0",10)||0,
     audioSize:parseInt(audio.clen||"0",10)||0};
 }
-function downloadStreamWithProgress(url,total,onBytes){
-  /* Download in 1MB ranged chunks directly from the internet: a plain
-     full download is cut off part-way, chunks complete and the progress
-     bar moves with every chunk. A failed chunk retries from its start. */
-  var chunks=[],got=0;
-  var CHUNK=512*1024;
-  function nextChunk(){
-    if(total>0&&got>=total)return Promise.resolve(new Blob(chunks));
-    var end=total>0?Math.min(total-1,got+CHUNK-1):got+CHUNK-1;
-    var attempt=0;
-    function tryOnce(){
-      attempt++;
-      return fetchWithTimeout(url,{headers:{"Range":"bytes="+got+"-"+end}},90000).then(function(r){
-        if(!r.ok&&r.status!==206)throw new Error("HTTP "+r.status);
-        return r.arrayBuffer();
-      }).then(function(buf){
-        if(!buf.byteLength){
-          if(total>0&&got<total)throw new Error("empty chunk");
-          return new Blob(chunks);
+function streamOf(f,type){
+  return {url:f.url,size:parseInt(f.clen||f.contentLength||f.size||"0",10)||0,
+    type:type||String(f.type||"").split(";")[0]||"video/mp4"};
+}
+function invidiousVariants(data){
+  var formats=(data&&data.adaptiveFormats)||[],muxed=(data&&data.formatStreams)||[];
+  function find(itag){for(var i=0;i<formats.length;i++)if(String(formats[i].itag)===itag&&formats[i].url)return formats[i];return null}
+  var out=[];
+  var pairs=[["134","140","video/mp4","audio/mp4"],["134","139","video/mp4","audio/mp4"],
+    ["243","251","video/webm","audio/webm"],["396","140","video/mp4","audio/mp4"]];
+  pairs.forEach(function(p){
+    var v=find(p[0]),a=find(p[1]);
+    if(v&&a)out.push({formatKey:p[0]+"+"+p[1],video:streamOf(v,p[2]),audio:streamOf(a,p[3])});
+  });
+  muxed.forEach(function(f){
+    if(f.url&&(String(f.itag)==="18"||f.qualityLabel==="360p"||f.quality==="medium"))
+      out.push({formatKey:"muxed"+(f.itag||"360"),video:streamOf(f,"video/mp4"),audio:null,muxed:true});
+  });
+  return out;
+}
+function resolveInvidious(base,id,variantIndex){
+  return fetchWithTimeout(base+"/api/v1/videos/"+id+"?local=true",{cache:"no-store",credentials:"omit"},18000)
+    .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})
+    .then(function(data){
+      var variants=invidiousVariants(data);
+      if(!variants.length)throw new Error("no 360 streams");
+      return variants[Math.min(variantIndex||0,variants.length-1)];
+    });
+}
+function resolvePiped(base,id){
+  return fetchWithTimeout(base+"/streams/"+id,{cache:"no-store",credentials:"omit"},18000)
+    .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})
+    .then(function(data){
+      var videos=(data&&data.videoStreams)||[],audios=(data&&data.audioStreams)||[];
+      var v=null,a=null,i;
+      for(i=0;i<videos.length;i++){
+        var x=videos[i];
+        if(x.url&&String(x.quality||"").indexOf("360")===0&&String(x.format||"").toUpperCase().indexOf("MP4")>=0&&x.videoOnly!==false){v=x;break}
+      }
+      if(!v)for(i=0;i<videos.length;i++)if(videos[i].url&&String(videos[i].quality||"").indexOf("360")===0){v=videos[i];break}
+      for(i=0;i<audios.length;i++){
+        var y=audios[i];
+        if(y.url&&(String(y.format||"").toUpperCase().indexOf("M4A")>=0||String(y.mimeType||"").indexOf("audio/mp4")===0)){a=y;break}
+      }
+      if(!a&&audios.length)a=audios[0];
+      if(!v||!a)throw new Error("no piped 360 streams");
+      return {formatKey:"piped360",
+        video:{url:v.url,size:parseInt(v.contentLength||"0",10)||0,type:"video/mp4"},
+        audio:{url:a.url,size:parseInt(a.contentLength||"0",10)||0,type:"audio/mp4"}};
+    });
+}
+function resolveCobalt(base,id){
+  return fetchWithTimeout(base+"/",{method:"POST",cache:"no-store",credentials:"omit",
+      headers:{"Content-Type":"application/json","Accept":"application/json"},
+      body:JSON.stringify({url:"https://www.youtube.com/watch?v="+id,videoQuality:"360",
+        downloadMode:"auto",filenameStyle:"basic"})},18000)
+    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error("HTTP "+r.status);return j})})
+    .then(function(j){
+      var url=j&&j.url;
+      if(!url&&j&&j.picker&&j.picker.length)url=j.picker[0].url;
+      if(!url)throw new Error("no cobalt url");
+      return {formatKey:"cobalt360",muxed:true,
+        video:{url:url,size:0,type:"video/mp4"},audio:null};
+    });
+}
+function downloadCandidates(id){
+  var inv=["https://yt.chocolatemoo53.com","https://inv.nadeko.net",
+    "https://invidious.nerdvpn.de","https://invidious.tiekoetter.com",
+    "https://y.com.sb","https://invidious.darkness.services"];
+  var piped=["https://api.piped.private.coffee","https://pipedapi.ducks.party",
+    "https://pipedapi.leptons.xyz","https://pipedapi.nosebs.ru",
+    "https://piped-api.privacy.com.de","https://pipedapi.drgns.space",
+    "https://api.piped.yt","https://pipedapi.kavin.rocks"];
+  var cobalt=["https://cobaltapi.kittycat.boo","https://cobaltapi.squair.xyz",
+    "https://rue-cobalt.xenon.zone","https://cobaltapi.cjs.nz"];
+  var list=[];
+  function add(label,refresh){list.push({label:label,refresh:refresh})}
+  add("المصدر الأول",function(){return resolveInvidious(inv[0],id,0)});
+  add("مصدر بديل",function(){return resolvePiped(piped[0],id)});
+  add("المصدر الأول بصوت أخف",function(){return resolveInvidious(inv[0],id,1)});
+  add("مصدر بديل آخر",function(){return resolvePiped(piped[1],id)});
+  add("طريقة تحميل أخرى",function(){return resolveCobalt(cobalt[0],id)});
+  add("مصدر ثالث",function(){return resolveInvidious(inv[1],id,0)});
+  add("مصدر رابع",function(){return resolvePiped(piped[2],id)});
+  add("صيغة فيديو أخرى",function(){return resolveInvidious(inv[0],id,2)});
+  add("مصدر خامس",function(){return resolveInvidious(inv[2],id,0)});
+  add("مصدر سادس",function(){return resolvePiped(piped[3],id)});
+  add("طريقة تحميل أخرى",function(){return resolveCobalt(cobalt[1],id)});
+  add("مصدر سابع",function(){return resolveInvidious(inv[3],id,0)});
+  add("مصدر ثامن",function(){return resolvePiped(piped[4],id)});
+  add("صيغة فيديو أخرى",function(){return resolveInvidious(inv[0],id,3)});
+  /* Dynamic Invidious list is appended without blocking the attempts above. */
+  list.dynamic=invidiousInstances().then(function(bases){
+    return bases.filter(function(b){return inv.indexOf(b)<0}).map(function(base){
+      return {label:"مصدر إضافي",refresh:function(){return resolveInvidious(base,id,0)}};
+    });
+  }).catch(function(){return []});
+  return list;
+}
+/* ---- Partial-download storage: OPFS first, IndexedDB chunks second.
+   The whole video is never held as one in-memory array, which matters
+   for the 3.5-hour Arabic review on a tablet. ---- */
+function partialMetaKey(id,part){return "partialVideo-"+id+"-"+part}
+function readPartialMeta(id,part){
+  try{return JSON.parse(localStorage.getItem(partialMetaKey(id,part))||"null")}catch(e){return null}
+}
+function writePartialMeta(id,part,meta){
+  try{localStorage.setItem(partialMetaKey(id,part),JSON.stringify(meta))}catch(e){}
+}
+function clearPartialMeta(id,part){
+  try{localStorage.removeItem(partialMetaKey(id,part))}catch(e){}
+}
+function chunkRecordId(id,part,index){return "chunk-"+id+"-"+part+"-"+index}
+function deletePartChunks(id,part){
+  return listDeviceVideos("__chunks__").then(function(list){
+    var chain=Promise.resolve(),prefix="chunk-"+id+"-"+part+"-";
+    list.forEach(function(rec){
+      if(rec.id.indexOf(prefix)===0)chain=chain.then(function(){
+        return vidTx("readwrite",function(store){store.delete(rec.id)});
+      });
+    });
+    return chain;
+  }).catch(function(){});
+}
+function openPartSink(id,part,total,formatKey){
+  var meta=readPartialMeta(id,part);
+  var reusable=meta&&meta.formatKey===formatKey&&(!total||!meta.total||meta.total===total);
+  function idbSink(){
+    var got=reusable?(meta.got||0):0;
+    var ready=reusable?Promise.resolve():deletePartChunks(id,part);
+    return ready.then(function(){
+      writePartialMeta(id,part,{formatKey:formatKey,total:total,got:got});
+      return {
+        got:function(){return got},
+        write:function(pos,buf){
+          var index=Math.floor(pos/(512*1024));
+          var rec={id:chunkRecordId(id,part,index),subject:"__chunks__",
+            title:"جزء تحميل",size:buf.byteLength,type:"application/octet-stream",
+            duration:0,added:Date.now(),blob:new Blob([buf])};
+          return vidTx("readwrite",function(store){store.put(rec)}).then(function(){
+            got=Math.max(got,pos+buf.byteLength);
+            writePartialMeta(id,part,{formatKey:formatKey,total:total,got:got});
+          });
+        },
+        finish:function(type){
+          return listDeviceVideos("__chunks__").then(function(list){
+            var prefix="chunk-"+id+"-"+part+"-";
+            var rows=list.filter(function(r){return r.id.indexOf(prefix)===0})
+              .sort(function(a,b){
+                return parseInt(a.id.slice(prefix.length),10)-parseInt(b.id.slice(prefix.length),10);
+              });
+            var chain=Promise.resolve(),parts=[];
+            rows.forEach(function(row){
+              chain=chain.then(function(){return getDeviceVideo(row.id)}).then(function(rec){
+                if(rec&&rec.blob)parts.push(rec.blob);
+              });
+            });
+            return chain.then(function(){return new Blob(parts,{type:type})});
+          });
+        },
+        cleanup:function(){clearPartialMeta(id,part);return deletePartChunks(id,part)}
+      };
+    });
+  }
+  if(navigator.storage&&navigator.storage.getDirectory){
+    return navigator.storage.getDirectory().then(function(root){
+      return root.getDirectoryHandle("hanin-videos",{create:true});
+    }).then(function(dir){
+      return dir.getFileHandle(id+"-"+part+".part",{create:true}).then(function(handle){
+        return handle.getFile().then(function(file){
+          var got=reusable?Math.min(meta.got||0,file.size):0;
+          if(total&&got>total)got=0;
+          return handle.createWritable({keepExistingData:got>0}).then(function(writable){
+            var chain=got>0?writable.truncate(got):writable.truncate(0);
+            return chain.then(function(){
+              writePartialMeta(id,part,{formatKey:formatKey,total:total,got:got,opfs:true});
+              return {
+                got:function(){return got},
+                write:function(pos,buf){
+                  return writable.write({type:"write",position:pos,data:buf}).then(function(){
+                    got=Math.max(got,pos+buf.byteLength);
+                    writePartialMeta(id,part,{formatKey:formatKey,total:total,got:got,opfs:true});
+                  });
+                },
+                finish:function(type){
+                  return writable.close().then(function(){return handle.getFile()})
+                    .then(function(f){return f.slice(0,f.size,type)});
+                },
+                cleanup:function(){
+                  clearPartialMeta(id,part);
+                  return dir.removeEntry(id+"-"+part+".part").catch(function(){});
+                }
+              };
+            });
+          });
+        });
+      });
+    }).catch(function(){return idbSink()});
+  }
+  return idbSink();
+}
+function looksLikeMedia(buf){
+  if(!buf||buf.byteLength<8)return false;
+  var b=new Uint8Array(buf.slice(0,16));
+  if(b[0]===60||b[0]===123)return false; /* HTML or JSON error page */
+  var s=String.fromCharCode(b[4],b[5],b[6],b[7]);
+  if(s==="ftyp")return true;
+  if(b[0]===0x1a&&b[1]===0x45&&b[2]===0xdf&&b[3]===0xa3)return true; /* WebM */
+  return true;
+}
+function rangeQueryUrl(url,start,end){
+  var clean=String(url).replace(/([?&])range=[^&]*/g,"$1").replace(/[?&]$/,"");
+  return clean+(clean.indexOf("?")>=0?"&":"?")+"range="+start+"-"+end;
+}
+function xhrChunk(url,start,end){
+  return new Promise(function(resolve,reject){
+    if(typeof XMLHttpRequest==="undefined"){reject(new Error("no xhr"));return}
+    var xhr=new XMLHttpRequest();
+    xhr.open("GET",url,true);
+    xhr.responseType="arraybuffer";
+    xhr.timeout=60000;
+    try{xhr.setRequestHeader("Range","bytes="+start+"-"+end)}catch(e){}
+    xhr.onload=function(){
+      if(xhr.status===200||xhr.status===206)resolve({buf:xhr.response,status:xhr.status,
+        contentRange:xhr.getResponseHeader("Content-Range")||""});
+      else reject(new Error("HTTP "+xhr.status));
+    };
+    xhr.onerror=function(){reject(new Error("xhr network"))};
+    xhr.ontimeout=function(){reject(new Error("xhr timeout"))};
+    xhr.send();
+  });
+}
+function fetchChunk(url,start,end,mode){
+  if(mode==="xhr")return xhrChunk(url,start,end);
+  var target=mode==="query"?rangeQueryUrl(url,start,end):url;
+  var opts={cache:"no-store",credentials:"omit"};
+  if(mode==="header")opts.headers={"Range":"bytes="+start+"-"+end};
+  return fetchWithTimeout(target,opts,60000).then(function(r){
+    if(!r.ok&&r.status!==206)throw new Error("HTTP "+r.status);
+    var cr="";try{cr=r.headers.get("Content-Range")||""}catch(e){}
+    return r.arrayBuffer().then(function(buf){
+      return {buf:buf,status:r.status,contentRange:cr};
+    });
+  });
+}
+function downloadPart(candidate,id,partName,stream,onProgress){
+  var total=stream.size||0;
+  return openPartSink(id,partName,total,candidate.formatKey).then(function(sink){
+    var got=sink.got();
+    if(total&&got>=total){
+      onProgress(got,total);
+      return sink.finish(stream.type).then(function(blob){return {blob:blob,sink:sink}});
+    }
+    var modes=["header","query","xhr"];
+    var modeIndex=0,refreshes=0,failures=0,checkedStart=got===0;
+    function refreshStream(){
+      refreshes++;
+      return candidate.refresh().then(function(fresh){
+        var next=partName==="audio"?fresh.audio:fresh.video;
+        if(!next||!next.url)throw new Error("refresh missing stream");
+        stream=next;
+        if(next.size)total=next.size;
+      });
+    }
+    function next(){
+      if(total&&got>=total){
+        return sink.finish(stream.type).then(function(blob){return {blob:blob,sink:sink}});
+      }
+      var chunkSize=512*1024;
+      var end=total?Math.min(total-1,got+chunkSize-1):got+chunkSize-1;
+      return fetchChunk(stream.url,got,end,modes[modeIndex]).then(function(res){
+        var buf=res.buf;
+        if(!buf||!buf.byteLength){
+          if(total&&got<total)throw new Error("empty chunk");
+          return sink.finish(stream.type).then(function(blob){return {blob:blob,sink:sink}});
         }
-        chunks.push(new Uint8Array(buf));got+=buf.byteLength;onBytes(got);
-        return nextChunk();
+        if(res.contentRange&&res.contentRange.indexOf("/")>0){
+          var parsed=parseInt(res.contentRange.split("/")[1],10);
+          if(parsed>0)total=parsed;
+        }
+        if(res.status===200&&got>0&&buf.byteLength>chunkSize+1024){
+          /* Server ignored the range and sent from the beginning. */
+          throw new Error("range ignored");
+        }
+        if(!checkedStart){
+          checkedStart=true;
+          if(!looksLikeMedia(buf))throw new Error("not media");
+        }
+        var writePos=got;
+        return sink.write(writePos,buf).then(function(){
+          got+=buf.byteLength;failures=0;onProgress(got,total);
+          if(!total&&buf.byteLength<chunkSize){
+            return sink.finish(stream.type).then(function(blob){return {blob:blob,sink:sink}});
+          }
+          return next();
+        });
       }).catch(function(err){
-        if(attempt<6)return new Promise(function(res){setTimeout(res,2000*attempt)}).then(tryOnce);
+        var msg=String(err&&err.message||err||"");
+        if(/quota|storage|space/i.test(msg))throw err;
+        failures++;
+        var forbidden=/HTTP (403|404|410)/.test(msg);
+        if(forbidden&&refreshes<4){
+          return delayMs(800*refreshes+500).then(refreshStream).then(next);
+        }
+        if(modeIndex<modes.length-1){
+          modeIndex++;failures=0;
+          return delayMs(700).then(next);
+        }
+        if(failures<3)return delayMs(1500*failures).then(next);
         throw err;
       });
     }
-    return tryOnce();
-  }
-  return nextChunk().then(function(blob){
-    if(total>0&&got<total)throw new Error("incomplete "+got+"/"+total);
-    return blob;
+    onProgress(got,total);
+    return next();
   });
+}
+function downloadStreamWithProgress(url,total,onBytes){
+  /* Kept for compatibility: one direct ranged stream into memory. */
+  var candidate={formatKey:"direct",refresh:function(){
+    return Promise.resolve({formatKey:"direct",video:{url:url,size:total,type:"video/mp4"},audio:null});
+  }};
+  var chunks=[],got=0;
+  function next(){
+    if(total&&got>=total)return Promise.resolve(new Blob(chunks));
+    var end=total?Math.min(total-1,got+512*1024-1):got+512*1024-1;
+    return fetchChunk(url,got,end,"header").then(function(res){
+      chunks.push(new Uint8Array(res.buf));got+=res.buf.byteLength;onBytes(got);
+      if(!total&&res.buf.byteLength<512*1024)return new Blob(chunks);
+      return next();
+    });
+  }
+  return next();
+}
+function nativeDownloadFallback(id){
+  var a=document.createElement("a");
+  a.href="https://www.youtube.com/watch?v="+id;
+  a.target="_blank";a.rel="noopener";
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){try{a.remove()}catch(e){}},500);
+  toast("افتحي الفيديو وحمّليه ببرنامج التابلت، ثم ارجعي واضغطي «إضافة فيديو من الجهاز» فيبقى داخل المذكرة 🌸",9000);
 }
 function downloadReviewVideo(id){
   if(reviewDownloading[id]){toast("⬇️ التحميل جارٍ الآن، شريط التحميل ظاهر تحت زر التحميل 🌸",5000);return}
   var btn=document.getElementById("vdl-"+id);
   if(btn){btn.disabled=true;btn.textContent="⬇️ جارٍ التحميل داخل المذكرة... انتبهي لا تغلقي المذكرة";}
-  setDownloadProgress(id,1,"أتصل بالإنترنت الآن");
-  toast("⬇️ بدأ تحميل الفيديو بجودة 360 مباشرة من الإنترنت — شريط التحميل ظاهر الآن",6000);
+  var fb=document.getElementById("vfallback-"+id);if(fb)fb.style.display="none";
+  setDownloadProgress(id,1,"أجرّب أول طريقة تحميل الآن");
+  toast("⬇️ بدأ تحميل الفيديو بجودة 360 — إن تعطلت طريقة جرّبت المذكرة طريقة أخرى وحدها",6000);
   reviewDownloading[id]=true;
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-  invidiousInstances().then(function(instances){
-    var lastErr=null;
-    function tryInstance(i){
-      if(i>=instances.length)throw lastErr||new Error("no instance");
-      return fetchWithTimeout(instances[i]+"/api/v1/videos/"+id+"?local=true",{},25000)
-        .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})
-        .then(function(data){return pick360Streams(data)})
-        .catch(function(err){lastErr=err;return tryInstance(i+1)});
+  var candidates=downloadCandidates(id);
+  var lastErr=null,attempt=0,round=1;
+  function tryCandidate(index){
+    if(index>=candidates.length){
+      if(candidates.dynamic){
+        var dyn=candidates.dynamic;candidates.dynamic=null;
+        return dyn.then(function(extra){
+          if(extra&&extra.length){candidates=candidates.concat(extra);return tryCandidate(index)}
+          return tryCandidate(index);
+        });
+      }
+      if(round<2){
+        /* Sources refuse intermittently; a second full round after a
+           short wait often succeeds where the first round was refused. */
+        round++;
+        setDownloadStage(id,"⬇️ الطرق مشغولة الآن — أنتظر قليلاً ثم أعيد كل الطرق من جديد، لا تغلقي المذكرة");
+        return delayMs(15000).then(function(){
+          candidates=downloadCandidates(id);
+          return tryCandidate(0);
+        });
+      }
+      throw lastErr||new Error("all download methods failed");
     }
-    return tryInstance(0);
-  }).then(function(pick){
-    var total=pick.videoSize+pick.audioSize,videoGot=0,audioGot=0;
-    function progress(){
-      var got=videoGot+audioGot;
-      var pct=total>0?Math.min(99,Math.max(1,Math.floor(got*100/total))):1;
-      setDownloadProgress(id,pct,fmtMB(got)+(total>0?" من "+fmtMB(total)+" ميجا":" ميجا"));
-    }
-    progress();
-    return downloadStreamWithProgress(pick.video.url,pick.videoSize,function(n){videoGot=n;progress()})
-      .then(function(videoBlob){
-        return downloadStreamWithProgress(pick.audio.url,pick.audioSize,function(n){audioGot=n;progress()})
-          .then(function(audioBlob){return {videoBlob:videoBlob,audioBlob:audioBlob}});
+    var candidate=candidates[index];attempt++;
+    setDownloadStage(id,"⬇️ أجرّب الطريقة "+attempt+": "+candidate.label+" — شريط التحميل ظاهر، لا تغلقي المذكرة");
+    return candidate.refresh().then(function(streams){
+      candidate.formatKey=streams.formatKey;
+      var videoTotal=streams.video.size||0;
+      var audioTotal=streams.audio?(streams.audio.size||0):0;
+      var total=videoTotal+audioTotal,videoGot=0,audioGot=0;
+      function progress(){
+        var got=videoGot+audioGot;
+        var pct=total>0?Math.min(99,Math.max(1,Math.floor(got*100/total))):1;
+        setDownloadProgress(id,pct,fmtMB(got)+(total>0?" من "+fmtMB(total)+" ميجا":" ميجا")+" — الطريقة "+attempt);
+      }
+      progress();
+      return downloadPart(candidate,id,"video",streams.video,function(n,t){
+        videoGot=n;if(t)videoTotal=t;total=videoTotal+audioTotal;progress();
+      }).then(function(videoPart){
+        if(!streams.audio)return {videoPart:videoPart,audioPart:null,streams:streams};
+        return downloadPart(candidate,id,"audio",streams.audio,function(n,t){
+          audioGot=n;if(t)audioTotal=t;total=videoTotal+audioTotal;progress();
+        }).then(function(audioPart){
+          return {videoPart:videoPart,audioPart:audioPart,streams:streams};
+        });
       });
-  }).then(function(parts){
+    }).catch(function(err){
+      lastErr=err;
+      if(/quota|storage|space/i.test(String(err&&err.message||err)))throw err;
+      return delayMs(600).then(function(){return tryCandidate(index+1)});
+    });
+  }
+  tryCandidate(0).then(function(parts){
     var rec={id:savedDownloadId(id),subject:"__downloaded__",title:"فيديو محمل بجودة 360",
-      size:parts.videoBlob.size+parts.audioBlob.size,type:"video/mp4",duration:0,
-      added:Date.now(),blob:parts.videoBlob,audioBlob:parts.audioBlob};
-    return vidTx("readwrite",function(store){store.put(rec)}).then(function(){return rec});
+      size:parts.videoPart.blob.size+(parts.audioPart?parts.audioPart.blob.size:0),
+      type:parts.videoPart.blob.type||"video/mp4",duration:0,added:Date.now(),
+      blob:parts.videoPart.blob,
+      audioBlob:parts.audioPart?parts.audioPart.blob:null,
+      muxed:!parts.audioPart};
+    return vidTx("readwrite",function(store){store.put(rec)}).then(function(){
+      var clean=[parts.videoPart.sink.cleanup()];
+      if(parts.audioPart)clean.push(parts.audioPart.sink.cleanup());
+      return Promise.all(clean).then(function(){return rec});
+    });
   }).then(function(rec){
     reviewDownloading[id]=false;
     setDownloadProgress(id,100,fmtMB(rec.size)+" ميجا");
@@ -703,18 +1054,13 @@ function downloadReviewVideo(id){
     var b=document.getElementById("vdl-"+id);
     if(b){b.disabled=false;b.textContent="⬇️ تحميل الفيديو بجودة 360";}
     var st=document.getElementById("vstatus-"+id);
+    var fb2=document.getElementById("vfallback-"+id);if(fb2)fb2.style.display="block";
     if(quota){
-      if(st)st.textContent="⚠️ لا توجد مساحة كافية على التابلت لحفظ الفيديو داخل المذكرة — احذفي فيديو محملاً أو ملفات لا تحتاجينها ثم اضغطي «تحميل الفيديو بجودة 360» مرة أخرى. وحتى ذلك الحين اضغطي «تشغيل الفيديو داخل المذكرة» فيشتغل بالإنترنت";
+      if(st)st.textContent="⚠️ لا توجد مساحة كافية على التابلت لحفظ الفيديو داخل المذكرة — احذفي فيديو محملاً أو ملفات لا تحتاجينها ثم اضغطي «تحميل الفيديو بجودة 360» مرة أخرى، وسيكمل من حيث وقف";
       toast("⚠️ المساحة لا تكفي لحفظ الفيديو على التابلت 🌸",8000);
-    }else if(!downloadRetried[id]){
-      downloadRetried[id]=true;
-      if(st)st.textContent="⬇️ انقطع التحميل، أعيد المحاولة تلقائياً الآن من جديد...";
-      toast("⬇️ أعيد محاولة تحميل الفيديو تلقائياً الآن",6000);
-      setTimeout(function(){downloadReviewVideo(id)},1500);
     }else{
-      downloadRetried[id]=false;
-      if(st)st.textContent="⚠️ لم يصل التحميل من مصدر الفيديو الآن رغم إعادة المحاولة — قد يكون المصدر محجوباً على شبكة التابلت أو مشغولاً. اضغطي «تشغيل الفيديو داخل المذكرة» فيشتغل بالإنترنت، أو جرّبي «تحميل الفيديو بجودة 360» مرة أخرى بعد قليل، أو أضيفي الفيديو من الجهاز فيبقى داخل المذكرة بدون إنترنت";
-      toast("⚠️ لم يصل تحميل الفيديو من المصدر الآن — شغّليه بالإنترنت أو حاولي التحميل بعد قليل 🌸",9000);
+      if(st)st.textContent="⚠️ جرّبت المذكرة كل طرق التحميل ولم يصل الفيديو الآن — الجزء الذي نزل محفوظ وسيكمل من حيث وقف عند الضغط مرة أخرى. أو اضغطي «تشغيل الفيديو داخل المذكرة» فيشتغل بالإنترنت، أو زر التحميل ببرنامج التابلت أسفل ثم أضيفيه من الجهاز";
+      toast("⚠️ لم يصل تحميل الفيديو الآن رغم كل الطرق — حاولي مرة أخرى وسيكمل من حيث وقف 🌸",9000);
     }
   });
 }
@@ -791,18 +1137,18 @@ function videosHTML(subject){
 var savedObjectUrls={};
 function playReviewVideo(id){
   getDeviceVideo(savedDownloadId(id)).then(function(rec){
-    if(rec&&rec.blob&&rec.audioBlob){
+    if(rec&&rec.blob&&(rec.audioBlob||rec.muxed)){
       var ytWrap=document.getElementById("vidWrap-yt"+id);
       if(ytWrap)ytWrap.style.display="none";
       if(savedObjectUrls[id]){URL.revokeObjectURL(savedObjectUrls[id].v);URL.revokeObjectURL(savedObjectUrls[id].a);}
-      var vUrl=URL.createObjectURL(rec.blob),aUrl=URL.createObjectURL(rec.audioBlob);
+      var vUrl=URL.createObjectURL(rec.blob),aUrl=rec.audioBlob?URL.createObjectURL(rec.audioBlob):"";
       savedObjectUrls[id]={v:vUrl,a:aUrl};
       var aud=document.getElementById("audPlayer-"+id);
-      if(aud){aud.src=aUrl;aud.currentTime=0;}
+      if(aud&&aUrl){aud.src=aUrl;aud.currentTime=0;}
       showPlayer(id,vUrl);
       var p=document.getElementById("vidPlayer-"+id);
       if(p)p.currentTime=0;
-      if(aud){var pr=aud.play();if(pr&&pr.catch)pr.catch(function(){});}
+      if(aud&&aUrl){var pr=aud.play();if(pr&&pr.catch)pr.catch(function(){});}
       toast("▶️ يشتغل الفيديو المحمل داخل المذكرة بدون إنترنت",4500);
       return;
     }
