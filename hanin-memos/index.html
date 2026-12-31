@@ -130,6 +130,15 @@ iframe.vidPlayer{width:100%;aspect-ratio:16/9;border:0;border-radius:8px;backgro
 .msgPasteRow{display:flex;gap:8px;margin-top:10px}
 .msgPasteRow select{flex:1;padding:12px;font-size:16px;border-radius:12px;border:2px solid #64b5f6;min-width:0;background:#fff}
 .msgPasteRow button{flex:1;padding:13px 4px;font-size:16px;font-weight:bold;border-radius:12px;border:2px solid #ffd700;color:#fff;cursor:pointer;background:linear-gradient(135deg,#c62828,#e53935)}
+.chatStatusBox{font-size:18px;font-weight:bold;color:#4a148c;line-height:1.8}
+.roleRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.roleBtn{flex:1;padding:12px 4px;font-size:16px;font-weight:bold;border-radius:12px;border:3px solid #90caf9;background:#fff;color:#1565c0;cursor:pointer}
+.roleBtn.active{background:#1565c0;color:#fff;border-color:#ffd700}
+.msgItem.mine{background:#dcf8c6;border-color:#128c7e;margin-right:42px}
+.msgItem.theirs{background:#fff;border-color:#1565c0;margin-left:42px}
+.msgItem.mine .msgMeta{color:#1b7a43}
+.chatCompose{position:sticky;bottom:64px;z-index:5;box-shadow:0 -3px 12px rgba(0,0,0,.18)}
+
 .msgBox{background:#fff;border:3px solid #128c7e;border-radius:16px;padding:12px;margin:12px 0;text-align:center}
 .msgBox h3{margin:2px 0 8px;color:#128c7e;font-size:20px}
 .msgBox textarea{width:100%;padding:14px;font-size:17px;border-radius:12px;border:2px solid #25d366;min-height:80px;margin-bottom:8px;font-family:sans-serif}
@@ -200,6 +209,11 @@ function render(){
   else if(cur.v==="videos")el.innerHTML=videosHTML(cur.id||"science");
   else if(cur.v==="messages")el.innerHTML=messagesHTML();
   if(cur.v==="subject")bindSubject(cur.id);
+  if(cur.v==="messages"){
+    var compose=document.getElementById("inboxCompose");
+    if(compose)compose.value=chatDraft;
+    setTimeout(function(){try{window.scrollTo(0,document.body.scrollHeight)}catch(e){}},30);
+  }
   if(cur.v==="videos"&&pendingPasteLink){var li=document.getElementById("linkVideoInput");if(li){li.value=pendingPasteLink;li.scrollIntoView();toast("🎬 لُصق الرابط من الرسائل في خانة إضافة رابط الفيديو — اضغطي «إضافة الرابط وإظهار الفيديو» ثم «تحميل الفيديو بجودة 360»",8000)}pendingPasteLink="";}
   if(cur.v==="videos"){fillDeviceVideos(cur.id||"science");fillSavedDownloads(cur.id||"science");}
 }
@@ -1383,184 +1397,271 @@ if(document.addEventListener)document.addEventListener("fullscreenchange",functi
 });
 
 
-/* ---- Inbox: receive messages and links in the memo, like WhatsApp.
-   From WhatsApp: share the message/link and choose this memo (app or
-   installed browser memo), or send the memo receive-link in WhatsApp and
-   opening it puts the message here. From memo to memo: write/paste the
-   links here and press send; the other memo receives it in this inbox. */
-function inboxList(){try{return JSON.parse(localStorage.getItem("haninInbox")||"[]")}catch(e){return []}}
-function saveInbox(list){try{localStorage.setItem("haninInbox",JSON.stringify(list))}catch(e){}}
-function inboxCount(){return inboxList().length}
-function b64urlEncode(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
-function b64urlDecode(s){s=String(s||"").replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return decodeURIComponent(escape(atob(s)))}
-function memoReceiveLink(text,subject){
-  var payload=b64urlEncode(JSON.stringify({text:text||"",subject:subject||"",ts:Date.now()}));
-  return "https://adel-sound.github.io/hanin-memos/?msg="+payload;
-}
-function receiveInboxMessage(text,subject){return receiveMessage(text,"واتساب")}
-function importInboxPayload(payload){
-  try{var o=JSON.parse(b64urlDecode(payload));if(o&&o.text)return receiveInboxMessage(o.text,o.subject||"")}catch(e){}
-  return false;
-}
-function importInboxFromUrl(){
-  try{
-    var q=new URLSearchParams(location.search);
-    var done=false;
-    if(q.get("msg"))done=importInboxPayload(q.get("msg"));
-    else{
-      var parts=[q.get("title"),q.get("text"),q.get("url")].filter(function(x){return x&&String(x).trim()});
-      if(parts.length)done=receiveInboxMessage(parts.join("\n"),q.get("subject")||"");
-    }
-    if(done){
-      try{history.replaceState({d:1},"",location.pathname)}catch(e){}
-      stack=[{v:"home"},{v:"messages"}];
-    }
-    return done;
-  }catch(e){return false}
-}
 function subjectOptions(selected){
   var h='<option value="">اختياري: المادة</option>';
   ORDER.forEach(function(id){h+='<option value="'+id+'"'+(selected===id?" selected":"")+'>'+esc(DATA.subjects[id].name)+'</option>'});
   return h;
 }
-function linkifyMsg(text){
-  return esc(text).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
-}
-function inboxHTML(){
-  var list=inboxList().slice().reverse();
-  var h='<div class="head">📥 استلام الرسائل والروابط</div>';
-  h+='<div class="sub">هنا تستقبل المذكرة الرسائل والروابط كأنها واتساب: من واتساب اضغطي مشاركة على الرسالة أو الرابط واختاري «مذكرات حنين»، أو أرسلي رابط الاستلام في واتساب فإذا فُتح وصلت الرسالة هنا. ومن مذكرة إلى مذكرة: اكتبي أو الصقي الروابط هنا واضغطي إرسال فتستقبلها المذكرة الأخرى هنا.</div>';
-  h+='<div class="inboxBox"><h3>✉️ إرسال رسالة أو روابط إلى مذكرة أخرى</h3>';
-  h+='<textarea id="inboxCompose" placeholder="اكتبي الرسالة أو الصقي روابط الفيديوهات هنا..."></textarea>';
-  h+='<select id="inboxComposeSubject">'+subjectOptions("")+'</select>';
-  h+='<button class="vidBtn linkBtn" onclick="sendInboxToMemo()">📤 إرسال إلى المذكرة الأخرى</button>';
-  h+='<button class="vidBtn waBtn" onclick="sendInboxWhatsApp()">💬 إرسال بالواتساب</button>';
-  h+='<button class="vidBtn addBtn" onclick="copyInboxReceiveLink()">🔗 نسخ رابط الاستلام</button></div>';
-  if(!list.length)h+='<div class="sub">لا توجد رسائل مستلمة بعد — شاركي رسالة أو رابطاً من واتساب إلى المذكرة فتظهر هنا 🌸</div>';
-  list.forEach(function(m){
-    var yt=parseYouTubeId(m.text);
-    h+='<div class="inboxCard"><div class="when">📥 '+esc(new Date(m.ts).toLocaleString("ar-EG"))+(m.subject&&DATA.subjects[m.subject]?" — "+esc(DATA.subjects[m.subject].name):"")+'</div>';
-    h+='<div class="msg">'+linkifyMsg(m.text)+'</div>';
-    if(yt){
-      h+='<select id="inboxSub-'+m.id+'">'+subjectOptions(m.subject||"")+'</select>';
-      h+='<button class="vidBtn playBtn" onclick="addInboxToVideos(\''+m.id+'\')">🎬 إضافة هذا الفيديو إلى فيديوهات المادة</button>';
-    }
-    h+='<button class="vidBtn linkBtn" onclick="copyInboxMessage(\''+m.id+'\')">📋 نسخ الرسالة</button>';
-    h+='<button class="vidBtn delBtn" onclick="deleteInboxMessage(\''+m.id+'\')">🗑️ حذف الرسالة</button></div>';
-  });
-  return h;
-}
-function inboxComposeData(){
-  var t=document.getElementById("inboxCompose"),s=document.getElementById("inboxComposeSubject");
-  return {text:t?t.value.trim():"",subject:s?s.value:""};
-}
-function inboxSendText(){
-  var d=inboxComposeData();
-  if(!d.text){toast("اكتبي الرسالة أو الصقي الرابط أولاً 🌸",5000);return ""}
-  return d.text+"\n\n📥 لاستلامها في مذكرات الباشمهندسة حنين افتحي هذا الرابط:\n"+memoReceiveLink(d.text,d.subject);
-}
-/* Sending must never open WhatsApp or the system share sheet: the
-   tablet policy blocks that communication and shows an error. Instead
-   the message is copied and shown in a big selectable box to paste by
-   hand, and "send to the other memo" also saves it straight into the
-   messages inbox on this same device/browser. */
-function showSendBox(text,instructions){
-  var box=document.getElementById("sendOutBox");
-  if(!box){
-    box=document.createElement("div");box.id="sendOutBox";box.className="inboxBox";
-    var anchor=document.getElementById("inboxCompose");
-    try{
-      if(anchor&&anchor.parentNode)anchor.parentNode.appendChild(box);
-      else if(document.body&&document.body.appendChild)document.body.appendChild(box);
-    }catch(e){}
-  }
-  box.innerHTML='<h3>📤 الرسالة جاهزة للإرسال</h3><div class="sub">'+instructions+'</div>'
-    +'<textarea id="sendOutText" readonly></textarea>'
-    +'<button class="vidBtn addBtn" onclick="copySendOut()">📋 نسخ الرسالة مرة أخرى</button>';
-  var ta=document.getElementById("sendOutText");
-  if(ta){ta.value=text;try{ta.focus();ta.select()}catch(e){}}
-  try{if(box.scrollIntoView)box.scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}
-}
-function copySendOut(){
-  var ta=document.getElementById("sendOutText");
-  if(ta)copyText(ta.value,"📋 نُسخت الرسالة — الصقيها الآن في المكان الذي تريدينه");
-}
-function sendInboxToMemo(){
-  var d=inboxComposeData();
-  var text=inboxSendText();if(!text)return;
-  /* Same device/browser: deliver directly into the messages inbox so
-     the other memo here receives it at once, no external app needed. */
-  receiveMessage(d.text,"من مذكرة إلى مذكرة");
-  copyText(text,"📤 وصلت الرسالة إلى «📩 الرسائل» في هذه المذكرة ونُسخت مع رابط الاستلام");
-  showSendBox(text,"وصلت الرسالة الآن إلى «📩 الرسائل» في المذكرة على هذا الجهاز. ولإرسالها إلى مذكرة على جهاز آخر: الرسالة منسوخة، الصقيها في الواتساب بنفسك وأرسليها، فإذا فُتح رابط الاستلام وصلت إلى «الرسائل» هناك. ولو لم تُنسخ، اضغطي مطولاً داخل المربع واختاري «نسخ».");
-}
-function sendInboxWhatsApp(){
-  var text=inboxSendText();if(!text)return;
-  copyText(text,"💬 نُسخت الرسالة — افتحي الواتساب بنفسك والصقيها في المحادثة");
-  showSendBox(text,"الرسالة منسوخة الآن. افتحي الواتساب بنفسك، وادخلي المحادثة، واضغطي مطولاً في مكان الكتابة واختاري «لصق» ثم أرسلي. لا تفتح المذكرة الواتساب بنفسها لأن سياسة التابلت تمنع ذلك. ولو لم تُنسخ، اضغطي مطولاً داخل المربع واختاري «نسخ» ثم الصقيها في الواتساب.");
-}
-function copyInboxReceiveLink(){
-  var d=inboxComposeData();
-  copyText(memoReceiveLink(d.text,d.subject),"🔗 نُسخ رابط الاستلام — أرسليه في واتساب فإذا فُتح وصلت الرسالة إلى المذكرة");
-}
-function copyText(text,msg){
-  function done(){toast(msg||"📋 تم النسخ",6000)}
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done).catch(function(){fallbackCopy(text);done()});return}
-  fallbackCopy(text);done();
-}
-function fallbackCopy(text){
-  try{
-    var ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);
-    ta.select();document.execCommand("copy");document.body.removeChild(ta);
-  }catch(e){}
-}
-function copyInboxMessage(id){
-  var m=inboxList().filter(function(x){return x.id===id})[0];
-  if(m)copyText(m.text,"📋 نُسخت الرسالة");
-}
-function deleteInboxMessage(id){
-  saveInbox(inboxList().filter(function(x){return x.id!==id}));
-  toast("تم حذف الرسالة من الاستلام",3500);render();
-}
-function addInboxToVideos(id){
-  var m=inboxList().filter(function(x){return x.id===id})[0];if(!m)return;
-  var yt=parseYouTubeId(m.text);if(!yt){toast("لا يوجد رابط يوتيوب في هذه الرسالة 🌸",5000);return}
-  var sel=document.getElementById("inboxSub-"+id);
-  var subject=(sel&&sel.value)||m.subject||"";
-  if(!subject||!DATA.subjects[subject]){toast("اختاري المادة أولاً من القائمة فوق الزر 🌸",6000);return}
-  var exists=(SUBJECT_VIDEOS[subject]||[]).some(function(v){return v.id===yt})
-    ||linkVideosOf(subject).some(function(v){return v.id===yt});
-  if(!exists){
-    var url="https://youtu.be/"+yt;
-    if(window.Android&&Android.addLinkVideo)Android.addLinkVideo(subject,yt,url);
-    else{var list=linkVideosOf(subject);list.push({id:yt,title:"فيديو من اليوتيوب",by:"يوتيوب",url:url});saveLinkVideosLocal(subject,list);}
-  }
-  toast("🎬 انضاف الفيديو إلى فيديوهات "+DATA.subjects[subject].name+" — اضغطي تحميل الفيديو بجودة 360 فينزل داخل المذكرة",8000);
-  nav({v:"videos",id:subject});
-}
 
-
-/* ===== الرسائل: بابا يرسل من الواتساب فتصل هنا ===== */
+/* ===== الرسائل: مراسلة فقط بين تطبيق الهاتف ومذكرة التابلت =====
+   The phone app and the tablet browser memo connect to the same
+   private family room on public MQTT brokers over secure WebSockets.
+   No external messaging app and no share sheet are involved. Messages
+   are stored on each device, queued while offline, de-duplicated by
+   id, acknowledged on receipt, and history-synced when both devices
+   are online again. The payload is scrambled with the room key so it
+   is not readable as plain text on the public broker. */
 var pendingPasteLink="";
+var CHAT_ROOM="c9bf46eea6bbd655c52ee5361119ee9b";
+var CHAT_BROKERS=[
+  {name:"EMQX",url:"wss://broker.emqx.io:8084/mqtt"},
+  {name:"Mosquitto",url:"wss://test.mosquitto.org:8081/"},
+  {name:"HiveMQ",url:"wss://broker.hivemq.com:8884/mqtt"}
+];
+var chatClients=[];
+var chatStarted=false;
+var chatDraft="";
+var chatDraftSubject="";
+var chatPeerPresence=null;
+var chatLastSyncAt=0;
+var chatLastPresenceAt=0;
+var chatReadAckKey="";
+var chatListenersAdded=false;
+var chatDeviceIdCache="";
+var chatRoleCache="";
+
+function chatStorageGet(key){
+  try{return typeof localStorage!=="undefined"?localStorage.getItem(key):null}catch(e){return null}
+}
+function chatStorageSet(key,value){
+  try{if(typeof localStorage!=="undefined")localStorage.setItem(key,value)}catch(e){}
+}
+function chatRandomId(len){
+  var chars="abcdefghijklmnopqrstuvwxyz0123456789",out="";
+  for(var i=0;i<(len||12);i++)out+=chars.charAt(Math.floor(Math.random()*chars.length));
+  return out;
+}
+function chatDeviceId(){
+  if(chatDeviceIdCache)return chatDeviceIdCache;
+  var id=chatStorageGet("haninChatDeviceId");
+  if(!id){id=chatRandomId(12);chatStorageSet("haninChatDeviceId",id)}
+  chatDeviceIdCache=id;
+  return id;
+}
+function chatRole(){
+  if(chatRoleCache)return chatRoleCache;
+  var role=chatStorageGet("haninChatRole");
+  if(role!=="dad"&&role!=="hanin"){
+    role=(typeof window!=="undefined"&&window.Android)?"dad":"hanin";
+    chatStorageSet("haninChatRole",role);
+  }
+  chatRoleCache=role;
+  return role;
+}
+function chatRoleName(role){return role==="dad"?"بابا":"حنين"}
+function setChatRole(role){
+  if(role!=="dad"&&role!=="hanin")return;
+  chatRoleCache=role;
+  chatStorageSet("haninChatRole",role);
+  toast("أصبح هذا الجهاز: "+chatRoleName(role),4000);
+  restartChat();
+  render();
+}
+function chatTopic(kind){return "hanin-adel/"+CHAT_ROOM+"/"+kind}
+function chatSeed(str){
+  var h=1779033703^str.length;
+  for(var i=0;i<str.length;i++){
+    h=Math.imul(h^str.charCodeAt(i),3432918353);
+    h=h<<13|h>>>19;
+  }
+  return function(){
+    h=Math.imul(h^(h>>>16),2246822507);
+    h=Math.imul(h^(h>>>13),3266489909);
+    return (h^=h>>>16)>>>0;
+  };
+}
+function chatScrambleBytes(bytes,nonce){
+  var seedFn=chatSeed(CHAT_ROOM+"|"+nonce),state=seedFn();
+  var out=new Uint8Array(bytes.length);
+  for(var i=0;i<bytes.length;i++){
+    if(i%4===0)state=seedFn();
+    out[i]=bytes[i]^((state>>((i%4)*8))&255);
+  }
+  return out;
+}
+function chatBytesToB64(bytes){
+  var bin="";
+  for(var i=0;i<bytes.length;i+=8192){
+    bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+  }
+  return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function chatB64ToBytes(s){
+  s=String(s||"").replace(/-/g,"+").replace(/_/g,"/");
+  while(s.length%4)s+="=";
+  var bin=atob(s),out=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
+  return out;
+}
+function chatEncodePayload(obj){
+  var nonce=chatRandomId(10);
+  var json=JSON.stringify(obj);
+  var utf8=unescape(encodeURIComponent(json));
+  var bytes=new Uint8Array(utf8.length);
+  for(var i=0;i<utf8.length;i++)bytes[i]=utf8.charCodeAt(i);
+  return "H1."+nonce+"."+chatBytesToB64(chatScrambleBytes(bytes,nonce));
+}
+function chatDecodePayload(text){
+  try{
+    var parts=String(text||"").split(".");
+    if(parts.length!==3||parts[0]!=="H1")return null;
+    var bytes=chatScrambleBytes(chatB64ToBytes(parts[2]),parts[1]);
+    var bin="";
+    for(var i=0;i<bytes.length;i+=8192){
+      bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+    }
+    var obj=JSON.parse(decodeURIComponent(escape(bin)));
+    return obj&&obj.room===CHAT_ROOM?obj:null;
+  }catch(e){return null}
+}
+function mqttRemainingLength(len){
+  var out=[];
+  do{
+    var digit=len%128;len=Math.floor(len/128);
+    if(len>0)digit|=128;
+    out.push(digit);
+  }while(len>0);
+  return out;
+}
+function mqttPacket(typeByte,body){
+  var head=[typeByte].concat(mqttRemainingLength(body.length));
+  var out=new Uint8Array(head.length+body.length);
+  out.set(head,0);out.set(body,head.length);
+  return out;
+}
+function mqttStringBytes(str){
+  var utf8=unescape(encodeURIComponent(String(str)));
+  var out=[(utf8.length>>8)&255,utf8.length&255];
+  for(var i=0;i<utf8.length;i++)out.push(utf8.charCodeAt(i));
+  return out;
+}
+function mqttConnectPacket(clientId,willTopic,willPayload){
+  var body=mqttStringBytes("MQTT").concat([4,0x2c,0,60]);
+  body=body.concat(mqttStringBytes(clientId));
+  body=body.concat(mqttStringBytes(willTopic));
+  body=body.concat(mqttStringBytes(willPayload));
+  return mqttPacket(0x10,body);
+}
+function mqttSubscribePacket(packetId,topics){
+  var body=[(packetId>>8)&255,packetId&255];
+  topics.forEach(function(topic){body=body.concat(mqttStringBytes(topic));body.push(1)});
+  return mqttPacket(0x82,body);
+}
+function mqttPublishPacket(topic,payload,packetId,retain){
+  var body=mqttStringBytes(topic);
+  body.push((packetId>>8)&255,packetId&255);
+  for(var i=0;i<payload.length;i++)body.push(payload.charCodeAt(i)&255);
+  return mqttPacket(0x32|(retain?1:0),body);
+}
+function mqttPubackPacket(packetId){
+  return mqttPacket(0x40,[(packetId>>8)&255,packetId&255]);
+}
+function mqttParsePackets(buffer){
+  var packets=[],offset=0;
+  while(offset<buffer.length){
+    var first=buffer[offset],pos=offset+1,multiplier=1,remaining=0,digit=0,ok=false;
+    while(pos<buffer.length&&pos<offset+5){
+      digit=buffer[pos++];
+      remaining+=(digit&127)*multiplier;
+      if((digit&128)===0){ok=true;break}
+      multiplier*=128;
+    }
+    if(!ok||pos+remaining>buffer.length)break;
+    packets.push({type:first>>4,flags:first&15,body:buffer.subarray(pos,pos+remaining)});
+    offset=pos+remaining;
+  }
+  return {packets:packets,rest:buffer.subarray(offset)};
+}
+function mqttReadString(body,offset){
+  if(offset+2>body.length)return null;
+  var len=(body[offset]<<8)|body[offset+1];
+  if(offset+2+len>body.length)return null;
+  var bin="";
+  for(var i=0;i<len;i++)bin+=String.fromCharCode(body[offset+2+i]);
+  try{return {value:decodeURIComponent(escape(bin)),next:offset+2+len}}
+  catch(e){return {value:bin,next:offset+2+len}}
+}
 function messagesOf(){
-  try{return JSON.parse(localStorage.getItem("haninMessages")||"[]")}catch(e){return []}
+  try{
+    var list=JSON.parse(chatStorageGet("haninMessages")||"[]");
+    list.forEach(function(m){if(!m.mine&&!m.senderId)m.from="المذكرة الأخرى"});
+    return list;
+  }catch(e){return []}
 }
 function saveMessages(list){
-  try{localStorage.setItem("haninMessages",JSON.stringify(list.slice(0,200)))}catch(e){}
+  chatStorageSet("haninMessages",JSON.stringify(list.slice(0,200)));
 }
 function unreadMessages(){
-  return messagesOf().filter(function(m){return !m.read}).length;
+  return messagesOf().filter(function(m){return !m.mine&&!m.read}).length;
 }
-function receiveMessage(text,from){
+function chatCurrentView(){
+  try{return stack[stack.length-1].v}catch(e){return ""}
+}
+function chatStatusText(){
+  var connected=chatClients.filter(function(c){return c.connected}).length;
+  var peer=chatPeerPresence;
+  var peerText="";
+  if(peer&&peer.deviceId!==chatDeviceId()){
+    peerText=peer.online?" — "+chatRoleName(peer.role)+" متصل الآن":
+      " — آخر ظهور "+chatRoleName(peer.role)+" "+fmtMsgDate(peer.at);
+  }
+  if(connected>0)return "🟢 متصل بالمذكرة الأخرى"+peerText;
+  return "🟡 جارٍ الاتصال بالمذكرة الأخرى… تأكدي من الإنترنت"+peerText;
+}
+function updateChatStatus(){
+  try{
+    var el=document.getElementById("chatStatus");
+    if(el)el.textContent=chatStatusText();
+  }catch(e){}
+}
+function notifyIncomingChat(text,from){
+  toast("🔔 رسالة جديدة من "+from+" — افتحي «📩 الرسائل»",9000);
+  try{
+    if(window.Android&&Android.notifyMessage)Android.notifyMessage(text);
+  }catch(e){}
+  try{
+    if(typeof Notification!=="undefined"&&Notification.permission==="granted"&&document.hidden){
+      new Notification("📩 رسالة جديدة في مذكرات حنين",{body:text});
+    }
+  }catch(e){}
+}
+function receiveMessage(text,from,opts){
   text=String(text||"").trim();
   if(!text)return false;
+  opts=opts||{};
   var list=messagesOf();
-  if(list.length&&list[0].text===text&&(Date.now()-list[0].at)<60000)return false;
-  list.unshift({id:Date.now()+"-"+Math.floor(Math.random()*99999),text:text,from:from||"واتساب",at:Date.now(),read:false});
+  if(opts.id&&list.some(function(m){return m.id===opts.id}))return false;
+  if(!opts.id&&list.length&&list[0].text===text&&(Date.now()-list[0].at)<60000)return false;
+  var incoming=!opts.mine;
+  var onMessages=chatCurrentView()==="messages";
+  list.unshift({
+    id:opts.id||(Date.now()+"-"+chatRandomId(6)),
+    text:text,
+    from:from||"المذكرة الأخرى",
+    role:opts.role||"",
+    senderId:opts.senderId||"",
+    subject:opts.subject||"",
+    at:opts.at||Date.now(),
+    read:!!opts.mine||onMessages,
+    mine:!!opts.mine,
+    status:opts.status||(opts.mine?"sent":"received"),
+    readByPeer:!!opts.readByPeer
+  });
+  list.sort(function(a,b){return b.at-a.at});
   saveMessages(list);
-  toast("🔔 وصلتك رسالة جديدة يا حنين — افتحي «📩 الرسائل» في الصفحة الرئيسية",9000);
-  var cur=stack[stack.length-1];
-  if(cur&&(cur.v==="home"||cur.v==="messages"))render();
+  if(incoming&&!opts.silent)notifyIncomingChat(text,from||"المذكرة الأخرى");
+  var view=chatCurrentView();
+  if(view==="home"||view==="messages")render();
   return true;
 }
 function extractLink(text){
@@ -1575,9 +1676,9 @@ function lastMessageLink(){
 function messagesHomeHTML(){
   var un=unreadMessages(),total=messagesOf().length;
   var h="";
-  if(un>0)h+='<div class="msgBanner" onclick="nav({v:\'messages\'})">🔔 وصلتك '+un+' رسالة جديدة يا حنين — اضغطي هنا لفتح الرسائل 📩</div>';
+  if(un>0)h+='<div class="msgBanner" onclick="nav({v:\'messages\'})">🔔 وصلتك '+un+' رسالة جديدة — اضغطي هنا لفتح الرسائل 📩</div>';
   h+='<button class="msgCard" onclick="nav({v:\'messages\'})">📩 الرسائل'+(un>0?'<span class="msgBadge">'+un+' جديدة</span>':"")
-    +'<small>'+(total?("فيها "+total+" رسالة — "):"")+'بابا يرسل لك من الواتساب فتصل رسالته هنا مع إشعار، وتنسخينها أو تلصقين رابطها في فيديوهات المادة</small></button>';
+    +'<small>'+(total?("فيها "+total+" رسالة — "):"")+'رسائل فقط بين تطبيق الهاتف ومذكرة التابلت: اكتبي هنا فتظهر هناك، وترد عليك من هناك</small></button>';
   return h;
 }
 function fmtMsgDate(at){
@@ -1586,62 +1687,85 @@ function fmtMsgDate(at){
     return d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()+" — "+d.getHours()+":"+(d.getMinutes()<10?"0":"")+d.getMinutes();
   }catch(e){return ""}
 }
+function chatMessageStatus(m){
+  if(!m.mine)return m.read?"":"🔔 جديدة";
+  if(m.readByPeer)return "✓✓ قرئت";
+  if(m.status==="delivered")return "✓✓ وصلت";
+  if(m.status==="sent")return "✓ أُرسلت";
+  return "⏳ في انتظار الاتصال";
+}
 function messagesHTML(){
   var list=messagesOf();
+  var role=chatRole();
   var h='<div class="head">📩 الرسائل</div>';
-  h+='<div class="sub">بابا يرسل لك من الواتساب: يضغط على الرسالة أو الرابط في الواتساب ثم «مشاركة» ويختار «مذكرات حنين» فتصل الرسالة هنا ويأتيك إشعار بها — ثم تنسخينها أو تلصقين رابطها في مكان الفيديوهات في المادة التي تختارينها</div>';
-  h+='<div class="msgBox"><h3>📥 لصق رسالة وصلتك</h3>';
-  h+='<textarea id="msgPasteInput" placeholder="الصقي هنا أي رسالة أو رابط وصلك..."></textarea>';
-  h+='<button class="vidBtn pasteBtn" onclick="pasteIntoMessages()">📋 لصق من الحافظة</button>';
-  h+='<button class="vidBtn" onclick="addManualMessage()">📩 حفظ الرسالة في الرسائل</button></div>';
-  h+='<div class="inboxBox"><h3>✉️ إرسال رسالة أو روابط إلى مذكرة أخرى</h3>';
-  h+='<div class="sub">اكتبي أو الصقي الروابط هنا واضغطي إرسال فتستقبلها المذكرة الأخرى في «📩 الرسائل» كأنها واتساب، أو أرسليها بالواتساب فإذا فُتح رابط الاستلام وصلت الرسالة إلى المذكرة</div>';
-  h+='<textarea id="inboxCompose" placeholder="اكتبي الرسالة أو الصقي روابط الفيديوهات هنا..."></textarea>';
-  h+='<select id="inboxComposeSubject">'+subjectOptions("")+'</select>';
-  h+='<button class="vidBtn linkBtn" onclick="sendInboxToMemo()">📤 إرسال إلى المذكرة الأخرى</button>';
-  h+='<button class="vidBtn waBtn" onclick="sendInboxWhatsApp()">💬 إرسال بالواتساب</button>';
-  h+='<button class="vidBtn addBtn" onclick="copyInboxReceiveLink()">🔗 نسخ رابط الاستلام</button></div>';
-  if(!list.length){
-    h+='<div class="sub">لا توجد رسائل بعد يا حنين — أول رسالة يرسلها بابا من الواتساب ستظهر هنا ويأتيك إشعار بها 🌸</div>';
+  h+='<div class="sub">رسائل فقط بين التطبيق الموجود على الهاتف والمذكرة الموجودة على مستعرض التابلت. اكتبي الرسالة هنا فتظهر في المذكرة الأخرى، ويستطيع الطرف الآخر الرد عليها من عنده.</div>';
+  h+='<div class="inboxBox chatStatusBox"><div id="chatStatus">'+esc(chatStatusText())+'</div>';
+  h+='<div class="roleRow"><span>أنا على هذا الجهاز:</span>'
+    +'<button class="roleBtn'+(role==="dad"?" active":"")+'" onclick="setChatRole(\'dad\')">👨 بابا — الهاتف</button>'
+    +'<button class="roleBtn'+(role==="hanin"?" active":"")+'" onclick="setChatRole(\'hanin\')">👧 حنين — التابلت</button></div>';
+  if(typeof Notification!=="undefined"&&Notification.permission==="default"){
+    h+='<button class="vidBtn linkBtn" onclick="enableChatNotifications()">🔔 تفعيل إشعار الرسائل</button>';
   }
-  list.forEach(function(m,i){
+  h+='</div>';
+  if(!list.length){
+    h+='<div class="sub">لا توجد رسائل بعد — اكتبي أول رسالة أسفل الصفحة واضغطي إرسال، فتظهر في المذكرة الأخرى 🌸</div>';
+  }
+  var chronological=list.map(function(m,i){return {m:m,i:i}}).reverse();
+  chronological.forEach(function(entry){
+    var m=entry.m,i=entry.i;
     var link=extractLink(m.text);
-    h+='<div class="msgItem'+(m.read?"":" newMsg")+'">';
-    h+='<div class="msgMeta">📩 من '+esc(m.from||"واتساب")+' — '+fmtMsgDate(m.at)+(m.read?"":" — 🔔 جديدة")+'</div>';
+    h+='<div class="msgItem '+(m.mine?"mine":"theirs")+(!m.mine&&!m.read?" newMsg":"")+'">';
+    h+='<div class="msgMeta">'+(m.mine?"أنا — "+chatRoleName(role):"📩 "+esc(m.from||"المذكرة الأخرى"))+' — '+fmtMsgDate(m.at)+' — '+chatMessageStatus(m)+'</div>';
     h+='<div class="msgText">'+esc(m.text)+'</div>';
     h+='<div class="msgBtns">';
     h+='<button onclick="copyMessage('+i+')">📋 نسخ الرسالة</button>';
-    h+='<button class="msgShare" onclick="shareMessage('+i+')">📤 إرسال / مشاركة</button>';
-    h+='<button class="msgDel" onclick="deleteMessage('+i+')">🗑️ حذف الرسالة</button>';
+    h+='<button class="msgDel" onclick="deleteMessage('+i+')">🗑️ حذف من هذا الجهاز</button>';
     h+='</div>';
     h+='<div class="msgPasteRow"><select id="msgSubject-'+i+'">';
-    ORDER.forEach(function(id){h+='<option value="'+id+'">فيديوهات '+esc(DATA.subjects[id].name)+'</option>'});
+    ORDER.forEach(function(id){h+='<option value="'+id+'"'+(m.subject===id?" selected":"")+'>فيديوهات '+esc(DATA.subjects[id].name)+'</option>'});
     h+='</select><button onclick="pasteMessageToVideos('+i+')">🎬 لصق '+(link?"الرابط":"الرسالة")+' في الفيديوهات</button></div>';
     h+='</div>';
   });
-  /* Opening the messages file marks them read; the red "new" tags
-     above stay visible for this visit. */
-  if(list.some(function(m){return !m.read})){
+  h+='<div class="inboxBox chatCompose"><h3>✉️ اكتبي رسالة إلى المذكرة الأخرى</h3>';
+  h+='<textarea id="inboxCompose" placeholder="اكتبي الرسالة أو الصقي رابط فيديو هنا..." oninput="chatDraft=this.value">'+esc(chatDraft)+'</textarea>';
+  h+='<select id="inboxComposeSubject" onchange="chatDraftSubject=this.value">'+subjectOptions(chatDraftSubject)+'</select>';
+  h+='<button class="vidBtn linkBtn" onclick="sendChatMessage()">📤 إرسال إلى المذكرة الأخرى</button></div>';
+  var unreadIds=list.filter(function(m){return !m.mine&&!m.read}).map(function(m){return m.id});
+  if(unreadIds.length){
+    var key=unreadIds.join(",");
     setTimeout(function(){
-      var l=messagesOf();l.forEach(function(m){m.read=true});saveMessages(l);
+      var l=messagesOf(),changed=false;
+      l.forEach(function(m){if(!m.mine&&!m.read){m.read=true;changed=true}});
+      if(changed)saveMessages(l);
+      if(chatReadAckKey!==key){
+        chatReadAckKey=key;
+        publishChatPayload({type:"read",ids:unreadIds});
+      }
     },800);
   }
   return h;
 }
+function enableChatNotifications(){
+  try{
+    if(typeof Notification!=="undefined"&&Notification.requestPermission){
+      Notification.requestPermission().then(function(){render()});
+    }
+  }catch(e){}
+}
 function copyTextAny(text,doneMsg){
   try{
-    if(window.Android&&Android.copyText){Android.copyText(text);toast(doneMsg||"📋 نُسخت الرسالة — الصقيها في المكان الذي تريدينه",5000);return}
+    if(window.Android&&Android.copyText){Android.copyText(text);toast(doneMsg||"📋 نُسخت الرسالة",5000);return}
   }catch(e){}
   function fallback(){
     try{
       var ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);
       ta.select();document.execCommand("copy");document.body.removeChild(ta);
-      toast(doneMsg||"📋 نُسخت الرسالة — الصقيها في المكان الذي تريدينه",5000);
+      toast(doneMsg||"📋 نُسخت الرسالة",5000);
     }catch(e){toast("اضغطي مطولاً على الرسالة واختاري نسخ 🌸",6000)}
   }
   try{
     if(navigator.clipboard&&navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(function(){toast(doneMsg||"📋 نُسخت الرسالة — الصقيها في المكان الذي تريدينه",5000)},fallback);
+      navigator.clipboard.writeText(text).then(function(){toast(doneMsg||"📋 نُسخت الرسالة",5000)},fallback);
       return;
     }
   }catch(e){}
@@ -1650,14 +1774,9 @@ function copyTextAny(text,doneMsg){
 function copyMessage(i){
   var m=messagesOf()[i];if(m)copyTextAny(m.text);
 }
-function shareMessage(i){
-  var m=messagesOf()[i];if(!m)return;
-  copyTextAny(m.text,"📋 نُسخت الرسالة — افتحي الواتساب بنفسك والصقيها في المحادثة");
-  showSendBox(m.text,"الرسالة منسوخة الآن. افتحي الواتساب بنفسك والصقيها في المحادثة ثم أرسلي، فسياسة التابلت تمنع المذكرة من فتح الواتساب بنفسها. ولو لم تُنسخ، اضغطي مطولاً داخل المربع واختاري «نسخ».");
-}
 function deleteMessage(i){
   var list=messagesOf();list.splice(i,1);saveMessages(list);
-  toast("تم حذف الرسالة",3000);render();
+  toast("تم حذف الرسالة من هذا الجهاز",3000);render();
 }
 function pasteMessageToVideos(i){
   var m=messagesOf()[i];if(!m)return;
@@ -1665,13 +1784,6 @@ function pasteMessageToVideos(i){
   var subject=sel?sel.value:"science";
   pendingPasteLink=extractLink(m.text)||m.text;
   nav({v:"videos",id:subject});
-}
-function addManualMessage(){
-  var inp=document.getElementById("msgPasteInput");
-  var v=inp?inp.value:"";
-  if(!String(v).trim()){toast("الصقي الرسالة أولاً يا حنين 🌸",5000);return}
-  receiveMessage(v,"رسالة ملصوقة");
-  render();
 }
 function readClipboard(cb){
   try{
@@ -1685,13 +1797,6 @@ function readClipboard(cb){
   }catch(e){}
   cb("");
 }
-function pasteIntoMessages(){
-  readClipboard(function(t){
-    var inp=document.getElementById("msgPasteInput");
-    if(t&&inp){inp.value=t;toast("📋 لُصقت الرسالة — اضغطي «حفظ الرسالة في الرسائل»",5000)}
-    else toast("انسخي الرسالة أولاً من الواتساب ثم اضغطي لصق، أو الصقيها بضغطة مطولة داخل الخانة 🌸",7000);
-  });
-}
 function pasteLinkInput(){
   readClipboard(function(t){
     var inp=document.getElementById("linkVideoInput");
@@ -1704,22 +1809,359 @@ function pasteLastMessageLink(){
   var link=lastMessageLink();
   var inp=document.getElementById("linkVideoInput");
   if(link&&inp){inp.value=link;toast("📩 لُصق آخر رابط وصل في الرسائل — اضغطي «إضافة الرابط وإظهار الفيديو»",6000)}
-  else toast("لا يوجد رابط في الرسائل بعد يا حنين 🌸",5000);
+  else toast("لا يوجد رابط في الرسائل بعد 🌸",5000);
 }
-function consumeSharedParams(){
-  try{
-    var q=new URLSearchParams(location.search);
-    var parts=[q.get("title"),q.get("text"),q.get("url")].filter(function(x){return x});
-    var t=parts.join("\n");
-    if(q.get("msg")&&importInboxPayload(q.get("msg"))){
-      try{history.replaceState({},"",location.pathname)}catch(e){}
-      return;
+function chatPayloadBase(type){
+  return {room:CHAT_ROOM,type:type,deviceId:chatDeviceId(),role:chatRole(),at:Date.now()};
+}
+function publishChatPayload(obj,messageId,retainLatest){
+  var payload=Object.assign(chatPayloadBase(obj.type),obj);
+  var encoded=chatEncodePayload(payload);
+  var sent=0;
+  chatClients.forEach(function(client){
+    if(!client.connected||!client.ws||client.ws.readyState!==1)return;
+    try{
+      var packetId=client.nextPacketId=(client.nextPacketId%65535)+1;
+      if(messageId)client.pendingAcks[packetId]=messageId;
+      client.ws.send(mqttPublishPacket(chatTopic("msg"),encoded,packetId,false));
+      sent++;
+      if(retainLatest){
+        var latestId=client.nextPacketId=(client.nextPacketId%65535)+1;
+        client.ws.send(mqttPublishPacket(chatTopic("latest"),encoded,latestId,true));
+      }
+    }catch(e){}
+  });
+  return sent;
+}
+function publishChatPresence(online){
+  var payload=chatPayloadBase("presence");
+  payload.online=!!online;
+  var encoded=chatEncodePayload(payload);
+  var sent=0;
+  chatClients.forEach(function(client){
+    if(!client.connected||!client.ws||client.ws.readyState!==1)return;
+    try{
+      var packetId=client.nextPacketId=(client.nextPacketId%65535)+1;
+      client.ws.send(mqttPublishPacket(chatTopic("presence/"+chatRole()),encoded,packetId,true));
+      sent++;
+    }catch(e){}
+  });
+  if(sent)chatLastPresenceAt=Date.now();
+  return sent;
+}
+function publishChatMessage(m){
+  return publishChatPayload({
+    type:"msg",id:m.id,text:m.text,subject:m.subject||"",sentAt:m.at
+  },m.id,true);
+}
+function flushChatOutbox(force){
+  var now=Date.now(),changed=false;
+  messagesOf().forEach(function(m){
+    if(!m.mine||m.status==="delivered"||m.readByPeer)return;
+    if(m.status==="pending"||force||!m.publishedAt||now-m.publishedAt>30000){
+      if(publishChatMessage(m)>0){
+        m.publishedAt=now;
+        if(m.status==="pending")m.status="sent";
+        changed=true;
+      }
     }
-    if(t&&receiveMessage(t,"واتساب")){
-      try{history.replaceState({},"",location.pathname)}catch(e){}
+  });
+  if(changed){
+    var list=messagesOf();
+    /* publishChatMessage does not mutate storage; persist status by id */
+    var byId={};
+    messagesOf().forEach(function(m){byId[m.id]=m});
+    list.forEach(function(m){
+      var fresh=byId[m.id];
+      if(fresh&&m.mine&&m.status!=="delivered"&&!m.readByPeer){
+        m.publishedAt=now;
+        if(m.status==="pending")m.status="sent";
+      }
+    });
+    saveMessages(list);
+  }
+}
+function requestChatSync(){
+  if(Date.now()-chatLastSyncAt<8000)return;
+  chatLastSyncAt=Date.now();
+  publishChatPayload({
+    type:"syncReq",
+    known:messagesOf().map(function(m){return m.id}).slice(0,200)
+  });
+}
+function sendChatMessage(){
+  var input=document.getElementById("inboxCompose");
+  var subjectEl=document.getElementById("inboxComposeSubject");
+  var text=String(input?input.value:chatDraft||"").trim();
+  var subject=subjectEl?subjectEl.value:chatDraftSubject;
+  if(!text){toast("اكتبي الرسالة أولاً 🌸",5000);return}
+  if(text.length>4000){toast("الرسالة طويلة جداً — قصّريها قليلاً ثم أرسليها 🌸",6000);return}
+  var m={
+    id:chatDeviceId()+"-"+Date.now().toString(36)+"-"+chatRandomId(6),
+    text:text,from:chatRoleName(chatRole()),role:chatRole(),
+    senderId:chatDeviceId(),subject:subject||"",at:Date.now(),
+    read:true,mine:true,status:"pending",readByPeer:false
+  };
+  var list=messagesOf();list.unshift(m);saveMessages(list);
+  chatDraft="";chatDraftSubject="";
+  if(input)input.value="";
+  var sent=publishChatMessage(m);
+  if(sent>0){
+    var fresh=messagesOf();
+    fresh.forEach(function(x){if(x.id===m.id){x.status="sent";x.publishedAt=Date.now()}});
+    saveMessages(fresh);
+    toast("📤 أُرسلت الرسالة إلى المذكرة الأخرى",4500);
+  }else{
+    toast("⏳ حُفظت الرسالة، وستُرسل وحدها عند عودة الاتصال",6500);
+    startChat();
+  }
+  render();
+}
+function updateOwnMessage(id,changes){
+  var list=messagesOf(),changed=false;
+  list.forEach(function(m){
+    if(m.id===id&&m.mine){
+      Object.keys(changes).forEach(function(k){
+        if(m[k]!==changes[k]){m[k]=changes[k];changed=true}
+      });
+    }
+  });
+  if(changed){
+    saveMessages(list);
+    if(chatCurrentView()==="messages")render();
+  }
+  return changed;
+}
+function handleChatPayload(obj){
+  if(!obj||obj.deviceId===chatDeviceId()&&obj.type!=="msg")return;
+  if(obj.type==="presence"){
+    if(obj.deviceId===chatDeviceId())return;
+    if(!chatPeerPresence||obj.at>=chatPeerPresence.at){
+      var wasOnline=chatPeerPresence&&chatPeerPresence.online;
+      chatPeerPresence=obj;
+      chatStorageSet("haninChatPeerPresence",JSON.stringify(obj));
+      updateChatStatus();
+      if(obj.online&&!wasOnline){
+        flushChatOutbox(true);
+        requestChatSync();
+      }
+    }
+    return;
+  }
+  if(obj.type==="msg"){
+    var mine=obj.deviceId===chatDeviceId();
+    var existed=messagesOf().some(function(m){return m.id===obj.id});
+    if(!existed){
+      receiveMessage(obj.text,chatRoleName(obj.role),{
+        id:obj.id,role:obj.role,senderId:obj.deviceId,
+        subject:obj.subject||"",at:obj.sentAt||obj.at,
+        mine:mine,status:mine?"sent":"received",silent:mine
+      });
+    }
+    if(!mine)publishChatPayload({type:"ack",id:obj.id});
+    return;
+  }
+  if(obj.type==="ack"){
+    updateOwnMessage(obj.id,{status:"delivered"});
+    return;
+  }
+  if(obj.type==="read"&&Array.isArray(obj.ids)){
+    obj.ids.forEach(function(id){updateOwnMessage(id,{status:"delivered",readByPeer:true})});
+    return;
+  }
+  if(obj.type==="syncReq"){
+    if(obj.deviceId===chatDeviceId())return;
+    var known={};
+    (obj.known||[]).forEach(function(id){known[id]=true});
+    var missing=messagesOf().filter(function(m){
+      return m.mine&&m.senderId===chatDeviceId()&&!known[m.id];
+    }).slice(0,30);
+    if(missing.length){
+      publishChatPayload({
+        type:"syncBatch",
+        messages:missing.map(function(m){
+          return {id:m.id,text:m.text,subject:m.subject||"",sentAt:m.at,role:m.role||chatRole(),senderId:m.senderId};
+        })
+      });
+    }
+    flushChatOutbox(true);
+    return;
+  }
+  if(obj.type==="syncBatch"&&Array.isArray(obj.messages)){
+    obj.messages.forEach(function(m){
+      var mine=m.senderId===chatDeviceId();
+      var existed=messagesOf().some(function(x){return x.id===m.id});
+      if(!existed){
+        receiveMessage(m.text,chatRoleName(m.role),{
+          id:m.id,role:m.role,senderId:m.senderId,subject:m.subject||"",
+          at:m.sentAt,mine:mine,status:mine?"sent":"received",silent:mine
+        });
+      }
+      if(!mine)publishChatPayload({type:"ack",id:m.id});
+    });
+  }
+}
+function connectChatBroker(broker,index){
+  if(typeof WebSocket==="undefined")return null;
+  var client={
+    broker:broker,index:index,ws:null,connected:false,buffer:new Uint8Array(0),
+    nextPacketId:Math.floor(Math.random()*1000)+1,pendingAcks:{},
+    reconnectTimer:null,pingTimer:null,attempt:0,closed:false
+  };
+  chatClients[index]=client;
+  function scheduleReconnect(){
+    if(client.closed||client.reconnectTimer)return;
+    var delay=Math.min(30000,2000*Math.pow(2,Math.min(client.attempt,4)));
+    client.attempt++;
+    client.reconnectTimer=setTimeout(function(){
+      client.reconnectTimer=null;
+      if(!client.closed)openSocket();
+    },delay);
+  }
+  function openSocket(){
+    try{
+      var ws=new WebSocket(broker.url,"mqtt");
+      client.ws=ws;
+      ws.binaryType="arraybuffer";
+      ws.onopen=function(){
+        var will=chatPayloadBase("presence");
+        will.online=false;
+        try{
+          ws.send(mqttConnectPacket(
+            "hanin-"+chatDeviceId()+"-"+index,
+            chatTopic("presence/"+chatRole()),
+            chatEncodePayload(will)
+          ));
+        }catch(e){try{ws.close()}catch(err){}}
+      };
+      ws.onmessage=function(event){
+        var data=event.data;
+        var chunk=data instanceof ArrayBuffer?new Uint8Array(data):
+          (data&&data.byteLength!==undefined?new Uint8Array(data):new Uint8Array(0));
+        var merged=new Uint8Array(client.buffer.length+chunk.length);
+        merged.set(client.buffer,0);merged.set(chunk,client.buffer.length);
+        var parsed=mqttParsePackets(merged);
+        client.buffer=parsed.rest;
+        parsed.packets.forEach(function(packet){
+          if(packet.type===2){
+            if(packet.body.length>=2&&packet.body[1]===0){
+              client.connected=true;client.attempt=0;
+              var packetId=client.nextPacketId=(client.nextPacketId%65535)+1;
+              try{
+                ws.send(mqttSubscribePacket(packetId,[
+                  chatTopic("msg"),chatTopic("latest"),
+                  chatTopic("presence/dad"),chatTopic("presence/hanin")
+                ]));
+              }catch(e){}
+              updateChatStatus();
+              publishChatPresence(true);
+              flushChatOutbox(false);
+              requestChatSync();
+            }else{
+              try{ws.close()}catch(e){}
+            }
+          }else if(packet.type===3){
+            var topic=mqttReadString(packet.body,0);
+            if(!topic)return;
+            var offset=topic.next,qos=(packet.flags>>1)&3,packetId=0;
+            if(qos>0){
+              if(offset+2>packet.body.length)return;
+              packetId=(packet.body[offset]<<8)|packet.body[offset+1];
+              offset+=2;
+              try{ws.send(mqttPubackPacket(packetId))}catch(e){}
+            }
+            var payload="";
+            for(var i=offset;i<packet.body.length;i++)payload+=String.fromCharCode(packet.body[i]);
+            var obj=chatDecodePayload(payload);
+            if(obj)handleChatPayload(obj);
+          }else if(packet.type===4&&packet.body.length>=2){
+            var ackId=(packet.body[0]<<8)|packet.body[1];
+            var messageId=client.pendingAcks[ackId];
+            if(messageId){
+              delete client.pendingAcks[ackId];
+              var list=messagesOf(),changed=false;
+              list.forEach(function(m){
+                if(m.id===messageId&&m.mine&&m.status==="pending"){
+                  m.status="sent";m.publishedAt=Date.now();changed=true;
+                }
+              });
+              if(changed){saveMessages(list);if(chatCurrentView()==="messages")render()}
+            }
+          }
+        });
+      };
+      ws.onerror=function(){try{ws.close()}catch(e){}};
+      ws.onclose=function(){
+        var wasConnected=client.connected;
+        client.connected=false;client.ws=null;client.buffer=new Uint8Array(0);
+        if(client.pingTimer){clearInterval(client.pingTimer);client.pingTimer=null}
+        updateChatStatus();
+        if(!client.closed)scheduleReconnect();
+      };
+      client.pingTimer=setInterval(function(){
+        if(client.ws&&client.ws.readyState===1){
+          try{client.ws.send(new Uint8Array([0xc0,0]))}catch(e){}
+        }
+        if(client.connected&&Date.now()-chatLastPresenceAt>25000)publishChatPresence(true);
+      },25000);
+    }catch(e){
+      scheduleReconnect();
+    }
+  }
+  openSocket();
+  return client;
+}
+function startChat(){
+  if(chatStarted)return;
+  chatStarted=true;
+  try{
+    var savedPeer=chatStorageGet("haninChatPeerPresence");
+    if(savedPeer)chatPeerPresence=JSON.parse(savedPeer);
+  }catch(e){}
+  if(typeof WebSocket==="undefined"){updateChatStatus();return}
+  CHAT_BROKERS.forEach(function(broker,index){connectChatBroker(broker,index)});
+  if(chatListenersAdded)return;
+  chatListenersAdded=true;
+  try{
+    if(typeof window!=="undefined"&&window.addEventListener){
+      window.addEventListener("online",function(){
+        chatClients.forEach(function(client){
+          if(client&&!client.connected&&!client.ws&&client.reconnectTimer){
+            clearTimeout(client.reconnectTimer);client.reconnectTimer=null;
+          }
+        });
+        restartChat();
+      });
+    }
+    if(typeof document!=="undefined"&&document.addEventListener){
+      document.addEventListener("visibilitychange",function(){
+        if(!document.hidden){
+          publishChatPresence(true);
+          flushChatOutbox(false);
+          requestChatSync();
+        }
+      });
     }
   }catch(e){}
 }
+function stopChat(){
+  chatClients.forEach(function(client){
+    if(!client)return;
+    client.closed=true;
+    if(client.reconnectTimer)clearTimeout(client.reconnectTimer);
+    if(client.pingTimer)clearInterval(client.pingTimer);
+    if(client.ws){try{client.ws.close()}catch(e){}}
+    client.connected=false;client.ws=null;
+  });
+  chatClients=[];
+  chatStarted=false;
+  updateChatStatus();
+}
+function restartChat(){
+  stopChat();
+  startChat();
+}
+
 
 function pressUpdate(){checkWebUpdate(true)}
 function checkWebUpdate(manual){
@@ -1744,8 +2186,7 @@ function updateError(){toast("تعذر التحديث الآن، تأكدي من
 function reloadData(){
   try{var sd=JSON.parse(Android.loadData("all"));if(sd&&sd.subjects){DATA=sd;render();toast("✅ وصلت إضافات جديدة للمذكرات",4500)}}catch(e){}
 }
-consumeSharedParams();
-importInboxFromUrl();
+startChat();
 render();
 try{history.replaceState({d:stack.length},"",location.pathname)}catch(e){}
 checkWebUpdate(false);
