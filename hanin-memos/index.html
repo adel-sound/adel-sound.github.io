@@ -84,6 +84,8 @@ audio{width:100%;margin:4px 0 10px}
 .videoCard h3{margin:10px 0 4px;font-size:20px;color:#b71c1c;line-height:1.7}
 .videoCard .by{color:#6a1b9a;font-weight:bold;font-size:15px}
 .videoStatus{margin:10px 0;font-size:17px;font-weight:bold;color:#2e7d32;line-height:1.8}
+.progWrap{height:26px;background:#eceff1;border-radius:12px;overflow:hidden;margin:8px 0;display:none;border:2px solid #b0bec5}
+.progBar{height:100%;width:0;background:linear-gradient(90deg,#ef6c00,#fb8c00);color:#fff;font-size:15px;font-weight:bold;line-height:26px;text-align:center;transition:width .3s;min-width:44px}
 .vidBtn{width:100%;padding:16px;margin:6px 0;font-size:20px;font-weight:bold;border-radius:14px;border:3px solid #ffd700;color:#fff;cursor:pointer;background:linear-gradient(135deg,#c62828,#e53935)}
 .playBtn{background:linear-gradient(135deg,#2e7d32,#43a047)}
 .delBtn{background:#fff;color:#c62828;border-color:#c62828;font-size:16px;padding:10px}
@@ -103,7 +105,36 @@ iframe.vidPlayer{width:100%;aspect-ratio:16/9;border:0;border-radius:8px;backgro
 .linkBtn{background:linear-gradient(135deg,#1565c0,#1e88e5)}
 .dlBtn{background:linear-gradient(135deg,#ef6c00,#fb8c00);font-size:22px;padding:18px}
 .vidData{color:#4a148c;font-size:15px;font-weight:bold;line-height:1.9;word-break:break-word}
+.inboxBtn{width:100%;margin-top:14px;padding:16px;font-size:20px;font-weight:bold;border-radius:14px;border:3px solid #ffd700;background:linear-gradient(90deg,#1565c0,#42a5f5);color:#fff;cursor:pointer}
+.inboxCard{background:#fff;border:3px solid #1565c0;border-radius:16px;padding:12px;margin:12px 0;text-align:right}
+.inboxCard .msg{font-size:18px;line-height:1.9;word-break:break-word;white-space:pre-wrap}
+.inboxCard .when{color:#6a1b9a;font-weight:bold;font-size:14px}
+.inboxBox{background:#e3f2fd;border:3px solid #1565c0;border-radius:16px;padding:12px;margin:12px 0;text-align:right}
+.inboxBox textarea{width:100%;min-height:90px;padding:12px;font-size:17px;border-radius:12px;border:2px solid #64b5f6;font-family:inherit}
+.inboxBox select,.inboxCard select{width:100%;padding:12px;font-size:17px;border-radius:12px;border:2px solid #64b5f6;margin:8px 0;font-family:inherit;background:#fff}
+.waBtn{background:linear-gradient(135deg,#1b7a43,#25d366)!important}
 .vidControls button{padding:13px 1px;font-size:15px;font-weight:bold;border-radius:12px;border:2px solid #ffd700;background:#37474f;color:#fff;cursor:pointer}
+
+.msgCard{width:100%;text-align:right;padding:18px 14px;margin:10px 0;font-size:22px;font-weight:bold;color:#fff;border:3px solid #ffd700;border-radius:16px;cursor:pointer;background:linear-gradient(135deg,#128c7e,#25d366);box-shadow:0 3px 8px rgba(0,0,0,.25)}
+.msgCard small{display:block;font-size:14px;font-weight:normal;margin-top:3px}
+.msgBadge{display:inline-block;background:#c62828;color:#fff;border-radius:999px;padding:1px 12px;font-size:16px;margin-right:6px;vertical-align:middle}
+.msgBanner{background:#c62828;color:#fff;font-size:19px;font-weight:bold;text-align:center;padding:14px;border-radius:14px;margin:10px 0;line-height:1.8;cursor:pointer;border:3px solid #ffd700}
+.msgItem{background:#fff;border:3px solid #25d366;border-radius:16px;padding:12px;margin:12px 0}
+.msgItem.newMsg{border-color:#c62828;background:#fff8e1}
+.msgMeta{color:#128c7e;font-weight:bold;font-size:14px;margin-bottom:6px}
+.msgText{font-size:18px;line-height:1.9;white-space:pre-wrap;word-break:break-word;color:#263238}
+.msgBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.msgBtns button,.msgPasteBtn{padding:13px 4px;font-size:16px;font-weight:bold;border-radius:12px;border:2px solid #ffd700;color:#fff;cursor:pointer;background:linear-gradient(135deg,#128c7e,#25d366)}
+.msgBtns .msgDel{background:#fff;color:#c62828;border-color:#c62828}
+.msgBtns .msgShare{background:linear-gradient(135deg,#1565c0,#1e88e5)}
+.msgPasteRow{display:flex;gap:8px;margin-top:10px}
+.msgPasteRow select{flex:1;padding:12px;font-size:16px;border-radius:12px;border:2px solid #64b5f6;min-width:0;background:#fff}
+.msgPasteRow button{flex:1;padding:13px 4px;font-size:16px;font-weight:bold;border-radius:12px;border:2px solid #ffd700;color:#fff;cursor:pointer;background:linear-gradient(135deg,#c62828,#e53935)}
+.msgBox{background:#fff;border:3px solid #128c7e;border-radius:16px;padding:12px;margin:12px 0;text-align:center}
+.msgBox h3{margin:2px 0 8px;color:#128c7e;font-size:20px}
+.msgBox textarea{width:100%;padding:14px;font-size:17px;border-radius:12px;border:2px solid #25d366;min-height:80px;margin-bottom:8px;font-family:sans-serif}
+.pasteBtn{background:linear-gradient(135deg,#6a1b9a,#8e24aa)}
+.lastMsgBtn{background:linear-gradient(135deg,#128c7e,#25d366)}
 </style>
 </head>
 <body>
@@ -167,15 +198,18 @@ function render(){
   else if(cur.v==="exams")el.innerHTML=examsHTML(cur.id);
   else if(cur.v==="exam")el.innerHTML=examHTML(cur.id,cur.m||1);
   else if(cur.v==="videos")el.innerHTML=videosHTML(cur.id||"science");
+  else if(cur.v==="messages")el.innerHTML=messagesHTML();
   if(cur.v==="subject")bindSubject(cur.id);
-  if(cur.v==="videos")fillDeviceVideos(cur.id||"science");
+  if(cur.v==="videos"&&pendingPasteLink){var li=document.getElementById("linkVideoInput");if(li){li.value=pendingPasteLink;li.scrollIntoView();toast("🎬 لُصق الرابط من الرسائل في خانة إضافة رابط الفيديو — اضغطي «إضافة الرابط وإظهار الفيديو» ثم «تحميل الفيديو بجودة 360»",8000)}pendingPasteLink="";}
+  if(cur.v==="videos"){fillDeviceVideos(cur.id||"science");fillSavedDownloads(cur.id||"science");}
 }
 function homeHTML(){
-  var h='<h1 class="title">🌸 مذكرات الباشمهندسة حنين عادل 🌸</h1><div class="sub">الصف الأول الثانوي — ست مذكرات في مذكرة واحدة</div><div class="grid">';
+  var h='<h1 class="title">🌸 مذكرات الباشمهندسة حنين عادل 🌸</h1><div class="sub">الصف الأول الثانوي — ست مذكرات في مذكرة واحدة</div>'+messagesHomeHTML()+'<div class="grid">';
   ORDER.forEach(function(id){var s=DATA.subjects[id];
     h+='<div class="card" style="'+grad(s)+'" onclick="nav({v:\'subject\',id:\''+id+'\'})"><span class="ic">'+s.icon+'</span>مذكرة '+esc(s.name)+'<small>'+s.lessons.length+' درساً • '+s.bank.length+' سؤال وإجابة</small></div>';
   });
-  h+='</div><button class="updateBtn" onclick="pressUpdate()">🔄 التحديث</button>';
+  h+='</div>';
+  h+='<button class="updateBtn" onclick="pressUpdate()">🔄 التحديث</button>';
   h+='<div class="ver">⭐ النسخة '+DATA.contentVersion+' — تعمل من المتصفح بدون تثبيت تطبيق ⭐</div>';
   h+='<div class="hint">لعمل اختصار على الشاشة: من قائمة المتصفح ⋮ اختاري «تثبيت وإنشاء اختصار»</div>';
   return h;
@@ -509,20 +543,155 @@ function youtubeCardHTML(v,subject,isLink){
   h+='<h3>'+esc(v.title)+'</h3><div class="by">'+esc(v.by||"يوتيوب")+' — جودة 360</div>';
   if(v.note)h+='<div class="by">'+esc(v.note)+'</div>';
   /* Download button at the TOP, above the play button, same as the app.
-     A browser cannot save a YouTube file inside the memo; pressing it says
-     so plainly and points to the app for the offline 360 download. */
+     Pressing it downloads the 360 picture + sound directly from the
+     internet into this browser memo, with a visible progress bar, and
+     the video then stays saved inside the memo and plays offline. */
   h+='<button class="vidBtn dlBtn" id="vdl-'+v.id+'" onclick="downloadReviewVideo(\''+v.id+'\')">⬇️ تحميل الفيديو بجودة 360</button>';
-  h+='<div class="videoStatus" id="vstatus-'+v.id+'">▶️ اضغطي تشغيل فيشتغل الفيديو داخل المذكرة بالإنترنت — وتحميله بجودة 360 ليبقى داخل المذكرة بدون إنترنت يكون من التطبيق</div>';
+  h+='<div class="progWrap" id="vprogwrap-'+v.id+'"><div class="progBar" id="vprog-'+v.id+'">0٪</div></div>';
+  h+='<div class="videoStatus" id="vstatus-'+v.id+'">⬇️ اضغطي «تحميل الفيديو بجودة 360» في الأعلى فينزل مباشرة من الإنترنت داخل المذكرة ويظهر شريط التحميل، ويبقى محملاً فيها بدون إنترنت</div>';
   h+='<button class="vidBtn playBtn" onclick="playReviewVideo(\''+v.id+'\')">▶️ تشغيل الفيديو داخل المذكرة</button>';
+  h+=playerHTML(v.id);
+  h+='<audio id="audPlayer-'+v.id+'" preload="metadata" style="display:none"></audio>';
   h+=ytPlayerHTML(v);
   if(isLink)h+='<button class="vidBtn delBtn" onclick="deleteLinkVideo(\''+subject+'\',\''+v.id+'\')">🗑️ حذف هذا الرابط والفيديو من المذكرة</button>';
+  h+='<button class="vidBtn delBtn" id="vdel-'+v.id+'" style="display:none" onclick="deleteReviewDownload(\''+v.id+'\')">🗑️ حذف الفيديو المحمل</button>';
   h+='</div>';
   return h;
 }
+var reviewDownloading={};
+function setDownloadProgress(id,pct,mbText){
+  var bar=document.getElementById("vprog-"+id),wrap=document.getElementById("vprogwrap-"+id),st=document.getElementById("vstatus-"+id);
+  if(wrap)wrap.style.display="block";
+  if(bar){bar.style.width=pct+"%";bar.textContent=pct+"٪";}
+  if(st)st.textContent="⬇️ جارٍ تحميل الفيديو بجودة 360 مباشرة من الإنترنت داخل المذكرة... "+pct+"٪"+(mbText?" ("+mbText+")":"")+" — انتبهي لا تغلقي المذكرة";
+}
+function savedDownloadId(id){return "yt-"+id}
+function fillSavedDownloads(subject){
+  var ids=(SUBJECT_VIDEOS[subject]||[]).map(function(v){return v.id})
+    .concat(linkVideosOf(subject).map(function(v){return v.id}));
+  ids.forEach(function(id){
+    getDeviceVideo(savedDownloadId(id)).then(function(rec){
+      var st=document.getElementById("vstatus-"+id),del=document.getElementById("vdel-"+id),btn=document.getElementById("vdl-"+id);
+      if(rec&&rec.blob&&rec.audioBlob){
+        if(st)st.textContent="✅ الفيديو محمل داخل المذكرة ("+fmtMB(rec.size)+" ميجا) بجودة 360 — اضغطي تشغيل، يعمل بدون إنترنت";
+        if(del)del.style.display="block";
+        if(btn)btn.textContent="✅ الفيديو محمل داخل المذكرة بجودة 360";
+      }
+    }).catch(function(){});
+  });
+}
+function invidiousInstances(){
+  var fallback=["https://yt.chocolatemoo53.com"];
+  return fetch("https://api.invidious.io/instances.json?sort_by=type,users").then(function(r){return r.json()})
+    .then(function(list){
+      var uris=(list||[]).filter(function(x){return x[1]&&x[1].api&&x[1].cors&&x[1].uri}).map(function(x){return x[1].uri});
+      fallback.forEach(function(u){if(uris.indexOf(u)<0)uris.push(u)});
+      return uris.length?uris:fallback;
+    }).catch(function(){return fallback});
+}
+function pick360Streams(data){
+  var formats=(data&&data.adaptiveFormats)||[];
+  var video=null,audio=null;
+  formats.forEach(function(f){
+    if(!f.url)return;
+    if(String(f.itag)==="134"||(f.qualityLabel==="360p"&&String(f.type||"").indexOf("video/mp4")===0))video=f;
+    if(String(f.itag)==="140"&&!audio)audio=f;
+  });
+  if(!video||!audio)throw new Error("no 360 streams");
+  return {video:video,audio:audio,
+    videoSize:parseInt(video.clen||"0",10)||0,
+    audioSize:parseInt(audio.clen||"0",10)||0};
+}
+function downloadStreamWithProgress(url,total,onBytes){
+  /* Download in 1MB ranged chunks directly from the internet: a plain
+     full download is cut off part-way, chunks complete and the progress
+     bar moves with every chunk. A failed chunk retries from its start. */
+  var chunks=[],got=0;
+  var CHUNK=1024*1024;
+  function nextChunk(){
+    if(total>0&&got>=total)return Promise.resolve(new Blob(chunks));
+    var end=total>0?Math.min(total-1,got+CHUNK-1):got+CHUNK-1;
+    var attempt=0;
+    function tryOnce(){
+      attempt++;
+      return fetch(url,{headers:{"Range":"bytes="+got+"-"+end}}).then(function(r){
+        if(!r.ok&&r.status!==206)throw new Error("HTTP "+r.status);
+        return r.arrayBuffer();
+      }).then(function(buf){
+        if(!buf.byteLength){
+          if(total>0&&got<total)throw new Error("empty chunk");
+          return new Blob(chunks);
+        }
+        chunks.push(new Uint8Array(buf));got+=buf.byteLength;onBytes(got);
+        return nextChunk();
+      }).catch(function(err){
+        if(attempt<4)return new Promise(function(res){setTimeout(res,1500*attempt)}).then(tryOnce);
+        throw err;
+      });
+    }
+    return tryOnce();
+  }
+  return nextChunk().then(function(blob){
+    if(total>0&&got<total)throw new Error("incomplete "+got+"/"+total);
+    return blob;
+  });
+}
 function downloadReviewVideo(id){
-  var s=document.getElementById("vstatus-"+id);
-  if(s)s.textContent="⬇️ تحميل الفيديو بجودة 360 ليبقى محملاً داخل المذكرة بدون إنترنت يكون من تطبيق مذكرات حنين — أما هنا في المتصفح فيشتغل الفيديو داخل المذكرة بالإنترنت، اضغطي «تشغيل الفيديو داخل المذكرة» أسفل هذا الزر";
-  toast("⬇️ تحميل 360 داخل المذكرة بدون إنترنت يكون من التطبيق — هنا اضغطي تشغيل فيشتغل داخل المذكرة بالإنترنت 🌸",8000);
+  if(reviewDownloading[id]){toast("⬇️ التحميل جارٍ الآن، شريط التحميل ظاهر تحت زر التحميل 🌸",5000);return}
+  var btn=document.getElementById("vdl-"+id);
+  if(btn){btn.disabled=true;btn.textContent="⬇️ جارٍ التحميل داخل المذكرة... انتبهي لا تغلقي المذكرة";}
+  setDownloadProgress(id,1,"أتصل بالإنترنت الآن");
+  toast("⬇️ بدأ تحميل الفيديو بجودة 360 مباشرة من الإنترنت — شريط التحميل ظاهر الآن",6000);
+  reviewDownloading[id]=true;
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
+  invidiousInstances().then(function(instances){
+    var lastErr=null;
+    function tryInstance(i){
+      if(i>=instances.length)throw lastErr||new Error("no instance");
+      return fetch(instances[i]+"/api/v1/videos/"+id+"?local=true")
+        .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})
+        .then(function(data){return pick360Streams(data)})
+        .catch(function(err){lastErr=err;return tryInstance(i+1)});
+    }
+    return tryInstance(0);
+  }).then(function(pick){
+    var total=pick.videoSize+pick.audioSize,videoGot=0,audioGot=0;
+    function progress(){
+      var got=videoGot+audioGot;
+      var pct=total>0?Math.min(99,Math.max(1,Math.floor(got*100/total))):1;
+      setDownloadProgress(id,pct,fmtMB(got)+(total>0?" من "+fmtMB(total)+" ميجا":" ميجا"));
+    }
+    progress();
+    return downloadStreamWithProgress(pick.video.url,pick.videoSize,function(n){videoGot=n;progress()})
+      .then(function(videoBlob){
+        return downloadStreamWithProgress(pick.audio.url,pick.audioSize,function(n){audioGot=n;progress()})
+          .then(function(audioBlob){return {videoBlob:videoBlob,audioBlob:audioBlob}});
+      });
+  }).then(function(parts){
+    var rec={id:savedDownloadId(id),subject:"__downloaded__",title:"فيديو محمل بجودة 360",
+      size:parts.videoBlob.size+parts.audioBlob.size,type:"video/mp4",duration:0,
+      added:Date.now(),blob:parts.videoBlob,audioBlob:parts.audioBlob};
+    return vidTx("readwrite",function(store){store.put(rec)}).then(function(){return rec});
+  }).then(function(rec){
+    reviewDownloading[id]=false;
+    setDownloadProgress(id,100,fmtMB(rec.size)+" ميجا");
+    var st=document.getElementById("vstatus-"+id);
+    if(st)st.textContent="✅ اكتمل تحميل الفيديو داخل المذكرة ("+fmtMB(rec.size)+" ميجا) بجودة 360 — اضغطي تشغيل، يعمل بدون إنترنت";
+    toast("✅ اكتمل تحميل الفيديو داخل المذكرة يا حنين — اضغطي تشغيل",7000);
+    var cur=stack[stack.length-1];if(cur.v==="videos")render();
+  }).catch(function(err){
+    reviewDownloading[id]=false;
+    var b=document.getElementById("vdl-"+id);
+    if(b){b.disabled=false;b.textContent="⬇️ تحميل الفيديو بجودة 360";}
+    var st=document.getElementById("vstatus-"+id);
+    if(st)st.textContent="⚠️ تعذر إكمال التحميل الآن — تأكدي من الإنترنت واضغطي «تحميل الفيديو بجودة 360» مرة أخرى فيبدأ من جديد ويظهر شريط التحميل";
+    toast("⚠️ تعذر إكمال تحميل الفيديو الآن، تأكدي من الإنترنت واضغطي تحميل مرة أخرى 🌸",8000);
+  });
+}
+function deleteReviewDownload(id){
+  vidTx("readwrite",function(store){store.delete(savedDownloadId(id))}).then(function(){
+    toast("تم حذف الفيديو المحمل من المذكرة",3500);render();
+  }).catch(function(){toast("تعذر حذف الفيديو الآن 🌸")});
 }
 function addLinkVideo(subject){
   var inp=document.getElementById("linkVideoInput");
@@ -572,11 +741,13 @@ function videosHTML(subject){
   subject=subject||"science";
   var s=DATA.subjects[subject];
   var h='<div class="head">🎬 فيديوهات '+esc(s.name)+'</div>';
-  h+='<div class="sub">اضغطي «إضافة فيديو من الجهاز» فينضاف باسمه الكامل وبياناته مرتباً بالاسم ويبقى محفوظاً داخل المذكرة بدون إنترنت، أو الصقي رابط يوتيوب في خانة «إضافة رابط» فيظهر الفيديو بصورته — وزر «تحميل الفيديو بجودة 360» أعلى زر التشغيل كما في التطبيق، وأثناء المشاهدة «ملء الشاشة» وضغطة إيقاف وضغطة عودة</div>';
+  h+='<div class="sub">اضغطي «إضافة فيديو من الجهاز» فينضاف باسمه الكامل وبياناته مرتباً بالاسم ويبقى محفوظاً داخل المذكرة بدون إنترنت، أو الصقي رابط يوتيوب في خانة «إضافة رابط» فيظهر الفيديو بصورته — واضغطي «تحميل الفيديو بجودة 360» أعلى زر التشغيل فينزل مباشرة من الإنترنت داخل المذكرة ويظهر شريط التحميل ويبقى محملاً فيها بدون إنترنت، وأثناء المشاهدة «ملء الشاشة» وضغطة إيقاف وضغطة عودة</div>';
   h+='<button class="vidBtn addBtn" onclick="addDeviceVideo(\''+subject+'\')">➕ إضافة فيديو من الجهاز</button>';
   h+='<input type="file" id="deviceVideoInput" accept="video/*" multiple style="display:none" onchange="deviceVideoChosen(this,\''+subject+'\')">';
   h+='<div class="linkBox"><h3>🔗 إضافة رابط فيديو من اليوتيوب</h3>';
   h+='<input id="linkVideoInput" placeholder="الصقي رابط اليوتيوب هنا... https://youtu.be/..." autocomplete="off">';
+  h+='<button class="vidBtn pasteBtn" onclick="pasteLinkInput()">📋 لصق الرابط من الحافظة</button>';
+  if(lastMessageLink())h+='<button class="vidBtn lastMsgBtn" onclick="pasteLastMessageLink()">📩 لصق آخر رابط وصل في الرسائل</button>';
   h+='<button class="vidBtn linkBtn" onclick="addLinkVideo(\''+subject+'\')">🔗 إضافة الرابط وإظهار الفيديو</button></div>';
   (SUBJECT_VIDEOS[subject]||[]).forEach(function(v){h+=youtubeCardHTML(v,subject,false)});
   var links=linkVideosOf(subject);
@@ -587,11 +758,32 @@ function videosHTML(subject){
   h+='<div id="deviceVideosBox"><div class="sub">جارٍ فتح فيديوهات الجهاز المحفوظة في هذه المادة…</div></div>';
   return h;
 }
+var savedObjectUrls={};
 function playReviewVideo(id){
+  getDeviceVideo(savedDownloadId(id)).then(function(rec){
+    if(rec&&rec.blob&&rec.audioBlob){
+      var ytWrap=document.getElementById("vidWrap-yt"+id);
+      if(ytWrap)ytWrap.style.display="none";
+      if(savedObjectUrls[id]){URL.revokeObjectURL(savedObjectUrls[id].v);URL.revokeObjectURL(savedObjectUrls[id].a);}
+      var vUrl=URL.createObjectURL(rec.blob),aUrl=URL.createObjectURL(rec.audioBlob);
+      savedObjectUrls[id]={v:vUrl,a:aUrl};
+      var aud=document.getElementById("audPlayer-"+id);
+      if(aud){aud.src=aUrl;aud.currentTime=0;}
+      showPlayer(id,vUrl);
+      var p=document.getElementById("vidPlayer-"+id);
+      if(p)p.currentTime=0;
+      if(aud){var pr=aud.play();if(pr&&pr.catch)pr.catch(function(){});}
+      toast("▶️ يشتغل الفيديو المحمل داخل المذكرة بدون إنترنت",4500);
+      return;
+    }
+    playReviewOnline(id);
+  }).catch(function(){playReviewOnline(id)});
+}
+function playReviewOnline(id){
   var key="yt"+id;
   var f=document.getElementById("vidPlayer-"+key),wrap=document.getElementById("vidWrap-"+key);
   if(!f)return;
-  if(!navigator.onLine){toast("فيديو المراجعة يحتاج إنترنت أثناء المشاهدة من المتصفح يا حنين، وصّلي التابلت بالإنترنت ثم اضغطي تشغيل 🌸",6000);return}
+  if(!navigator.onLine){toast("هذا الفيديو لم يُحمّل داخل المذكرة بعد — وصّلي التابلت بالإنترنت واضغطي «تحميل الفيديو بجودة 360» فينزل داخلها ويعمل بعدها بدون إنترنت 🌸",7000);return}
   if(!f.src)f.src="https://www.youtube-nocookie.com/embed/"+id+"?autoplay=1&rel=0&playsinline=1&enablejsapi=1";
   if(wrap){wrap.style.display="block";wrap.scrollIntoView()}
   var b=document.getElementById("vidToggle-"+key);if(b)b.textContent="⏸️ إيقاف";
@@ -756,18 +948,22 @@ function showPlayer(key,src){
 function vidToggle(key){
   var p=document.getElementById("vidPlayer-"+key);if(!p)return;
   if(p.tagName!=="VIDEO"){ytToggle(key);return}
-  if(p.paused)p.play();else p.pause();
+  var aud=document.getElementById("audPlayer-"+key);
+  if(p.paused){p.play();if(aud&&aud.src){aud.currentTime=p.currentTime;var pr=aud.play();if(pr&&pr.catch)pr.catch(function(){})}}
+  else{p.pause();if(aud)aud.pause();}
   vidToggleLabel(key);
 }
 function vidSeek(key,sec){
   var p=document.getElementById("vidPlayer-"+key);
-  if(p&&p.tagName==="VIDEO")p.currentTime=Math.max(0,p.currentTime+sec);
+  if(p&&p.tagName==="VIDEO"){p.currentTime=Math.max(0,p.currentTime+sec);
+    var aud=document.getElementById("audPlayer-"+key);if(aud&&aud.src)aud.currentTime=p.currentTime;}
 }
 function vidSpeed(key){
   var p=document.getElementById("vidPlayer-"+key);if(!p||p.tagName!=="VIDEO")return;
   var rate=p._rate||1;
   rate=rate===1?1.25:(rate===1.25?1.5:(rate===1.5?2:1));
   p._rate=rate;p.playbackRate=rate;
+  var aud=document.getElementById("audPlayer-"+key);if(aud)aud.playbackRate=rate;
   var b=document.getElementById("vidSpeedBtn-"+key);if(b)b.textContent="السرعة "+rate+"×";
 }
 function vidFullscreen(key){
@@ -810,6 +1006,321 @@ if(document.addEventListener)document.addEventListener("fullscreenchange",functi
   if(!document.fullscreenElement&&vidFullKey)vidFullscreenExited();
 });
 
+
+/* ---- Inbox: receive messages and links in the memo, like WhatsApp.
+   From WhatsApp: share the message/link and choose this memo (app or
+   installed browser memo), or send the memo receive-link in WhatsApp and
+   opening it puts the message here. From memo to memo: write/paste the
+   links here and press send; the other memo receives it in this inbox. */
+function inboxList(){try{return JSON.parse(localStorage.getItem("haninInbox")||"[]")}catch(e){return []}}
+function saveInbox(list){try{localStorage.setItem("haninInbox",JSON.stringify(list))}catch(e){}}
+function inboxCount(){return inboxList().length}
+function b64urlEncode(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function b64urlDecode(s){s=String(s||"").replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return decodeURIComponent(escape(atob(s)))}
+function memoReceiveLink(text,subject){
+  var payload=b64urlEncode(JSON.stringify({text:text||"",subject:subject||"",ts:Date.now()}));
+  return "https://adel-sound.github.io/hanin-memos/?msg="+payload;
+}
+function receiveInboxMessage(text,subject){return receiveMessage(text,"واتساب")}
+function importInboxPayload(payload){
+  try{var o=JSON.parse(b64urlDecode(payload));if(o&&o.text)return receiveInboxMessage(o.text,o.subject||"")}catch(e){}
+  return false;
+}
+function importInboxFromUrl(){
+  try{
+    var q=new URLSearchParams(location.search);
+    var done=false;
+    if(q.get("msg"))done=importInboxPayload(q.get("msg"));
+    else{
+      var parts=[q.get("title"),q.get("text"),q.get("url")].filter(function(x){return x&&String(x).trim()});
+      if(parts.length)done=receiveInboxMessage(parts.join("\n"),q.get("subject")||"");
+    }
+    if(done){
+      try{history.replaceState({d:1},"",location.pathname)}catch(e){}
+      stack=[{v:"home"},{v:"messages"}];
+    }
+    return done;
+  }catch(e){return false}
+}
+function subjectOptions(selected){
+  var h='<option value="">اختياري: المادة</option>';
+  ORDER.forEach(function(id){h+='<option value="'+id+'"'+(selected===id?" selected":"")+'>'+esc(DATA.subjects[id].name)+'</option>'});
+  return h;
+}
+function linkifyMsg(text){
+  return esc(text).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+}
+function inboxHTML(){
+  var list=inboxList().slice().reverse();
+  var h='<div class="head">📥 استلام الرسائل والروابط</div>';
+  h+='<div class="sub">هنا تستقبل المذكرة الرسائل والروابط كأنها واتساب: من واتساب اضغطي مشاركة على الرسالة أو الرابط واختاري «مذكرات حنين»، أو أرسلي رابط الاستلام في واتساب فإذا فُتح وصلت الرسالة هنا. ومن مذكرة إلى مذكرة: اكتبي أو الصقي الروابط هنا واضغطي إرسال فتستقبلها المذكرة الأخرى هنا.</div>';
+  h+='<div class="inboxBox"><h3>✉️ إرسال رسالة أو روابط إلى مذكرة أخرى</h3>';
+  h+='<textarea id="inboxCompose" placeholder="اكتبي الرسالة أو الصقي روابط الفيديوهات هنا..."></textarea>';
+  h+='<select id="inboxComposeSubject">'+subjectOptions("")+'</select>';
+  h+='<button class="vidBtn linkBtn" onclick="sendInboxToMemo()">📤 إرسال إلى المذكرة الأخرى</button>';
+  h+='<button class="vidBtn waBtn" onclick="sendInboxWhatsApp()">💬 إرسال بالواتساب</button>';
+  h+='<button class="vidBtn addBtn" onclick="copyInboxReceiveLink()">🔗 نسخ رابط الاستلام</button></div>';
+  if(!list.length)h+='<div class="sub">لا توجد رسائل مستلمة بعد — شاركي رسالة أو رابطاً من واتساب إلى المذكرة فتظهر هنا 🌸</div>';
+  list.forEach(function(m){
+    var yt=parseYouTubeId(m.text);
+    h+='<div class="inboxCard"><div class="when">📥 '+esc(new Date(m.ts).toLocaleString("ar-EG"))+(m.subject&&DATA.subjects[m.subject]?" — "+esc(DATA.subjects[m.subject].name):"")+'</div>';
+    h+='<div class="msg">'+linkifyMsg(m.text)+'</div>';
+    if(yt){
+      h+='<select id="inboxSub-'+m.id+'">'+subjectOptions(m.subject||"")+'</select>';
+      h+='<button class="vidBtn playBtn" onclick="addInboxToVideos(\''+m.id+'\')">🎬 إضافة هذا الفيديو إلى فيديوهات المادة</button>';
+    }
+    h+='<button class="vidBtn linkBtn" onclick="copyInboxMessage(\''+m.id+'\')">📋 نسخ الرسالة</button>';
+    h+='<button class="vidBtn delBtn" onclick="deleteInboxMessage(\''+m.id+'\')">🗑️ حذف الرسالة</button></div>';
+  });
+  return h;
+}
+function inboxComposeData(){
+  var t=document.getElementById("inboxCompose"),s=document.getElementById("inboxComposeSubject");
+  return {text:t?t.value.trim():"",subject:s?s.value:""};
+}
+function inboxSendText(){
+  var d=inboxComposeData();
+  if(!d.text){toast("اكتبي الرسالة أو الصقي الرابط أولاً 🌸",5000);return ""}
+  return d.text+"\n\n📥 لاستلامها في مذكرات الباشمهندسة حنين افتحي هذا الرابط:\n"+memoReceiveLink(d.text,d.subject);
+}
+function sendInboxToMemo(){
+  var text=inboxSendText();if(!text)return;
+  if(window.Android&&Android.shareText){Android.shareText(text);return}
+  if(navigator.share){navigator.share({title:"مذكرات الباشمهندسة حنين عادل",text:text}).catch(function(){});return}
+  copyText(text,"📤 نُسخت الرسالة مع رابط الاستلام — الصقيها في واتساب أو أرسليها للمذكرة الأخرى");
+}
+function sendInboxWhatsApp(){
+  var text=inboxSendText();if(!text)return;
+  if(window.Android&&Android.shareWhatsApp){Android.shareWhatsApp(text);return}
+  window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank");
+}
+function copyInboxReceiveLink(){
+  var d=inboxComposeData();
+  copyText(memoReceiveLink(d.text,d.subject),"🔗 نُسخ رابط الاستلام — أرسليه في واتساب فإذا فُتح وصلت الرسالة إلى المذكرة");
+}
+function copyText(text,msg){
+  function done(){toast(msg||"📋 تم النسخ",6000)}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done).catch(function(){fallbackCopy(text);done()});return}
+  fallbackCopy(text);done();
+}
+function fallbackCopy(text){
+  try{
+    var ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);
+    ta.select();document.execCommand("copy");document.body.removeChild(ta);
+  }catch(e){}
+}
+function copyInboxMessage(id){
+  var m=inboxList().filter(function(x){return x.id===id})[0];
+  if(m)copyText(m.text,"📋 نُسخت الرسالة");
+}
+function deleteInboxMessage(id){
+  saveInbox(inboxList().filter(function(x){return x.id!==id}));
+  toast("تم حذف الرسالة من الاستلام",3500);render();
+}
+function addInboxToVideos(id){
+  var m=inboxList().filter(function(x){return x.id===id})[0];if(!m)return;
+  var yt=parseYouTubeId(m.text);if(!yt){toast("لا يوجد رابط يوتيوب في هذه الرسالة 🌸",5000);return}
+  var sel=document.getElementById("inboxSub-"+id);
+  var subject=(sel&&sel.value)||m.subject||"";
+  if(!subject||!DATA.subjects[subject]){toast("اختاري المادة أولاً من القائمة فوق الزر 🌸",6000);return}
+  var exists=(SUBJECT_VIDEOS[subject]||[]).some(function(v){return v.id===yt})
+    ||linkVideosOf(subject).some(function(v){return v.id===yt});
+  if(!exists){
+    var url="https://youtu.be/"+yt;
+    if(window.Android&&Android.addLinkVideo)Android.addLinkVideo(subject,yt,url);
+    else{var list=linkVideosOf(subject);list.push({id:yt,title:"فيديو من اليوتيوب",by:"يوتيوب",url:url});saveLinkVideosLocal(subject,list);}
+  }
+  toast("🎬 انضاف الفيديو إلى فيديوهات "+DATA.subjects[subject].name+" — اضغطي تحميل الفيديو بجودة 360 فينزل داخل المذكرة",8000);
+  nav({v:"videos",id:subject});
+}
+
+
+/* ===== الرسائل: بابا يرسل من الواتساب فتصل هنا ===== */
+var pendingPasteLink="";
+function messagesOf(){
+  try{return JSON.parse(localStorage.getItem("haninMessages")||"[]")}catch(e){return []}
+}
+function saveMessages(list){
+  try{localStorage.setItem("haninMessages",JSON.stringify(list.slice(0,200)))}catch(e){}
+}
+function unreadMessages(){
+  return messagesOf().filter(function(m){return !m.read}).length;
+}
+function receiveMessage(text,from){
+  text=String(text||"").trim();
+  if(!text)return false;
+  var list=messagesOf();
+  if(list.length&&list[0].text===text&&(Date.now()-list[0].at)<60000)return false;
+  list.unshift({id:Date.now()+"-"+Math.floor(Math.random()*99999),text:text,from:from||"واتساب",at:Date.now(),read:false});
+  saveMessages(list);
+  toast("🔔 وصلتك رسالة جديدة يا حنين — افتحي «📩 الرسائل» في الصفحة الرئيسية",9000);
+  var cur=stack[stack.length-1];
+  if(cur&&(cur.v==="home"||cur.v==="messages"))render();
+  return true;
+}
+function extractLink(text){
+  var m=String(text||"").match(/https?:\/\/[^\s]+/);
+  return m?m[0].replace(/[)\].،؛]+$/,""):"";
+}
+function lastMessageLink(){
+  var list=messagesOf();
+  for(var i=0;i<list.length;i++){var l=extractLink(list[i].text);if(l)return l}
+  return "";
+}
+function messagesHomeHTML(){
+  var un=unreadMessages(),total=messagesOf().length;
+  var h="";
+  if(un>0)h+='<div class="msgBanner" onclick="nav({v:\'messages\'})">🔔 وصلتك '+un+' رسالة جديدة يا حنين — اضغطي هنا لفتح الرسائل 📩</div>';
+  h+='<button class="msgCard" onclick="nav({v:\'messages\'})">📩 الرسائل'+(un>0?'<span class="msgBadge">'+un+' جديدة</span>':"")
+    +'<small>'+(total?("فيها "+total+" رسالة — "):"")+'بابا يرسل لك من الواتساب فتصل رسالته هنا مع إشعار، وتنسخينها أو تلصقين رابطها في فيديوهات المادة</small></button>';
+  return h;
+}
+function fmtMsgDate(at){
+  try{
+    var d=new Date(at);
+    return d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()+" — "+d.getHours()+":"+(d.getMinutes()<10?"0":"")+d.getMinutes();
+  }catch(e){return ""}
+}
+function messagesHTML(){
+  var list=messagesOf();
+  var h='<div class="head">📩 الرسائل</div>';
+  h+='<div class="sub">بابا يرسل لك من الواتساب: يضغط على الرسالة أو الرابط في الواتساب ثم «مشاركة» ويختار «مذكرات حنين» فتصل الرسالة هنا ويأتيك إشعار بها — ثم تنسخينها أو تلصقين رابطها في مكان الفيديوهات في المادة التي تختارينها</div>';
+  h+='<div class="msgBox"><h3>📥 لصق رسالة وصلتك</h3>';
+  h+='<textarea id="msgPasteInput" placeholder="الصقي هنا أي رسالة أو رابط وصلك..."></textarea>';
+  h+='<button class="vidBtn pasteBtn" onclick="pasteIntoMessages()">📋 لصق من الحافظة</button>';
+  h+='<button class="vidBtn" onclick="addManualMessage()">📩 حفظ الرسالة في الرسائل</button></div>';
+  h+='<div class="inboxBox"><h3>✉️ إرسال رسالة أو روابط إلى مذكرة أخرى</h3>';
+  h+='<div class="sub">اكتبي أو الصقي الروابط هنا واضغطي إرسال فتستقبلها المذكرة الأخرى في «📩 الرسائل» كأنها واتساب، أو أرسليها بالواتساب فإذا فُتح رابط الاستلام وصلت الرسالة إلى المذكرة</div>';
+  h+='<textarea id="inboxCompose" placeholder="اكتبي الرسالة أو الصقي روابط الفيديوهات هنا..."></textarea>';
+  h+='<select id="inboxComposeSubject">'+subjectOptions("")+'</select>';
+  h+='<button class="vidBtn linkBtn" onclick="sendInboxToMemo()">📤 إرسال إلى المذكرة الأخرى</button>';
+  h+='<button class="vidBtn waBtn" onclick="sendInboxWhatsApp()">💬 إرسال بالواتساب</button>';
+  h+='<button class="vidBtn addBtn" onclick="copyInboxReceiveLink()">🔗 نسخ رابط الاستلام</button></div>';
+  if(!list.length){
+    h+='<div class="sub">لا توجد رسائل بعد يا حنين — أول رسالة يرسلها بابا من الواتساب ستظهر هنا ويأتيك إشعار بها 🌸</div>';
+  }
+  list.forEach(function(m,i){
+    var link=extractLink(m.text);
+    h+='<div class="msgItem'+(m.read?"":" newMsg")+'">';
+    h+='<div class="msgMeta">📩 من '+esc(m.from||"واتساب")+' — '+fmtMsgDate(m.at)+(m.read?"":" — 🔔 جديدة")+'</div>';
+    h+='<div class="msgText">'+esc(m.text)+'</div>';
+    h+='<div class="msgBtns">';
+    h+='<button onclick="copyMessage('+i+')">📋 نسخ الرسالة</button>';
+    h+='<button class="msgShare" onclick="shareMessage('+i+')">📤 إرسال / مشاركة</button>';
+    h+='<button class="msgDel" onclick="deleteMessage('+i+')">🗑️ حذف الرسالة</button>';
+    h+='</div>';
+    h+='<div class="msgPasteRow"><select id="msgSubject-'+i+'">';
+    ORDER.forEach(function(id){h+='<option value="'+id+'">فيديوهات '+esc(DATA.subjects[id].name)+'</option>'});
+    h+='</select><button onclick="pasteMessageToVideos('+i+')">🎬 لصق '+(link?"الرابط":"الرسالة")+' في الفيديوهات</button></div>';
+    h+='</div>';
+  });
+  /* Opening the messages file marks them read; the red "new" tags
+     above stay visible for this visit. */
+  if(list.some(function(m){return !m.read})){
+    setTimeout(function(){
+      var l=messagesOf();l.forEach(function(m){m.read=true});saveMessages(l);
+    },800);
+  }
+  return h;
+}
+function copyTextAny(text,doneMsg){
+  try{
+    if(window.Android&&Android.copyText){Android.copyText(text);toast(doneMsg||"📋 نُسخت الرسالة — الصقيها في المكان الذي تريدينه",5000);return}
+  }catch(e){}
+  function fallback(){
+    try{
+      var ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);
+      ta.select();document.execCommand("copy");document.body.removeChild(ta);
+      toast(doneMsg||"📋 نُسخت الرسالة — الصقيها في المكان الذي تريدينه",5000);
+    }catch(e){toast("اضغطي مطولاً على الرسالة واختاري نسخ 🌸",6000)}
+  }
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){toast(doneMsg||"📋 نُسخت الرسالة — الصقيها في المكان الذي تريدينه",5000)},fallback);
+      return;
+    }
+  }catch(e){}
+  fallback();
+}
+function copyMessage(i){
+  var m=messagesOf()[i];if(m)copyTextAny(m.text);
+}
+function shareMessage(i){
+  var m=messagesOf()[i];if(!m)return;
+  try{
+    if(window.Android&&Android.shareText){Android.shareText(m.text);return}
+  }catch(e){}
+  try{
+    if(navigator.share){navigator.share({text:m.text});return}
+  }catch(e){}
+  copyTextAny(m.text,"📋 نُسخت الرسالة — الصقيها في الواتساب أو أي مكان تريدين إرسالها إليه");
+}
+function deleteMessage(i){
+  var list=messagesOf();list.splice(i,1);saveMessages(list);
+  toast("تم حذف الرسالة",3000);render();
+}
+function pasteMessageToVideos(i){
+  var m=messagesOf()[i];if(!m)return;
+  var sel=document.getElementById("msgSubject-"+i);
+  var subject=sel?sel.value:"science";
+  pendingPasteLink=extractLink(m.text)||m.text;
+  nav({v:"videos",id:subject});
+}
+function addManualMessage(){
+  var inp=document.getElementById("msgPasteInput");
+  var v=inp?inp.value:"";
+  if(!String(v).trim()){toast("الصقي الرسالة أولاً يا حنين 🌸",5000);return}
+  receiveMessage(v,"رسالة ملصوقة");
+  render();
+}
+function readClipboard(cb){
+  try{
+    if(window.Android&&Android.pasteText){cb(Android.pasteText()||"");return}
+  }catch(e){}
+  try{
+    if(navigator.clipboard&&navigator.clipboard.readText){
+      navigator.clipboard.readText().then(function(t){cb(t||"")},function(){cb("")});
+      return;
+    }
+  }catch(e){}
+  cb("");
+}
+function pasteIntoMessages(){
+  readClipboard(function(t){
+    var inp=document.getElementById("msgPasteInput");
+    if(t&&inp){inp.value=t;toast("📋 لُصقت الرسالة — اضغطي «حفظ الرسالة في الرسائل»",5000)}
+    else toast("انسخي الرسالة أولاً من الواتساب ثم اضغطي لصق، أو الصقيها بضغطة مطولة داخل الخانة 🌸",7000);
+  });
+}
+function pasteLinkInput(){
+  readClipboard(function(t){
+    var inp=document.getElementById("linkVideoInput");
+    var link=extractLink(t)||String(t||"").trim();
+    if(link&&inp){inp.value=link;toast("📋 لُصق الرابط — اضغطي «إضافة الرابط وإظهار الفيديو»",5000)}
+    else toast("انسخي رابط اليوتيوب أولاً ثم اضغطي لصق، أو الصقيه بضغطة مطولة داخل الخانة 🌸",7000);
+  });
+}
+function pasteLastMessageLink(){
+  var link=lastMessageLink();
+  var inp=document.getElementById("linkVideoInput");
+  if(link&&inp){inp.value=link;toast("📩 لُصق آخر رابط وصل في الرسائل — اضغطي «إضافة الرابط وإظهار الفيديو»",6000)}
+  else toast("لا يوجد رابط في الرسائل بعد يا حنين 🌸",5000);
+}
+function consumeSharedParams(){
+  try{
+    var q=new URLSearchParams(location.search);
+    var parts=[q.get("title"),q.get("text"),q.get("url")].filter(function(x){return x});
+    var t=parts.join("\n");
+    if(q.get("msg")&&importInboxPayload(q.get("msg"))){
+      try{history.replaceState({},"",location.pathname)}catch(e){}
+      return;
+    }
+    if(t&&receiveMessage(t,"واتساب")){
+      try{history.replaceState({},"",location.pathname)}catch(e){}
+    }
+  }catch(e){}
+}
+
 function pressUpdate(){checkWebUpdate(true)}
 function checkWebUpdate(manual){
   if(!navigator.onLine){if(manual)toast("لا يوجد إنترنت الآن يا حنين، وصّلي التابلت بالإنترنت ثم اضغطي التحديث 🌸",5000);return}
@@ -833,8 +1344,10 @@ function updateError(){toast("تعذر التحديث الآن، تأكدي من
 function reloadData(){
   try{var sd=JSON.parse(Android.loadData("all"));if(sd&&sd.subjects){DATA=sd;render();toast("✅ وصلت إضافات جديدة للمذكرات",4500)}}catch(e){}
 }
+consumeSharedParams();
+importInboxFromUrl();
 render();
-try{history.replaceState({d:1},"")}catch(e){}
+try{history.replaceState({d:stack.length},"",location.pathname)}catch(e){}
 checkWebUpdate(false);
 </script>
 <script>
