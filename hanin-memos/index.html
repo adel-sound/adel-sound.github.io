@@ -97,6 +97,12 @@ iframe.vidPlayer{width:100%;aspect-ratio:16/9;border:0;border-radius:8px;backgro
 .deviceCard{border-color:#8e24aa}
 .deviceCard h3{color:#6a1b9a;word-break:break-word}
 .vidControls{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0}
+.linkBox{background:#fff;border:3px solid #1565c0;border-radius:16px;padding:12px;margin:12px 0;text-align:center}
+.linkBox h3{margin:2px 0 8px;color:#1565c0;font-size:20px}
+.linkBox input{width:100%;padding:14px;font-size:17px;border-radius:12px;border:2px solid #64b5f6;direction:ltr;text-align:left;margin-bottom:8px}
+.linkBtn{background:linear-gradient(135deg,#1565c0,#1e88e5)}
+.dlBtn{background:linear-gradient(135deg,#ef6c00,#fb8c00);font-size:22px;padding:18px}
+.vidData{color:#4a148c;font-size:15px;font-weight:bold;line-height:1.9;word-break:break-word}
 .vidControls button{padding:13px 1px;font-size:15px;font-weight:bold;border-radius:12px;border:2px solid #ffd700;background:#37474f;color:#fff;cursor:pointer}
 </style>
 </head>
@@ -181,7 +187,7 @@ function subjectHTML(id){
   for(var i=1;i<=4;i++)h+='<button class="audioBtn" id="ab'+i+'" style="'+grad(s)+'" onclick="playAudio(\''+id+'\','+i+')">🎧 صوت '+i+'</button>';
   h+='</div><audio id="player" controls preload="none"></audio>';
   h+='<div class="askBox"><h3>❓ اسألي سؤالاً</h3><div class="askRow"><input id="askInput" placeholder="اكتبي سؤالك هنا..."><button onclick="askByVoice()">🎤</button><button onclick="askNow(\''+id+'\')">اسألي</button></div><div id="askAnswer"></div></div>';
-  h+='<button class="secBtn" style="background:linear-gradient(135deg,#c62828,#e53935)" onclick="nav({v:\'videos\',id:\''+id+'\'})">🎬 فيديوهات '+esc(s.name)+'<small>'+(SUBJECT_VIDEOS[id]?"فيديو المراجعة يشتغل داخل المذكرة وملء شاشة — ":"")+'واضغطي إضافة فيديو من الجهاز فينضاف هنا جاهزاً للتشغيل داخل المذكرة</small></button>';
+  h+='<button class="secBtn" style="background:linear-gradient(135deg,#c62828,#e53935)" onclick="nav({v:\'videos\',id:\''+id+'\'})">🎬 فيديوهات '+esc(s.name)+'<small>'+(SUBJECT_VIDEOS[id]?"فيديو المراجعة وملء شاشة — ":"")+'واضغطي إضافة فيديو من الجهاز أو إضافة رابط يوتيوب فيظهر الفيديو هنا جاهزاً للتشغيل داخل المذكرة</small></button>';
   h+='<button class="secBtn" style="'+grad(s)+'" onclick="nav({v:\'lessons\',id:\''+id+'\'})">📚 شرح المنهج كاملاً وجميع الدروس<small>'+s.lessons.length+' درساً بالشرح والنقاط المهمة</small></button>';
   h+='<button class="secBtn" style="background:linear-gradient(135deg,#ad1457,#d81b60)" onclick="openQA(\''+id+'\',\'bank\')">📝 مذكرة سؤال وإجابة على المنهج<small>300 سؤال وإجابة بالشرح</small></button>';
   h+='<div class="twoCol">';
@@ -474,7 +480,7 @@ function revealExam(){
 }
 
 var SUBJECT_VIDEOS={
-  arabic:[{id:"v1BS27YUqwM",title:"المهمة الأولى من المراجعة النهائية بـ ٢٠ درجة | النحو والتعبير | أولى ثانوي مع أ. محمد صلاح ٢٠٢٧",by:"أ. محمد صلاح",note:"مدة الفيديو 3 ساعات و27 دقيقة"}],
+  arabic:[{id:"v1BS27YUqwM",title:"المهمة الأولى من المراجعة النهائية بـ ٢٠ درجة | النحو والتعبير | أولى ثانوي مع أ. محمد صلاح ٢٠٢٧",by:"أ. محمد صلاح",note:"مدة الفيديو 3 ساعات و27 دقيقة — حجمه بجودة 360 نحو 360 ميجا"}],
   science:[{id:"YwJv9zgFvAA",title:"تفاصيل باكدج الكتاب والمراجعة النهائية | العلوم المتكاملة الترم الأول",by:"د. أحمد الجوهري"}]
 };
 function playerHTML(key){
@@ -485,6 +491,75 @@ function playerHTML(key){
     +'<button onclick="vidSeek(\''+key+'\',10)">10 ثوانٍ ⏩</button>'
     +'<button onclick="vidSpeed(\''+key+'\')" id="vidSpeedBtn-'+key+'">السرعة 1×</button>'
     +'<button onclick="vidFullscreen(\''+key+'\')" id="vidFs-'+key+'">⛶ ملء الشاشة</button></div></div>';
+}
+function parseYouTubeId(url){
+  var t=String(url||"").trim();
+  if(/^[A-Za-z0-9_-]{11}$/.test(t))return t;
+  var m=t.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/|v\/))([A-Za-z0-9_-]{11})/);
+  return m?m[1]:"";
+}
+function linkVideosOf(subject){
+  try{return JSON.parse(localStorage.getItem("linkVideos-"+subject)||"[]")}catch(e){return []}
+}
+function saveLinkVideosLocal(subject,list){
+  try{localStorage.setItem("linkVideos-"+subject,JSON.stringify(list))}catch(e){}
+}
+function youtubeCardHTML(v,subject,isLink){
+  var h='<div class="videoCard"><img src="https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg" alt="">';
+  h+='<h3>'+esc(v.title)+'</h3><div class="by">'+esc(v.by||"يوتيوب")+' — جودة 360</div>';
+  if(v.note)h+='<div class="by">'+esc(v.note)+'</div>';
+  /* Download button at the TOP, above the play button, same as the app.
+     A browser cannot save a YouTube file inside the memo; pressing it says
+     so plainly and points to the app for the offline 360 download. */
+  h+='<button class="vidBtn dlBtn" id="vdl-'+v.id+'" onclick="downloadReviewVideo(\''+v.id+'\')">⬇️ تحميل الفيديو بجودة 360</button>';
+  h+='<div class="videoStatus" id="vstatus-'+v.id+'">▶️ اضغطي تشغيل فيشتغل الفيديو داخل المذكرة بالإنترنت — وتحميله بجودة 360 ليبقى داخل المذكرة بدون إنترنت يكون من التطبيق</div>';
+  h+='<button class="vidBtn playBtn" onclick="playReviewVideo(\''+v.id+'\')">▶️ تشغيل الفيديو داخل المذكرة</button>';
+  h+=ytPlayerHTML(v);
+  if(isLink)h+='<button class="vidBtn delBtn" onclick="deleteLinkVideo(\''+subject+'\',\''+v.id+'\')">🗑️ حذف هذا الرابط والفيديو من المذكرة</button>';
+  h+='</div>';
+  return h;
+}
+function downloadReviewVideo(id){
+  var s=document.getElementById("vstatus-"+id);
+  if(s)s.textContent="⬇️ تحميل الفيديو بجودة 360 ليبقى محملاً داخل المذكرة بدون إنترنت يكون من تطبيق مذكرات حنين — أما هنا في المتصفح فيشتغل الفيديو داخل المذكرة بالإنترنت، اضغطي «تشغيل الفيديو داخل المذكرة» أسفل هذا الزر";
+  toast("⬇️ تحميل 360 داخل المذكرة بدون إنترنت يكون من التطبيق — هنا اضغطي تشغيل فيشتغل داخل المذكرة بالإنترنت 🌸",8000);
+}
+function addLinkVideo(subject){
+  var inp=document.getElementById("linkVideoInput");
+  var url=inp?inp.value:"";
+  var id=parseYouTubeId(url);
+  if(!id){toast("الصقي رابط يوتيوب صحيحاً أولاً يا حنين 🌸",6000);return}
+  var exists=(SUBJECT_VIDEOS[subject]||[]).some(function(v){return v.id===id})
+    ||linkVideosOf(subject).some(function(v){return v.id===id});
+  if(exists){toast("هذا الفيديو موجود في هذه المادة بالفعل — اضغطي تشغيل الفيديو داخل المذكرة 🌸",7000);return}
+  var list=linkVideosOf(subject);
+  var entry={id:id,title:"فيديو من اليوتيوب",by:"يوتيوب",url:url};
+  list.push(entry);saveLinkVideosLocal(subject,list);
+  toast("🔗 ظهر الفيديو في المذكرة — اضغطي «تشغيل الفيديو داخل المذكرة»",8000);
+  render();
+  /* Fill in the full title and channel name when the internet allows. */
+  try{
+    fetch("https://www.youtube.com/oembed?url="+encodeURIComponent("https://www.youtube.com/watch?v="+id)+"&format=json")
+      .then(function(r){return r.json()}).then(function(j){
+        if(!j||!j.title)return;
+        var l2=linkVideosOf(subject),changed=false;
+        l2.forEach(function(v){if(v.id===id){v.title=j.title;if(j.author_name)v.by=j.author_name;changed=true}});
+        if(changed){saveLinkVideosLocal(subject,l2);
+          var cur=stack[stack.length-1];
+          if(cur.v==="videos"&&(cur.id||"science")===subject)render();}
+      }).catch(function(){});
+  }catch(e){}
+}
+function deleteLinkVideo(subject,id){
+  saveLinkVideosLocal(subject,linkVideosOf(subject).filter(function(v){return v.id!==id}));
+  toast("تم حذف الرابط والفيديو من المذكرة",3500);
+  render();
+}
+function fmtDuration(sec){
+  sec=Math.round(sec||0);if(!sec)return "";
+  var m=Math.floor(sec/60),s2=sec%60;
+  if(m>=60)return Math.floor(m/60)+" ساعة و"+(m%60)+" دقيقة";
+  return m+" دقيقة و"+s2+" ثانية";
 }
 function ytPlayerHTML(v){
   var key="yt"+v.id;
@@ -497,18 +572,18 @@ function videosHTML(subject){
   subject=subject||"science";
   var s=DATA.subjects[subject];
   var h='<div class="head">🎬 فيديوهات '+esc(s.name)+'</div>';
-  h+='<div class="sub">اضغطي «إضافة فيديو من الجهاز» واختاري الفيديو فينضاف في مذكرة '+esc(s.name)+' جاهزاً للتشغيل داخلها ويبقى محفوظاً فيها بدون إنترنت — وأثناء المشاهدة اضغطي «ملء الشاشة» للمشاهدة على كامل الشاشة، وضغطة إيقاف وضغطة عودة</div>';
+  h+='<div class="sub">اضغطي «إضافة فيديو من الجهاز» فينضاف باسمه الكامل وبياناته مرتباً بالاسم ويبقى محفوظاً داخل المذكرة بدون إنترنت، أو الصقي رابط يوتيوب في خانة «إضافة رابط» فيظهر الفيديو بصورته — وزر «تحميل الفيديو بجودة 360» أعلى زر التشغيل كما في التطبيق، وأثناء المشاهدة «ملء الشاشة» وضغطة إيقاف وضغطة عودة</div>';
   h+='<button class="vidBtn addBtn" onclick="addDeviceVideo(\''+subject+'\')">➕ إضافة فيديو من الجهاز</button>';
   h+='<input type="file" id="deviceVideoInput" accept="video/*" multiple style="display:none" onchange="deviceVideoChosen(this,\''+subject+'\')">';
-  (SUBJECT_VIDEOS[subject]||[]).forEach(function(v){
-    h+='<div class="videoCard"><img src="https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg" alt="">';
-    h+='<h3>'+esc(v.title)+'</h3><div class="by">'+esc(v.by)+'</div>';
-    if(v.note)h+='<div class="by">'+esc(v.note)+'</div>';
-    h+='<div class="videoStatus">▶️ اضغطي تشغيل فيشتغل الفيديو داخل المذكرة — يحتاج إنترنت أثناء المشاهدة</div>';
-    h+='<button class="vidBtn playBtn" onclick="playReviewVideo(\''+v.id+'\')">▶️ تشغيل الفيديو داخل المذكرة</button>';
-    h+=ytPlayerHTML(v);
-    h+='</div>';
-  });
+  h+='<div class="linkBox"><h3>🔗 إضافة رابط فيديو من اليوتيوب</h3>';
+  h+='<input id="linkVideoInput" placeholder="الصقي رابط اليوتيوب هنا... https://youtu.be/..." autocomplete="off">';
+  h+='<button class="vidBtn linkBtn" onclick="addLinkVideo(\''+subject+'\')">🔗 إضافة الرابط وإظهار الفيديو</button></div>';
+  (SUBJECT_VIDEOS[subject]||[]).forEach(function(v){h+=youtubeCardHTML(v,subject,false)});
+  var links=linkVideosOf(subject);
+  if(links.length){
+    h+='<div class="head">🔗 فيديوهات أضفتِها برابط يوتيوب</div>';
+    links.forEach(function(v){h+=youtubeCardHTML(v,subject,true)});
+  }
   h+='<div id="deviceVideosBox"><div class="sub">جارٍ فتح فيديوهات الجهاز المحفوظة في هذه المادة…</div></div>';
   return h;
 }
@@ -564,10 +639,10 @@ function listDeviceVideos(subject){
     var req=store.index("subject").openCursor(IDBKeyRange.only(subject));
     req.onsuccess=function(){
       var cur=req.result;
-      if(cur){var v=cur.value;box._result.push({id:v.id,subject:v.subject,title:v.title,size:v.size,added:v.added});cur.continue()}
+      if(cur){var v=cur.value;box._result.push({id:v.id,subject:v.subject,title:v.title,size:v.size,type:v.type,duration:v.duration,added:v.added});cur.continue()}
     };
     return box;
-  }).then(function(list){return list.sort(function(a,b){return (a.added||0)-(b.added||0)})});
+  }).then(function(list){return list.sort(function(a,b){return String(a.title||"").localeCompare(String(b.title||""),"ar")})});
 }
 function getDeviceVideo(id){
   return vidTx("readonly",function(store){
@@ -585,14 +660,19 @@ function fillDeviceVideos(subject){
     if(cur.v!=="videos"||(cur.id||"science")!==subject)return;
     var box2=document.getElementById("deviceVideosBox");if(!box2)return;
     if(!dev.length){
-      box2.innerHTML='<div class="sub">لا توجد فيديوهات من الجهاز في هذه المادة بعد — اضغطي زر الإضافة في الأعلى واختاري فيديو فيظهر هنا جاهزاً 🌸</div>';
+      box2.innerHTML='<div class="sub">لا توجد فيديوهات من الجهاز في هذه المادة بعد — اضغطي زر الإضافة في الأعلى واختاري فيديو فيظهر هنا باسمه الكامل جاهزاً 🌸</div>';
       return;
     }
-    var h='<div class="head">📱 فيديوهات أضفتِها من الجهاز</div>';
+    var h='<div class="head">📱 فيديوهات أضفتِها من الجهاز — مرتبة بالاسم</div>';
     dev.forEach(function(v,i){
       var key="dev"+i;
       h+='<div class="videoCard deviceCard"><h3>🎬 '+esc(v.title)+'</h3>';
-      h+='<div class="videoStatus">✅ جاهز داخل المذكرة ('+fmtMB(v.size)+' ميجا) — اضغطي تشغيل، يعمل بدون إنترنت</div>';
+      var data=["اسم الملف كاملاً: "+v.title,"الحجم: "+fmtMB(v.size)+" ميجا"];
+      if(v.duration)data.push("المدة: "+fmtDuration(v.duration));
+      if(v.type)data.push("النوع: "+v.type);
+      if(v.added)data.push("أُضيف: "+new Date(v.added).toLocaleDateString("ar-EG"));
+      h+='<div class="vidData">'+esc(data.join(" • "))+'</div>';
+      h+='<div class="videoStatus">✅ جاهز داخل المذكرة باسمه وبياناته كاملة — اضغطي تشغيل، يعمل بدون إنترنت</div>';
       h+='<button class="vidBtn playBtn" onclick="playDeviceVideo(\''+v.id+'\',\''+key+'\')">▶️ تشغيل الفيديو داخل المذكرة</button>';
       h+=playerHTML(key);
       h+='<button class="vidBtn delBtn" onclick="deleteDeviceVideo(\''+v.id+'\')">🗑️ حذف هذا الفيديو من المذكرة</button>';
@@ -617,8 +697,10 @@ function deviceVideoChosen(inp,subject){
   var chain=Promise.resolve(),added=0;
   files.forEach(function(file,fi){
     chain=chain.then(function(){
-      var rec={id:"v"+Date.now()+"_"+fi+"_"+Math.floor(Math.random()*1e9),subject:subject,title:file.name,size:file.size,type:file.type,added:Date.now(),blob:file};
-      return vidTx("readwrite",function(store){store.put(rec)}).then(function(){added++});
+      return probeDuration(file).then(function(dur){
+        var rec={id:"v"+Date.now()+"_"+fi+"_"+Math.floor(Math.random()*1e9),subject:subject,title:file.name,size:file.size,type:file.type,duration:dur,added:Date.now(),blob:file};
+        return vidTx("readwrite",function(store){store.put(rec)}).then(function(){added++});
+      });
     });
   });
   chain.then(function(){
@@ -627,6 +709,17 @@ function deviceVideoChosen(inp,subject){
   }).catch(function(){
     toast("تعذرت إضافة الفيديو من الجهاز، قد لا توجد مساحة كافية على التابلت، حاولي مرة أخرى 🌸",7000);
     var cur=stack[stack.length-1];if(cur.v==="videos")render();
+  });
+}
+function probeDuration(file){
+  return new Promise(function(resolve){
+    try{
+      var v=document.createElement("video"),url=URL.createObjectURL(file),done=false;
+      var fin=function(d){if(done)return;done=true;try{URL.revokeObjectURL(url)}catch(e){}resolve(d||0)};
+      v.preload="metadata";v.onloadedmetadata=function(){fin(v.duration)};v.onerror=function(){fin(0)};
+      setTimeout(function(){fin(0)},4000);
+      v.src=url;
+    }catch(e){resolve(0)}
   });
 }
 var deviceObjectUrls={};
