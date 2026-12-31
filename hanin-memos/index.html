@@ -79,6 +79,25 @@ audio{width:100%;margin:4px 0 10px}
 .examBtn small{display:block;font-size:13px;font-weight:normal;margin-top:4px}
 #offBar{margin:8px;padding:12px;border-radius:12px;background:#263238;color:#fff;text-align:center;font-size:16px;line-height:1.7}
 .hint{text-align:center;margin-top:8px;color:#6a1b9a;font-size:14px;line-height:1.8}
+.videoCard{background:#fff;border:3px solid #c62828;border-radius:16px;padding:12px;margin:12px 0;text-align:center}
+.videoCard img{width:100%;border-radius:12px;display:block}
+.videoCard h3{margin:10px 0 4px;font-size:20px;color:#b71c1c;line-height:1.7}
+.videoCard .by{color:#6a1b9a;font-weight:bold;font-size:15px}
+.videoStatus{margin:10px 0;font-size:17px;font-weight:bold;color:#2e7d32;line-height:1.8}
+.vidBtn{width:100%;padding:16px;margin:6px 0;font-size:20px;font-weight:bold;border-radius:14px;border:3px solid #ffd700;color:#fff;cursor:pointer;background:linear-gradient(135deg,#c62828,#e53935)}
+.playBtn{background:linear-gradient(135deg,#2e7d32,#43a047)}
+.delBtn{background:#fff;color:#c62828;border-color:#c62828;font-size:16px;padding:10px}
+.vidWrap{display:none;background:#000;border-radius:12px;padding:6px;margin:8px 0}
+video.vidPlayer{width:100%;border-radius:8px;background:#000;display:block}
+iframe.vidPlayer{width:100%;aspect-ratio:16/9;border:0;border-radius:8px;background:#000;display:block}
+.vidWrap.vidFull{position:fixed;top:0;left:0;right:0;bottom:0;z-index:200;border-radius:0;margin:0;padding:0;display:flex!important;flex-direction:column;background:#000}
+.vidWrap.vidFull video.vidPlayer,.vidWrap.vidFull iframe.vidPlayer{flex:1;min-height:0;height:100%;object-fit:contain;border-radius:0;aspect-ratio:auto}
+.vidWrap.vidFull .vidControls{margin:6px}
+.addBtn{background:linear-gradient(135deg,#6a1b9a,#8e24aa)}
+.deviceCard{border-color:#8e24aa}
+.deviceCard h3{color:#6a1b9a;word-break:break-word}
+.vidControls{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0}
+.vidControls button{padding:13px 1px;font-size:15px;font-weight:bold;border-radius:12px;border:2px solid #ffd700;background:#37474f;color:#fff;cursor:pointer}
 </style>
 </head>
 <body>
@@ -120,10 +139,12 @@ function pickEven(bank,n,seed){
 function grad(s){return "background:linear-gradient(135deg,"+s.color1+","+s.color2+")"}
 function nav(view){stack.push(view);shownCount=50;try{history.pushState({d:stack.length},"")}catch(e){}render();window.scrollTo(0,0)}
 function goBack(){
+  if(exitVidFullscreen())return;
   if(stack.length>1){try{history.back();return}catch(e){stack.pop();shownCount=50;render();window.scrollTo(0,0)}}
   else toast("أنتِ في الصفحة الرئيسية يا حنين 🌸");
 }
 window.addEventListener("popstate",function(){
+  if(vidFullKey){exitVidFullscreen();try{history.pushState({d:stack.length},"")}catch(e){}return}
   if(stack.length>1){stack.pop();shownCount=50;render();window.scrollTo(0,0)}
 });
 function render(){
@@ -139,7 +160,9 @@ function render(){
   else if(cur.v==="gov")el.innerHTML=govHTML(cur.id,cur.g);
   else if(cur.v==="exams")el.innerHTML=examsHTML(cur.id);
   else if(cur.v==="exam")el.innerHTML=examHTML(cur.id,cur.m||1);
+  else if(cur.v==="videos")el.innerHTML=videosHTML(cur.id||"science");
   if(cur.v==="subject")bindSubject(cur.id);
+  if(cur.v==="videos")fillDeviceVideos(cur.id||"science");
 }
 function homeHTML(){
   var h='<h1 class="title">🌸 مذكرات الباشمهندسة حنين عادل 🌸</h1><div class="sub">الصف الأول الثانوي — ست مذكرات في مذكرة واحدة</div><div class="grid">';
@@ -158,6 +181,7 @@ function subjectHTML(id){
   for(var i=1;i<=4;i++)h+='<button class="audioBtn" id="ab'+i+'" style="'+grad(s)+'" onclick="playAudio(\''+id+'\','+i+')">🎧 صوت '+i+'</button>';
   h+='</div><audio id="player" controls preload="none"></audio>';
   h+='<div class="askBox"><h3>❓ اسألي سؤالاً</h3><div class="askRow"><input id="askInput" placeholder="اكتبي سؤالك هنا..."><button onclick="askByVoice()">🎤</button><button onclick="askNow(\''+id+'\')">اسألي</button></div><div id="askAnswer"></div></div>';
+  h+='<button class="secBtn" style="background:linear-gradient(135deg,#c62828,#e53935)" onclick="nav({v:\'videos\',id:\''+id+'\'})">🎬 فيديوهات '+esc(s.name)+'<small>'+(SUBJECT_VIDEOS[id]?"فيديو المراجعة يشتغل داخل المذكرة وملء شاشة — ":"")+'واضغطي إضافة فيديو من الجهاز فينضاف هنا جاهزاً للتشغيل داخل المذكرة</small></button>';
   h+='<button class="secBtn" style="'+grad(s)+'" onclick="nav({v:\'lessons\',id:\''+id+'\'})">📚 شرح المنهج كاملاً وجميع الدروس<small>'+s.lessons.length+' درساً بالشرح والنقاط المهمة</small></button>';
   h+='<button class="secBtn" style="background:linear-gradient(135deg,#ad1457,#d81b60)" onclick="openQA(\''+id+'\',\'bank\')">📝 مذكرة سؤال وإجابة على المنهج<small>300 سؤال وإجابة بالشرح</small></button>';
   h+='<div class="twoCol">';
@@ -448,6 +472,251 @@ function revealExam(){
   box.scrollIntoView();
   examRevealed=true;
 }
+
+var SUBJECT_VIDEOS={
+  arabic:[{id:"v1BS27YUqwM",title:"المهمة الأولى من المراجعة النهائية بـ ٢٠ درجة | النحو والتعبير | أولى ثانوي مع أ. محمد صلاح ٢٠٢٧",by:"أ. محمد صلاح",note:"مدة الفيديو 3 ساعات و27 دقيقة"}],
+  science:[{id:"YwJv9zgFvAA",title:"تفاصيل باكدج الكتاب والمراجعة النهائية | العلوم المتكاملة الترم الأول",by:"د. أحمد الجوهري"}]
+};
+function playerHTML(key){
+  return '<div class="vidWrap" id="vidWrap-'+key+'"><video class="vidPlayer" id="vidPlayer-'+key+'" controls playsinline preload="metadata"></video>'
+    +'<div class="vidControls" id="vidControls-'+key+'">'
+    +'<button onclick="vidSeek(\''+key+'\',-10)">⏪ 10 ثوانٍ</button>'
+    +'<button onclick="vidToggle(\''+key+'\')" id="vidToggle-'+key+'">⏸️ إيقاف</button>'
+    +'<button onclick="vidSeek(\''+key+'\',10)">10 ثوانٍ ⏩</button>'
+    +'<button onclick="vidSpeed(\''+key+'\')" id="vidSpeedBtn-'+key+'">السرعة 1×</button>'
+    +'<button onclick="vidFullscreen(\''+key+'\')" id="vidFs-'+key+'">⛶ ملء الشاشة</button></div></div>';
+}
+function ytPlayerHTML(v){
+  var key="yt"+v.id;
+  return '<div class="vidWrap" id="vidWrap-'+key+'"><iframe class="vidPlayer" id="vidPlayer-'+key+'" title="'+esc(v.title)+'" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>'
+    +'<div class="vidControls" style="grid-template-columns:repeat(2,1fr)">'
+    +'<button onclick="ytToggle(\''+key+'\')" id="vidToggle-'+key+'">⏸️ إيقاف</button>'
+    +'<button onclick="vidFullscreen(\''+key+'\')" id="vidFs-'+key+'">⛶ ملء الشاشة</button></div></div>';
+}
+function videosHTML(subject){
+  subject=subject||"science";
+  var s=DATA.subjects[subject];
+  var h='<div class="head">🎬 فيديوهات '+esc(s.name)+'</div>';
+  h+='<div class="sub">اضغطي «إضافة فيديو من الجهاز» واختاري الفيديو فينضاف في مذكرة '+esc(s.name)+' جاهزاً للتشغيل داخلها ويبقى محفوظاً فيها بدون إنترنت — وأثناء المشاهدة اضغطي «ملء الشاشة» للمشاهدة على كامل الشاشة، وضغطة إيقاف وضغطة عودة</div>';
+  h+='<button class="vidBtn addBtn" onclick="addDeviceVideo(\''+subject+'\')">➕ إضافة فيديو من الجهاز</button>';
+  h+='<input type="file" id="deviceVideoInput" accept="video/*" multiple style="display:none" onchange="deviceVideoChosen(this,\''+subject+'\')">';
+  (SUBJECT_VIDEOS[subject]||[]).forEach(function(v){
+    h+='<div class="videoCard"><img src="https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg" alt="">';
+    h+='<h3>'+esc(v.title)+'</h3><div class="by">'+esc(v.by)+'</div>';
+    if(v.note)h+='<div class="by">'+esc(v.note)+'</div>';
+    h+='<div class="videoStatus">▶️ اضغطي تشغيل فيشتغل الفيديو داخل المذكرة — يحتاج إنترنت أثناء المشاهدة</div>';
+    h+='<button class="vidBtn playBtn" onclick="playReviewVideo(\''+v.id+'\')">▶️ تشغيل الفيديو داخل المذكرة</button>';
+    h+=ytPlayerHTML(v);
+    h+='</div>';
+  });
+  h+='<div id="deviceVideosBox"><div class="sub">جارٍ فتح فيديوهات الجهاز المحفوظة في هذه المادة…</div></div>';
+  return h;
+}
+function playReviewVideo(id){
+  var key="yt"+id;
+  var f=document.getElementById("vidPlayer-"+key),wrap=document.getElementById("vidWrap-"+key);
+  if(!f)return;
+  if(!navigator.onLine){toast("فيديو المراجعة يحتاج إنترنت أثناء المشاهدة من المتصفح يا حنين، وصّلي التابلت بالإنترنت ثم اضغطي تشغيل 🌸",6000);return}
+  if(!f.src)f.src="https://www.youtube-nocookie.com/embed/"+id+"?autoplay=1&rel=0&playsinline=1&enablejsapi=1";
+  if(wrap){wrap.style.display="block";wrap.scrollIntoView()}
+  var b=document.getElementById("vidToggle-"+key);if(b)b.textContent="⏸️ إيقاف";
+}
+var ytPaused={};
+function ytToggle(key){
+  var f=document.getElementById("vidPlayer-"+key);if(!f||!f.contentWindow)return;
+  ytPaused[key]=!ytPaused[key];
+  try{f.contentWindow.postMessage(JSON.stringify({event:"command",func:ytPaused[key]?"pauseVideo":"playVideo",args:[]}),"*")}catch(e){}
+  var b=document.getElementById("vidToggle-"+key);if(b)b.textContent=ytPaused[key]?"▶️ تشغيل":"⏸️ إيقاف";
+}
+/* Device videos saved inside the browser memo (IndexedDB), per subject, offline. */
+var vidDbPromise=null;
+function vidDb(){
+  if(vidDbPromise)return vidDbPromise;
+  vidDbPromise=new Promise(function(resolve,reject){
+    if(!window.indexedDB){reject(new Error("no indexedDB"));return}
+    var req=indexedDB.open("hanin-memos-videos",1);
+    req.onupgradeneeded=function(){
+      var db=req.result;
+      if(!db.objectStoreNames.contains("videos")){
+        var store=db.createObjectStore("videos",{keyPath:"id"});
+        store.createIndex("subject","subject",{unique:false});
+      }
+    };
+    req.onsuccess=function(){resolve(req.result)};
+    req.onerror=function(){reject(req.error)};
+  });
+  return vidDbPromise;
+}
+function vidTx(mode,fn){
+  return vidDb().then(function(db){
+    return new Promise(function(resolve,reject){
+      var tx=db.transaction("videos",mode),store=tx.objectStore("videos"),out;
+      try{out=fn(store)}catch(e){reject(e);return}
+      tx.oncomplete=function(){resolve(out&&out._result!==undefined?out._result:out)};
+      tx.onerror=function(){reject(tx.error)};
+      tx.onabort=function(){reject(tx.error||new Error("aborted"))};
+    });
+  });
+}
+function listDeviceVideos(subject){
+  return vidTx("readonly",function(store){
+    var box={_result:[]};
+    var req=store.index("subject").openCursor(IDBKeyRange.only(subject));
+    req.onsuccess=function(){
+      var cur=req.result;
+      if(cur){var v=cur.value;box._result.push({id:v.id,subject:v.subject,title:v.title,size:v.size,added:v.added});cur.continue()}
+    };
+    return box;
+  }).then(function(list){return list.sort(function(a,b){return (a.added||0)-(b.added||0)})});
+}
+function getDeviceVideo(id){
+  return vidTx("readonly",function(store){
+    var box={};
+    var req=store.get(id);
+    req.onsuccess=function(){box._result=req.result||null};
+    return box;
+  });
+}
+function fmtMB(bytes){return (Math.round((bytes||0)/104857.6)/10).toString()}
+function fillDeviceVideos(subject){
+  var box=document.getElementById("deviceVideosBox");if(!box)return;
+  listDeviceVideos(subject).then(function(dev){
+    var cur=stack[stack.length-1];
+    if(cur.v!=="videos"||(cur.id||"science")!==subject)return;
+    var box2=document.getElementById("deviceVideosBox");if(!box2)return;
+    if(!dev.length){
+      box2.innerHTML='<div class="sub">لا توجد فيديوهات من الجهاز في هذه المادة بعد — اضغطي زر الإضافة في الأعلى واختاري فيديو فيظهر هنا جاهزاً 🌸</div>';
+      return;
+    }
+    var h='<div class="head">📱 فيديوهات أضفتِها من الجهاز</div>';
+    dev.forEach(function(v,i){
+      var key="dev"+i;
+      h+='<div class="videoCard deviceCard"><h3>🎬 '+esc(v.title)+'</h3>';
+      h+='<div class="videoStatus">✅ جاهز داخل المذكرة ('+fmtMB(v.size)+' ميجا) — اضغطي تشغيل، يعمل بدون إنترنت</div>';
+      h+='<button class="vidBtn playBtn" onclick="playDeviceVideo(\''+v.id+'\',\''+key+'\')">▶️ تشغيل الفيديو داخل المذكرة</button>';
+      h+=playerHTML(key);
+      h+='<button class="vidBtn delBtn" onclick="deleteDeviceVideo(\''+v.id+'\')">🗑️ حذف هذا الفيديو من المذكرة</button>';
+      h+='</div>';
+    });
+    box2.innerHTML=h;
+  }).catch(function(){
+    var box2=document.getElementById("deviceVideosBox");
+    if(box2)box2.innerHTML='<div class="sub">متصفح هذا التابلت لا يحفظ فيديوهات الجهاز داخل المذكرة، جرّبي متصفح Chrome 🌸</div>';
+  });
+}
+function addDeviceVideo(subject){
+  var inp=document.getElementById("deviceVideoInput");
+  if(inp)inp.click();
+}
+function deviceVideoChosen(inp,subject){
+  var files=Array.prototype.slice.call(inp.files||[]);
+  inp.value="";
+  if(!files.length)return;
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
+  toast("📱 جارٍ إضافة الفيديو من الجهاز داخل المذكرة... انتبهي لا تغلقي المذكرة",60000);
+  var chain=Promise.resolve(),added=0;
+  files.forEach(function(file,fi){
+    chain=chain.then(function(){
+      var rec={id:"v"+Date.now()+"_"+fi+"_"+Math.floor(Math.random()*1e9),subject:subject,title:file.name,size:file.size,type:file.type,added:Date.now(),blob:file};
+      return vidTx("readwrite",function(store){store.put(rec)}).then(function(){added++});
+    });
+  });
+  chain.then(function(){
+    toast("✅ انضاف الفيديو في المذكرة يا حنين وأصبح جاهزاً للتشغيل داخلها بدون إنترنت",6000);
+    var cur=stack[stack.length-1];if(cur.v==="videos")render();
+  }).catch(function(){
+    toast("تعذرت إضافة الفيديو من الجهاز، قد لا توجد مساحة كافية على التابلت، حاولي مرة أخرى 🌸",7000);
+    var cur=stack[stack.length-1];if(cur.v==="videos")render();
+  });
+}
+var deviceObjectUrls={};
+function playDeviceVideo(id,key){
+  getDeviceVideo(id).then(function(rec){
+    if(!rec||!rec.blob){toast("هذا الفيديو غير موجود داخل المذكرة الآن 🌸");return}
+    if(deviceObjectUrls[key])URL.revokeObjectURL(deviceObjectUrls[key]);
+    var url=URL.createObjectURL(rec.blob);
+    deviceObjectUrls[key]=url;
+    showPlayer(key,url);
+  }).catch(function(){toast("تعذر تشغيل هذا الفيديو الآن 🌸")});
+}
+function deleteDeviceVideo(id){
+  vidTx("readwrite",function(store){store.delete(id)}).then(function(){
+    toast("تم حذف الفيديو من المذكرة",3500);render();
+  }).catch(function(){toast("تعذر حذف الفيديو الآن 🌸")});
+}
+var vidFullKey=null;
+function vidToggleLabel(key){
+  var p=document.getElementById("vidPlayer-"+key),b=document.getElementById("vidToggle-"+key);
+  if(p&&b&&p.tagName==="VIDEO")b.textContent=p.paused?"▶️ تشغيل":"⏸️ إيقاف";
+}
+function showPlayer(key,src){
+  var p=document.getElementById("vidPlayer-"+key);if(!p)return;
+  var wrap=document.getElementById("vidWrap-"+key);
+  if(src)p.src=src;
+  if(wrap)wrap.style.display="block";
+  p.onplay=function(){vidToggleLabel(key)};
+  p.onpause=function(){vidToggleLabel(key)};
+  var pr=p.play();if(pr&&pr.catch)pr.catch(function(){});
+  vidToggleLabel(key);
+  if(wrap)wrap.scrollIntoView();else p.scrollIntoView();
+}
+function vidToggle(key){
+  var p=document.getElementById("vidPlayer-"+key);if(!p)return;
+  if(p.tagName!=="VIDEO"){ytToggle(key);return}
+  if(p.paused)p.play();else p.pause();
+  vidToggleLabel(key);
+}
+function vidSeek(key,sec){
+  var p=document.getElementById("vidPlayer-"+key);
+  if(p&&p.tagName==="VIDEO")p.currentTime=Math.max(0,p.currentTime+sec);
+}
+function vidSpeed(key){
+  var p=document.getElementById("vidPlayer-"+key);if(!p||p.tagName!=="VIDEO")return;
+  var rate=p._rate||1;
+  rate=rate===1?1.25:(rate===1.25?1.5:(rate===1.5?2:1));
+  p._rate=rate;p.playbackRate=rate;
+  var b=document.getElementById("vidSpeedBtn-"+key);if(b)b.textContent="السرعة "+rate+"×";
+}
+function vidFullscreen(key){
+  var wrap=document.getElementById("vidWrap-"+key);if(!wrap)return;
+  if(vidFullKey===key){exitVidFullscreen();return}
+  var p=document.getElementById("vidPlayer-"+key);
+  if(wrap.style.display!=="block"){
+    if(p&&p.tagName==="IFRAME"&&!p.src){playReviewVideo(key.slice(2));}
+    else if(p&&p.src)showPlayer(key,"");
+  }
+  wrap.classList.add("vidFull");
+  vidFullKey=key;
+  var b=document.getElementById("vidFs-"+key);
+  if(b)b.textContent="↩️ عودة";
+  try{
+    var req=wrap.requestFullscreen||wrap.webkitRequestFullscreen;
+    if(req){var r=req.call(wrap);if(r&&r.catch)r.catch(function(){})}
+  }catch(e){}
+  try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(function(){})}catch(e){}
+  if(p&&p.tagName==="VIDEO"&&p.paused)p.play();
+  vidToggleLabel(key);
+}
+function vidFullscreenExited(){
+  if(!vidFullKey)return;
+  var key=vidFullKey;vidFullKey=null;
+  var wrap=document.getElementById("vidWrap-"+key);
+  if(wrap)wrap.classList.remove("vidFull");
+  var b=document.getElementById("vidFs-"+key);
+  if(b)b.textContent="⛶ ملء الشاشة";
+  try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(e){}
+}
+function exitVidFullscreen(){
+  if(!vidFullKey)return false;
+  vidFullscreenExited();
+  try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();
+      else if(document.webkitFullscreenElement&&document.webkitExitFullscreen)document.webkitExitFullscreen()}catch(e){}
+  return true;
+}
+if(document.addEventListener)document.addEventListener("fullscreenchange",function(){
+  if(!document.fullscreenElement&&vidFullKey)vidFullscreenExited();
+});
+
 function pressUpdate(){checkWebUpdate(true)}
 function checkWebUpdate(manual){
   if(!navigator.onLine){if(manual)toast("لا يوجد إنترنت الآن يا حنين، وصّلي التابلت بالإنترنت ثم اضغطي التحديث 🌸",5000);return}
