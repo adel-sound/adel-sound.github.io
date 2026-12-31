@@ -1,0 +1,28 @@
+name: Transfer Hanin All v7
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download temporary release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/hanin-v7 hanin-all
+          gh release download temp-hanin-all-v7 --dir /tmp/hanin-v7
+          cp /tmp/hanin-v7/Hanin-All.apk ./Hanin-All.apk
+          cp /tmp/hanin-v7/Hanin-All.apk hanin-all/Hanin-All.apk
+          cp /tmp/hanin-v7/data.js hanin-all/data.js
+          cp /tmp/hanin-v7/version.json hanin-all/version.json
+          rm .github/workflows/transfer-hanin-all-v7.yml
+      - name: Commit version 7
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Hanin-All.apk hanin-all/Hanin-All.apk hanin-all/data.js hanin-all/version.json .github/workflows/transfer-hanin-all-v7.yml
+          git commit -m "Update Hanin All to version 7"
+          git push
