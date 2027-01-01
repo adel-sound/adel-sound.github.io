@@ -272,7 +272,7 @@ header .sub{font-size:12px;opacity:.9}
    with the room key). Calls are WebRTC mesh: media flows directly
    between devices, encrypted by WebRTC (DTLS-SRTP). No phone
    numbers, no accounts; messages live only on the family devices. */
-var APP_VERSION=20;
+var APP_VERSION=21;
 var updNew=false;
 var ROOM="b418e6f3f86433269598700f53771378";
 var MEMBERS=[
@@ -1619,7 +1619,8 @@ var pushDiag={lastError:lsGet("famPushError")||"",
   lastPublishAt:parseInt(lsGet("famPushPubAt")||"0",10)||0,
   lastAckAt:parseInt(lsGet("famPushAckAt")||"0",10)||0,
   lastSentAt:parseInt(lsGet("famPushSentAt")||"0",10)||0,
-  lastRelayAck:lsGet("famPushRelayAck")||""};
+  lastRelayAck:lsGet("famPushRelayAck")||"",
+  lastFcm:lsGet("famPushFcm")||""};
 var pushSeenBy={};try{pushSeenBy=JSON.parse(lsGet("famPushSeenBy")||"{}")}catch(e){pushSeenBy={}}
 function pushNoteError(msg){try{
   pushDiag.lastError=String(msg||"")+" ("+fmtDay(Date.now())+" "+fmtTime(Date.now())+")";
@@ -1770,9 +1771,19 @@ function buildPushRequest(sub,payloadStr,ttl,urgency,topicHdr){
     });
   })}
 var pushPostPending={},pushPostSeq=0;
+var pendingPushRetry={};
 function pushPostResult(id,ok,code){
   var p=pushPostPending[id];if(!p)return;delete pushPostPending[id];
   clearTimeout(p.timer);p.cb(!!ok,code||0)}
+function pushPostResult2(id,ok,code,body){
+  /* v21: native sender reports the real FCM status + body */
+  var p=pushPostPending[id];
+  try{pushDiag.lastFcm=(ok?"✅":"❌")+" رد FCM "+(code||0)+
+    (p&&p.to?" إلى "+member(p.to).name:"")+
+    (body?" — "+String(body).slice(0,160):"")+" — "+
+    fmtDay(Date.now())+" "+fmtTime(Date.now());
+    lsSet("famPushFcm",pushDiag.lastFcm)}catch(e){}
+  pushPostResult(id,ok,code)}
 function pushPostDone(ok){ /* legacy bridge callback */
   var ids=Object.keys(pushPostPending);
   if(ids.length)pushPostResult(ids[0],ok,ok?201:0)}
@@ -1800,6 +1811,17 @@ function sendPushTo(memberId,payload,ttl,urgency,topicHdr,opts){
       pushNoteError("المتصفح لا يدعم تشفير Push");
       if(opts.onResult)opts.onResult(false,0);return}
     function fail(code){
+      if(!opts.tickle&&code!==404&&code!==410){
+        /* second way at once: tickle (no payload) wakes the closed
+           page with a generic family notification + badge */
+        sendPushTo(memberId,payload,ttl,urgency,topicHdr,
+          {attempt:attempt,relayed:opts.relayed,noRelay:true,
+           tickle:true,onResult:function(ok2,code2){
+             if(ok2){if(opts.onResult)opts.onResult(true,code2)}
+             else failRest(code2||code)}});
+        return}
+      failRest(code)}
+    function failRest(code){
       pushNoteError("فشل إرسال Push إلى "+member(memberId).name+
         (code?" (رمز "+code+")":"")+" محاولة "+(attempt+1));
       if(code===404||code===410){
@@ -1810,6 +1832,8 @@ function sendPushTo(memberId,payload,ttl,urgency,topicHdr,opts){
         if(!opts.relayed&&window.Android){
           try{publish({type:"pushRelay",to:memberId,payload:payload,
             ttl:ttl,urgency:urgency,topic:topicHdr})}catch(e){}}
+        pendingPushRetry[memberId]={payload:payload,ttl:ttl,
+          urgency:urgency,topic:topicHdr,at:Date.now()};
         if(opts.onResult)opts.onResult(false,code);
         return}
       var maxTry=payload.kind==="call"?2:3;
@@ -1824,6 +1848,31 @@ function sendPushTo(memberId,payload,ttl,urgency,topicHdr,opts){
       pushDiag.lastSentAt=Date.now();
       lsSet("famPushSentAt",String(pushDiag.lastSentAt));
       if(opts.onResult)opts.onResult(true,code)}
+    if(window.Android&&Android.sendWebPush){
+      /* v21: native Java sender (ECDH/HKDF/AES-GCM/VAPID + POST),
+         no dependence on WebView crypto on file:// */
+      var nid="pp"+(++pushPostSeq);
+      pushPostPending[nid]={to:memberId,cb:function(ok,code){
+          if(ok)succeed(code);else fail(code)},
+        timer:setTimeout(function(){
+          if(pushPostPending[nid]){delete pushPostPending[nid];fail(0)}},
+          25000)};
+      Android.sendWebPush(sub.endpoint,sub.keys.p256dh,sub.keys.auth,
+        opts.tickle?"":JSON.stringify(payload),
+        ttl||86400,urgency||"normal",topicHdr||"",nid);
+      return}
+    if(opts.tickle){
+      /* browser tickle: headers only, no body (fetch may CORS-fail;
+         the room relay to an Android phone is the other way) */
+      vapidJwt(sub.endpoint).then(function(jwt){
+        var headers={"Authorization":"vapid t="+jwt+", k="+VAPID_PUB,
+          "TTL":String(ttl||86400),"Urgency":urgency||"normal"};
+        if(topicHdr)headers["Topic"]=topicHdr;
+        return fetch(sub.endpoint,{method:"POST",headers:headers});
+      }).then(function(r){
+        if(r&&(r.ok||(r.status>=200&&r.status<300)))succeed(r.status);
+        else failRest(r?r.status:0)}).catch(function(){failRest(0)});
+      return}
     buildPushRequest(sub,JSON.stringify(payload),ttl,urgency,topicHdr)
     .then(function(req){
       if(window.Android&&(Android.httpPost2||Android.httpPost)){
@@ -2112,7 +2161,12 @@ function handlePayload(obj){
           pushSubs[obj.from]=obj.sub;savePushSubs()}
         /* confirm to that device: your subscription reached the room */
         publish({type:"pushSubAck",to:obj.from,
-          tail:String(obj.sub.endpoint).slice(-12)})}
+          tail:String(obj.sub.endpoint).slice(-12)});
+        var pend=pendingPushRetry[obj.from];
+        if(pend&&Date.now()-pend.at<10*60*1000){
+          delete pendingPushRetry[obj.from];
+          sendPushTo(obj.from,pend.payload,pend.ttl,pend.urgency,
+            pend.topic,{noRelay:true})}}
       break;
     case "pushSubAck":
       if(obj.to===me){pushDiag.lastAckAt=Date.now();
@@ -3367,6 +3421,7 @@ function showDiag(keepNav){
    '<button class="pick" onclick="diagResubscribe()">📡 إعادة اشتراك Push وإرساله للعائلة</button>'+
    '<button class="pick" onclick="diagUpdateSW()">♻️ تحديث service worker ومسح الكاش القديم</button>'+
    '<button class="pick" onclick="diagTestAll()">🔔🔴📞 اختبار إشعار وشارة ورنين الآن</button>'+
+   '<button class="pick" onclick="diagTestRingHanin()">📞 إرسال اختبار رنين لحنين الآن</button>'+
    '<button class="pick" onclick="installFamilyApp()">📲 تثبيت عائلة عادل على الشاشة الرئيسية</button>'+
    '<button class="pick" onclick="diagSoundTest()">🎤🔊 اختبار الصوت والميكروفون قبل الاتصال</button>'+
    '<div id="diagSoundRes"></div>'+
@@ -3423,6 +3478,9 @@ function showDiag(keepNav){
         esc(lastPush.title||lastPush.kind||"")+" — "+
         fmtDay(lastPush.at)+" "+fmtTime(lastPush.at)):
         "لا إشعار Push مسجل على هذا الجهاز بعد — جرّب الاختبار ثم أغلق الصفحة وأرسل رسالة من هاتف آخر");
+    if(pushDiag.lastFcm)
+      out+=diagLine(pushDiag.lastFcm.indexOf("✅")===0,
+        "آخر إرسال من هذا الجهاز: "+esc(pushDiag.lastFcm));
     if(pushDiag.lastRelayAck)
       out+=diagLine(null,"آخر إرسال Push من هذا الجهاز: "+esc(pushDiag.lastRelayAck));
     var seenNames=Object.keys(pushSeenBy).map(function(id){
@@ -3472,6 +3530,23 @@ function diagUpdateSW(){
     toast("✅ حُدّث service worker ومُسح الكاش القديم — أعد فتح الصفحة إن طلبت",7000);
     ensurePushSubscription(false).then(function(){
       publishPushSub();setTimeout(function(){showDiag(true)},1000)})})}
+function diagTestRingHanin(){
+  unlockAudio();
+  if(me==="hanin"){toast("أنت حنين — الاختبار يُرسل من هاتف بابا عادل",6000);return}
+  if(!pushSubs.hanin||!pushSubs.hanin.endpoint){
+    toast("❌ لا يوجد اشتراك Push لحنين عندك بعد — افتح عائلة عادل على تابلتها مرة ثم جرّب",9000);
+    try{publish({type:"pushReq",to:"hanin"})}catch(e){}
+    return}
+  toast("📞 جارٍ إرسال اختبار رنين لحنين وهي مغلقة...",6000);
+  var payload={kind:"call",title:"📞 "+member(me).name,
+    body:"اختبار رنين — مكالمة واردة، اضغطي رد",
+    conv:"hanin",from:me,callId:"test"+Date.now(),video:false,
+    participants:[me],count:0,at:Date.now()};
+  sendPushTo("hanin",payload,60,"high","call",{noRelay:false,
+    onResult:function(ok,code){
+      toast(ok?("✅ قبل FCM اختبار الرنين (رمز "+code+") — انظر تابلت حنين وهو مغلق"):
+        ("❌ لم يقبل FCM اختبار الرنين (رمز "+(code||0)+") — انظر آخر رد FCM في التشخيص"),10000);
+      setTimeout(function(){showDiag(true)},800)}})}
 function diagTestAll(){
   unlockAudio();
   testAppBadge();

@@ -1,11 +1,11 @@
-/* عائلة عادل service worker v20:
+/* عائلة عادل service worker v21:
    wakes the closed tablet/iPhone page on Web Push, keeps the red
    badge count in a STABLE state cache (v19 kept it in the versioned
    cache, so every update wiped the count), rings calls with a
    persistent notification + answer/decline, re-subscribes when the
    browser rotates the subscription, and reports its state to the
    in-page diagnostics. */
-const C = 'adel-family-v20';
+const C = 'adel-family-v21';
 const STATE = 'adel-family-state';
 async function stateGet(key) {
   try {
@@ -75,13 +75,16 @@ self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) {}
   e.waitUntil((async () => {
+    const tickle = !d.kind;
     const isCall = d.kind === 'call';
     let n = await badgeCount();
-    if (d.kind === 'msg') { n += 1; await setBadge(n); }
+    if (d.kind === 'msg' || tickle) { n += 1; await setBadge(n); }
     await statePut('last-push', JSON.stringify({
-      at: Date.now(), kind: d.kind || 'msg',
+      at: Date.now(), kind: d.kind || 'tickle',
       title: d.title || '', conv: d.conv || '', callId: d.callId || ''}));
-    const body = (d.body || 'رسالة جديدة') +
+    const body = (d.body || (tickle
+      ? '📞 مكالمة أو رسالة من العائلة — افتح عائلة عادل'
+      : 'رسالة جديدة')) +
       (!isCall && n > 0 ? ' — 🔴 عدد الرسائل: ' + n : '');
     await self.registration.showNotification(
       d.title || '👨‍👩‍👧‍👦 عائلة عادل', {
@@ -90,8 +93,8 @@ self.addEventListener('push', e => {
                     : 'adel-family-msg',
         renotify: true, silent: false, dir: 'rtl', lang: 'ar',
         timestamp: Date.now(),
-        requireInteraction: isCall,
-        vibrate: isCall ? [700, 300, 700, 300, 700, 300, 700]
+        requireInteraction: isCall || tickle,
+        vibrate: (isCall || tickle) ? [700, 300, 700, 300, 700, 300, 700]
                         : [120, 70, 120],
         actions: isCall ? [{action: 'answer', title: '📞 رد'},
                            {action: 'decline', title: '📵 رفض'}] : [],
@@ -100,6 +103,10 @@ self.addEventListener('push', e => {
                video: !!d.video}
       });
   })());
+});
+self.addEventListener('periodicsync', e => {
+  /* wake-up check only: record it; real alerts arrive by Push */
+  e.waitUntil(statePut('last-periodic-sync', String(Date.now())));
 });
 self.addEventListener('pushsubscriptionchange', e => {
   /* Browser rotated/expired the subscription: re-subscribe with the
@@ -173,7 +180,7 @@ self.addEventListener('message', e => {
       const reply = {type: 'state', badge: await badgeCount(),
         lastPush: lastPush,
         lastError: await stateGet('last-error'),
-        version: '20'};
+        version: '21'};
       if (e.ports && e.ports[0]) e.ports[0].postMessage(reply);
       else if (e.source) e.source.postMessage(reply);
     })());
