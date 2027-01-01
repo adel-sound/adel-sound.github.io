@@ -139,6 +139,11 @@ header .sub{font-size:12px;opacity:.9}
 .chip{flex:0 0 auto;border:2px solid #128c7e;background:rgba(255,255,255,.75);color:#075e54;border-radius:18px;padding:8px 15px;font-weight:900;font-size:15.5px;cursor:pointer;font-family:inherit}
 .chip.sel{background:#128c7e;color:#fff;box-shadow:0 3px 10px rgba(18,140,126,.45)}
 #readySearch{width:100%;border:2px solid #b2dfdb;border-radius:14px;padding:11px 14px;font-size:16px;font-family:inherit;outline:none;margin-top:9px;background:#fff}
+#backBtn{position:fixed;top:10px;right:10px;z-index:76;display:none;border:0;border-radius:24px;background:#075e54;color:#fff;font-family:inherit;font-size:16px;font-weight:900;padding:10px 16px;box-shadow:0 3px 12px rgba(0,0,0,.35);cursor:pointer}
+#backBtn:active{background:#128c7e}
+#callPill{position:fixed;bottom:18px;right:50%;transform:translateX(50%);z-index:66;display:none;border:0;border-radius:26px;background:#128c7e;color:#fff;font-family:inherit;font-size:16px;font-weight:900;padding:13px 20px;box-shadow:0 4px 16px rgba(0,0,0,.4);cursor:pointer;white-space:nowrap;max-width:94%}
+#callPill.ringing{background:#e53935;animation:updpulse 1s infinite}
+#edgeHint{position:fixed;top:50%;z-index:77;width:52px;height:52px;border-radius:50%;background:#075e54;color:#fff;display:none;align-items:center;justify-content:center;font-size:24px;box-shadow:0 3px 12px rgba(0,0,0,.4);pointer-events:none;transform:translateY(-50%)}
 @media(max-width:560px){#composer{gap:5px;padding:7px}.cbtn{width:44px;height:44px;font-size:20px}#txt{padding:11px 12px}.readyGrid{grid-template-columns:repeat(2,1fr);gap:13px;padding:15px 12px 24px}.readyPick .readySym{font-size:40px}.readyPick .readyTxt{font-size:16.5px}.readyPick .readyTxt.long{font-size:14px}.readyPick .readyTxt.xlong{font-size:12.8px}}
 </style>
 </head>
@@ -174,7 +179,7 @@ header .sub{font-size:12px;opacity:.9}
 <div class="modal" id="readyModal"><div class="card readySheet">
   <div class="readyHead">
     <div class="readyHeadRow"><h2>🎁 رسائل جاهزة مبهرة</h2>
-      <button class="readyClose" onclick="closeReadyCards()" title="إغلاق">✕</button></div>
+      <button class="readyClose" onclick="closeReadyAll()" title="إغلاق">✕</button></div>
     <input id="readySearch" type="search" placeholder="ابحث: دعاء، حديث، فزورة، ضحك..." oninput="renderReadyCards()">
     <div class="chips" id="readyChips"></div>
     <div id="readyCount"></div>
@@ -188,6 +193,9 @@ header .sub{font-size:12px;opacity:.9}
   <div id="callBtns"></div>
 </div>
 <div id="toast"></div>
+<button id="backBtn" onclick="goBack()" title="رجوع للصفحة السابقة">➡️ رجوع</button>
+<button id="callPill" onclick="reopenCall()"></button>
+<div id="edgeHint">➡️</div>
 
 <script>
 "use strict";
@@ -197,7 +205,7 @@ header .sub{font-size:12px;opacity:.9}
    with the room key). Calls are WebRTC mesh: media flows directly
    between devices, encrypted by WebRTC (DTLS-SRTP). No phone
    numbers, no accounts; messages live only on the family devices. */
-var APP_VERSION=7;
+var APP_VERSION=8;
 var updNew=false;
 var ROOM="b418e6f3f86433269598700f53771378";
 var MEMBERS=[
@@ -612,6 +620,95 @@ function topic(kind){return "adel-family/"+ROOM+"/"+kind}
 
 /* ---------- state ---------- */
 var view="home";           /* home | chat */
+/* ---------- back navigation: arrow, edge swipe, phone back ----------
+   Every page/option the user enters is one entry on navStack, mirrored
+   in browser history so the phone back button, the browser back and
+   the iPhone edge swipe all step back exactly one page. Closing a
+   layer with its own button removes its entry and consumes the same
+   history entry, so the two never drift apart. Back during a call
+   only minimises it (the call keeps running behind a pill); back
+   while recording cancels the recording; back at the home page
+   needs a second press to exit, so nothing is lost by accident. */
+var navStack=[],navHistDepth=0,navIgnoreEntries=0,menuLayer="";
+var callMinimized=false,lastRootBack=0,pickerChange=false,navSuppressClickUntil=0;
+function navTop(){return navStack.length?navStack[navStack.length-1]:null}
+function renderBackBtn(){try{var b=$("backBtn");if(!b)return;var t=navTop();
+  b.style.display=(t&&t.name!=="chat"&&!(t.name==="call"&&!call))?"block":"none"}catch(e){}}
+function navHistoryPush(){try{if(window.history&&window.history.pushState){
+  window.history.pushState({famNav:navStack.length},"");navHistDepth++}}catch(e){}}
+function navPush(name,restore,conv){var t=navTop();
+  if(t&&t.name===name&&(t.conv||"")===(conv||""))return;
+  navStack.push({name:name,restore:restore||null,conv:conv||""});
+  navHistoryPush();renderBackBtn()}
+function navConsumeHistory(n){n=Math.min(n,navHistDepth);if(n<=0)return;
+  navIgnoreEntries+=n;
+  try{window.history.go(-n)}catch(e){navIgnoreEntries-=n}}
+function navRemove(name){var idx=-1;
+  for(var i=navStack.length-1;i>=0;i--)
+    if(navStack[i].name===name){idx=i;break}
+  if(idx<0){renderBackBtn();return 0}
+  var removed=navStack.length-idx;navStack.length=idx;
+  navConsumeHistory(removed);renderBackBtn();return removed}
+function navNames(){return navStack.map(function(e){return e.name})}
+function updateCallPill(){try{var pill=$("callPill");if(!pill)return;
+  if(!call||!callMinimized){pill.style.display="none";return}
+  pill.className=call.state==="incoming"?"ringing":"";
+  pill.textContent=call.state==="incoming"?
+    "📞 مكالمة واردة من "+member(call.inviter).name+" — اضغط للرد":
+    call.state==="outgoing"?"📞 جارٍ الاتصال... اضغط للعودة للمكالمة":
+    "🟢 في مكالمة — اضغط للعودة إليها";
+  pill.style.display="block"}catch(e){}}
+function minimizeCall(){if(!call)return;callMinimized=true;
+  $("callScr").style.display="none";updateCallPill();
+  toast("المكالمة مستمرة 📞 اضغط الشريط أسفل الشاشة للعودة إليها",4500)}
+function reopenCall(){if(!call)return;callMinimized=false;updateCallPill();
+  navPush("call");showCall()}
+function rootBack(fromPop){
+  if(call){toast("أنت في مكالمة 📞 اضغط شريط المكالمة أسفل الشاشة للعودة إليها",5000);
+    if(fromPop)navHistoryPush();return}
+  if(!me){toast("اختر اسمك أولاً 🌸",4000);if(fromPop)navHistoryPush();return}
+  if(fromPop)return; /* browser back at root: let the browser leave */
+  var now=Date.now();
+  if(now-lastRootBack<2200){
+    if(window.Android&&Android.exitApp){Android.exitApp();return}
+    try{if(window.history)window.history.back()}catch(e){}
+    return}
+  lastRootBack=now;toast("اضغط رجوع مرة أخرى للخروج",2500)}
+function goBack(fromPop){
+  if(typeof recording!=="undefined"&&recording){
+    stopVoiceRecord(false);toast("أُلغي التسجيل الصوتي 🎤",3000);
+    if(fromPop)navHistoryPush();return}
+  var histMoved=fromPop?1:0,extra=0;
+  while(true){
+    var t=navTop();
+    if(!t){if(extra)navConsumeHistory(extra);rootBack(fromPop);renderBackBtn();return}
+    if(t.name==="picker"&&!me){
+      if(extra)navConsumeHistory(extra);
+      toast("اختر اسمك أولاً 🌸",4000);
+      if(fromPop)navHistoryPush();renderBackBtn();return}
+    navStack.pop();
+    if(histMoved>0)histMoved--;else extra++;
+    if(t.name==="call"&&!call)continue; /* stale entry: skip silently */
+    if(t.name==="chat"){
+      var t2=navTop();
+      if(t2&&t2.name==="chat")openConv(t2.conv,true);else goHome();
+    }else if(t.name==="ready"){
+      $("readyModal").style.display="none";
+      if(t.restore)t.restore();
+    }else if(t.name==="picker"){
+      $("pickModal").style.display="none";pickerChange=false;
+      if(t.restore)t.restore();
+    }else if(t.name==="call"){
+      minimizeCall();
+    }else{ /* menu layers */
+      $("menuModal").style.display="none";
+      menuLayer=(t.name==="notify"||t.name==="mediahelp")?"menu":"";
+      if(t.restore)t.restore();
+    }
+    break}
+  if(extra)navConsumeHistory(extra);
+  renderBackBtn()}
+window.goBack=goBack;
 var curConv="";
 var clients=[];
 var started=false;
@@ -998,7 +1095,7 @@ function notifyIncoming(title,body,conv){
     if(notifyVibrateOn())try{if(navigator.vibrate)navigator.vibrate([70,50,70])}catch(e){}
   }
   toast("🔔 "+title+": "+body,6000)}
-function openConvFromNotify(conv){
+function openConvFromNotify(conv){closeMenu();closeReadyAll();
   if(!conv)return;
   if(conv==="family"||convMembers(conv).indexOf(me)>=0)openConv(conv)}
 var audioCtx=null;
@@ -1113,8 +1210,8 @@ function stopVoiceRecord(send){
   var rec=recording;recording=null;showRecBar(false);
   var dur=(Date.now()-rec.startedAt)/1000;
   if(rec.native){
-    if(send&&dur>=0.7){window._pendingVoiceDur=dur;Android.recordVoiceStop()}
-    else{Android.recordVoiceCancel();if(send)toast("الرسالة الصوتية قصيرة جداً 🎤",4000)}
+    if(send&&dur>=0.7){window._pendingVoiceDur=dur;if(window.Android)Android.recordVoiceStop()}
+    else{if(window.Android)Android.recordVoiceCancel();if(send)toast("الرسالة الصوتية قصيرة جداً 🎤",4000)}
     return}
   try{rec.proc.disconnect();rec.src.disconnect();rec.ctx.close()}catch(e){}
   rec.stream.getTracks().forEach(function(t){t.stop()});
@@ -1173,9 +1270,10 @@ function showAttachMenu(){
    '<button class="pick" onclick="pickFiles(\'application/pdf,.epub,.mobi,.doc,.docx,.txt\',\'\')">📚 كتاب أو ملف PDF</button>'+
    '<button class="pick" onclick="pickFiles(\'audio/*\',\'\')">🎵 صوت من الجهاز أو تسجيل خارجي</button>'+
    '<button class="pick" onclick="pickFiles(\'*/*\',\'\')">📁 أي ملف من الجهاز</button>'+
-   '<button class="pick" onclick="closeMenu();showReadyCards()">🎁 رسائل جاهزة مبهرة — ٨٠٠٠ نموذج</button>'+
+   '<button class="pick" onclick="showReadyCards(true)">🎁 رسائل جاهزة مبهرة — ٨٠٠٠ نموذج</button>'+
    '<button class="bigbtn gray" onclick="closeMenu()">إلغاء</button>';
-  $("menuCard").innerHTML=h;$("menuModal").style.display="flex"}
+  $("menuCard").innerHTML=h;$("menuModal").style.display="flex";
+  menuLayer="attach";navPush("attach")}
 function pickFiles(accept,capture){
   closeMenu();
   var inp=$("filePick");if(!inp)return;
@@ -1263,11 +1361,16 @@ function attachmentSaved(name){toast("✅ حُفظ «"+name+"» في التنز�
 function attachmentError(){toast("تعذر فتح الملف هنا — جرّب حفظه أولاً",6000)}
 var readyCat="الكل",readyList=[],readyShown=0;
 var READY_BATCH=48;
-function showReadyCards(){
+function showReadyCards(fromAttach){
   if(!curConv&&call)curConv=call.conv;
   if(!curConv)return;
-  $("readyModal").style.display="flex";renderReadyCards()}
-function closeReadyCards(){$("readyModal").style.display="none"}
+  if(fromAttach)$("menuModal").style.display="none";
+  $("readyModal").style.display="flex";renderReadyCards();
+  navPush("ready",fromAttach?function(){
+    $("menuModal").style.display="flex";menuLayer="attach"}:null)}
+function closeReadyCards(){$("readyModal").style.display="none";
+  navRemove("ready");renderBackBtn()}
+function closeReadyAll(){closeReadyCards();closeMenu()}
 function setReadyCat(cat){readyCat=cat;renderReadyCards();
   var g=$("readyGrid");if(g)g.scrollTop=0}
 function readyBg(card){
@@ -1333,7 +1436,7 @@ function readyScroll(el){
      readyShown<readyList.length)readyMore()}
 function sendReadyCard(cardId){
   var card=readyCardById(cardId);if(!card||!curConv)return;
-  closeReadyCards();
+  closeReadyAll();
   var m={id:newMsgId(),conv:curConv,from:me,kind:"card",cardId:card.id,
     text:card.text,at:Date.now(),read:true,status:"pending",
     deliveredTo:{},readBy:{}};
@@ -1386,7 +1489,7 @@ function startCall(conv,video,invitees){
       camOff:!(info&&info.video),accepted:{}};
     publish({type:"call-invite",callId:call.id,conv:conv,video:!!video,
       participants:[me],to:others});
-    showCall();startRingTone(false);
+    callMinimized=false;navPush("call");showCall();startRingTone(false);
     call.ringTimer=setTimeout(function(){
       if(call&&call.state==="outgoing"&&!Object.keys(call.accepted).length){
         toast("لا رد 📞",5000);noteCall(conv,"📞 مكالمة "+(video?"فيديو ":"")+"بدون رد");
@@ -1504,7 +1607,7 @@ function onCallInvite(obj){
   call={id:obj.callId,conv:obj.conv,video:!!obj.video,inviter:obj.from,
     state:"incoming",participants:(obj.participants||[obj.from]).slice(),
     invited:[],peers:{},localStream:null,startedAt:0,muted:false,camOff:!obj.video,accepted:{}};
-  showCall();startRingTone(true);
+  callMinimized=false;navPush("call");showCall();startRingTone(true);
   try{if(document.hidden)notifyIncoming(member(obj.from).emoji+" "+member(obj.from).name,
     (obj.video?"📹 مكالمة فيديو واردة":"📞 مكالمة صوتية واردة")+" — اضغط للرد",obj.conv)}catch(e){}
   call.ringTimer=setTimeout(function(){
@@ -1579,7 +1682,10 @@ function cleanupCall(){
     if(call.localStream)call.localStream.getTracks().forEach(function(t){t.stop()});
     call=null}
   try{if(window.Android&&Android.setCallAudio)Android.setCallAudio(false)}catch(e){}
-  $("callScr").style.display="none";renderMain();renderHeader()}
+  callMinimized=false;updateCallPill();
+  if(menuLayer==="addcall"){$("menuModal").style.display="none";menuLayer=""}
+  var ct=navTop();if(ct&&ct.name==="call")navRemove("call");
+  $("callScr").style.display="none";renderMain();renderHeader();renderBackBtn()}
 function noteCall(conv,text){
   var m={id:newMsgId(),conv:conv,from:me,kind:"text",text:text,at:Date.now(),
     read:true,status:"sent",deliveredTo:{},readBy:{},local:true};
@@ -1670,7 +1776,8 @@ function addToCall(){
       '<span class="av" style="background:'+m.color+';width:46px;height:46px;font-size:24px">'+m.emoji+"</span>"+
       esc(m.name)+'<span style="margin-right:auto">'+(isOnline(m.id)?"🟢":"⚪")+"</span></button>"});
   h+='<button class="bigbtn gray" onclick="closeMenu()">إلغاء</button>';
-  $("menuCard").innerHTML=h;$("menuModal").style.display="flex"}
+  $("menuCard").innerHTML=h;$("menuModal").style.display="flex";
+  menuLayer="addcall";navPush("addcall")}
 function inviteToCall(memberId){
   closeMenu();if(!call)return;
   call.invited.push(memberId);
@@ -1705,7 +1812,7 @@ function renderHeader(){
       sub=names.length?("🟢 متصل الآن: "+names.join("، ")):"⚪ لا أحد متصل الآن"}
     else{var o=convMembers(curConv).filter(function(x){return x!==me})[0];
       sub=presenceText(o)}
-    h.innerHTML='<button class="hbtn" onclick="goHome()">➡️</button>'+
+    h.innerHTML='<button class="hbtn" onclick="goBack()" title="رجوع للصفحة السابقة">➡️</button>'+
       '<div style="flex:1"><div class="ttl">'+esc(convTitle(curConv))+'</div>'+
       '<div class="sub">'+esc(sub)+"</div></div>"+
       '<button class="hbtn" onclick="startCall(curConv,false)" title="اتصال صوتي">📞</button>'+
@@ -1743,7 +1850,8 @@ function renderMain(){
       (un?'<br><span class="badge">'+un+"</span>":"")+"</div></div>"});
   h+='<div class="empty">شات واتصال صوتي وفيديو بين العائلة فقط 🔒<br>بدون أرقام وبدون حسابات</div>';
   $("main").innerHTML=h}
-function openConv(conv){curConv=conv;view="chat";
+function openConv(conv,fromBack){curConv=conv;view="chat";
+  if(!fromBack)navPush("chat",null,conv);
   $("main").style.display="none";$("chatWrap").style.display="flex";
   renderHeader();renderMsgs(true);markRead(conv);
   msgsOf(conv).forEach(function(m){
@@ -1824,7 +1932,8 @@ function msgMenu(ev,id){
   if(mine)h+='<button class="pick" onclick="delEveryone(\''+id+'\')">🗑️ حذف عند الجميع</button>';
   h+='<button class="pick" onclick="delMine(\''+id+'\')">🗑️ حذف عندي فقط</button>';
   h+='<button class="bigbtn gray" onclick="closeMenu()">إلغاء</button>';
-  $("menuCard").innerHTML=h;$("menuModal").style.display="flex"}
+  $("menuCard").innerHTML=h;$("menuModal").style.display="flex";
+  menuLayer="msgmenu";navPush("msgmenu")}
 function copyMsg(id){var f=findMsg(id);closeMenu();if(!f)return;
   try{navigator.clipboard.writeText(f.m.text||"").then(function(){toast("📋 نُسخت الرسالة",3000)})}
   catch(e){toast("تعذر النسخ هنا",4000)}}
@@ -1833,7 +1942,10 @@ function delMine(id){var f=findMsg(id);closeMenu();if(!f)return;
   deletedIds[id]=1;saveDeleted();voiceDel(id);
   saveMsgs(f.conv,msgsOf(f.conv));renderMsgs(false);renderMain();
   toast("🗑️ حُذفت عندك فقط",3000)}
-function closeMenu(){$("menuModal").style.display="none"}
+function closeMenu(){$("menuModal").style.display="none";
+  var hasMenu=navStack.some(function(e){return e.name==="menu"});
+  if(hasMenu)navRemove("menu");else if(menuLayer)navRemove(menuLayer);
+  menuLayer="";renderBackBtn()}
 function showMenu(){
   var h="<h2>👨‍👩‍👧‍👦 عائلة عادل</h2>"+
    "<p>أنت على هذا الجهاز: <b>"+esc(member(me).name)+"</b></p>"+
@@ -1845,7 +1957,8 @@ function showMenu(){
    '<button class="pick" onclick="closeMenu();checkUpdate(true)">🔄 تحديث التطبيق</button>'+
    "<p style='font-size:13px;color:#666'>🔒 غرفة عائلية خاصة: الرسائل مشوّشة بمفتاح الغرفة، والمكالمات مشفرة بين الأجهزة مباشرة، ولا أرقام ولا حسابات. لا ترسل كلمات سر هنا.</p>"+
    '<button class="bigbtn gray" onclick="closeMenu()">إغلاق</button>';
-  $("menuCard").innerHTML=h;$("menuModal").style.display="flex"}
+  $("menuCard").innerHTML=h;$("menuModal").style.display="flex";
+  menuLayer="menu";navPush("menu")}
 function mediaFallback(kind){
   if(!curConv&&call)curConv=call.conv;
   if(!curConv){toast("افتح محادثة العائلة أو محادثة فردية أولاً ثم اضغط 📎",6000);return}
@@ -1877,7 +1990,8 @@ function showNotifySettings(){
    toneBtn("soft","🌸 نغمة هادئة")+
    toneBtn("clear","🔔 نغمة واضحة عالية")+
    '<button class="bigbtn gray" onclick="closeMenu()">إغلاق</button>';
-  $("menuCard").innerHTML=h;$("menuModal").style.display="flex"}
+  $("menuCard").innerHTML=h;$("menuModal").style.display="flex";
+  menuLayer="notify";navPush("notify",function(){showMenu()})}
 function setNotifyTone(key){lsSet("famNotifyTone",key);lsSet("famNotifySound","1");
   unlockAudio();playMsgTone("family");showNotifySettings()}
 function toggleNotifySound(){lsSet("famNotifySound",notifySoundOn()?"0":"1");
@@ -1918,7 +2032,8 @@ function showMediaHelp(){
    "6️⃣ ابدأ <b>مكالمة صوتية</b> أولاً. إذا دخلت بلا صوت اضغط 🎤 داخل المكالمة لإعادة الطلب أثناء المكالمة، ولا تنهِها.<br>"+
    "⚠️ بصدق: إذا منعت إدارة التابلت الميكروفون أو الكاميرا من نظام الجهاز نفسه، فلا يستطيع أي موقع أو تطبيق تجاوز منع الإدارة. عندها تبقى الرسائل والصور والملفات والصور الجاهزة، وتسمع حنين الطرف الآخر، ويمكنها إرسال تسجيل أو صورة من تطبيق الجهاز بالزرين أعلاه إن سمح النظام بذلك.</p>"+
    '<button class="bigbtn gray" onclick="closeMenu()">إغلاق</button>';
-  $("menuCard").innerHTML=h;$("menuModal").style.display="flex"}
+  $("menuCard").innerHTML=h;$("menuModal").style.display="flex";
+  menuLayer="mediahelp";navPush("mediahelp",function(){showMenu()})}
 function permissionState(name,cb){
   try{
     if(!navigator.permissions||!navigator.permissions.query){cb("");return}
@@ -1976,21 +2091,23 @@ function runMediaTest(){
           autoGainControl:false}).then(retry).catch(retry);
       }else retry();
     })})})}
-function showPicker(change){
+function showPicker(change){pickerChange=!!change;
   var h="";
   MEMBERS.forEach(function(m){
     h+='<button class="pick'+(me===m.id?" sel":"")+'" onclick="pickMe(\''+m.id+'\')">'+
       '<span class="av" style="background:'+m.color+';width:48px;height:48px;font-size:25px">'+m.emoji+"</span>"+
       esc(m.name)+'<span class="chk">✓</span></button>'});
-  $("pickList").innerHTML=h;$("pickModal").style.display="flex"}
+  $("pickList").innerHTML=h;$("pickModal").style.display="flex";
+  navPush("picker",change?function(){showMenu()}:null)}
 function pickMe(id){me=id;lsSet("famMe",id);
-  $("pickModal").style.display="none";
+  $("pickModal").style.display="none";pickerChange=false;navRemove("picker");
   toast("أهلاً "+member(id).name+" 🌸",4000);
   restartNet();renderHeader();renderMain();
   try{if(typeof Notification!=="undefined"&&Notification.permission==="default")
     Notification.requestPermission()}catch(e){}}
 function showCall(){
   if(!call)return;
+  if(callMinimized){$("callScr").style.display="none";updateCallPill();return}
   try{if(window.Android&&Android.setCallAudio)Android.setCallAudio(true)}catch(e){}
   $("callScr").style.display="flex";
   var title,status="";
@@ -2082,8 +2199,56 @@ function doUpdate(){
 $("txt").addEventListener("input",autoGrow);
 $("txt").addEventListener("keydown",function(e){
   if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendText()}});
-document.addEventListener("backbutton",function(){goHome()});
-window.goBack=function(){if(call)return;if(view==="chat")goHome()};
+document.addEventListener("backbutton",function(){goBack()});
+try{if(window.history&&window.history.replaceState)
+  window.history.replaceState({famNav:0},"")}catch(e){}
+if(window.addEventListener)window.addEventListener("popstate",function(){
+  if(navIgnoreEntries>0){navHistDepth=Math.max(0,navHistDepth-navIgnoreEntries);
+    navIgnoreEntries=0;return}
+  navHistDepth=Math.max(0,navHistDepth-1);goBack(true)});
+/* Edge swipe: start at either screen edge and swipe inward to go
+   back one page, with a visible arrow following the finger. A clear
+   horizontal swipe is required, so scrolling and chip rows are safe. */
+var edgeStart=null;
+document.addEventListener("touchstart",function(e){
+  if(!e.touches||e.touches.length!==1){edgeStart=null;return}
+  var t=e.touches[0],w=window.innerWidth||0;
+  var fromRight=w&&t.clientX>=w-26,fromLeft=t.clientX<=26;
+  if(!fromRight&&!fromLeft){edgeStart=null;return}
+  edgeStart={x:t.clientX,y:t.clientY,side:fromRight?"right":"left",at:Date.now()}
+},{passive:true});
+document.addEventListener("touchmove",function(e){
+  if(!edgeStart||!e.touches||!e.touches.length)return;
+  var t=e.touches[0];
+  var dx=edgeStart.side==="right"?edgeStart.x-t.clientX:t.clientX-edgeStart.x;
+  var dy=Math.abs(t.clientY-edgeStart.y);
+  var hint=$("edgeHint");if(!hint)return;
+  if(dx>14&&dx>dy*1.4){
+    hint.style.display="flex";
+    hint.style.right=edgeStart.side==="right"?"8px":"auto";
+    hint.style.left=edgeStart.side==="left"?"8px":"auto";
+    hint.style.opacity=String(Math.min(1,dx/70));
+    hint.style.transform="translateY(-50%) scale("+
+      (0.8+Math.min(0.35,dx/220))+")";
+  }else hint.style.display="none"
+},{passive:true});
+function edgeEnd(e){
+  var hint=$("edgeHint");if(hint)hint.style.display="none";
+  if(!edgeStart)return;
+  var t=(e.changedTouches&&e.changedTouches[0])||null;
+  var st=edgeStart;edgeStart=null;
+  if(!t)return;
+  var dx=st.side==="right"?st.x-t.clientX:t.clientX-st.x;
+  var dy=Math.abs(t.clientY-st.y);
+  if(dx>=64&&dy<=70&&Date.now()-st.at<900){
+    navSuppressClickUntil=Date.now()+450;goBack()}}
+document.addEventListener("touchend",edgeEnd,{passive:true});
+document.addEventListener("touchcancel",function(){
+  edgeStart=null;var hint=$("edgeHint");if(hint)hint.style.display="none"},
+  {passive:true});
+document.addEventListener("click",function(e){
+  if(Date.now()<navSuppressClickUntil){
+    e.preventDefault();e.stopPropagation()}},true);
 if(!me){renderHeader();showPicker(false)}
 else{renderHeader();renderMain();startNet()}
 setTimeout(function(){checkUpdate(false)},4000);
