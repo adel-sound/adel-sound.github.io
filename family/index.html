@@ -9,6 +9,8 @@
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="عائلة عادل">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Kufi Arabic",sans-serif;background:#ece5dd;color:#111}
@@ -32,6 +34,7 @@ header .sub{font-size:12px;opacity:.9}
 .conv .nm{font-weight:800;font-size:17px}
 .conv .pv{color:#666;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .conv .tm{color:#888;font-size:12px;text-align:center}
+.pres{font-size:12.5px;color:#888;margin-top:2px}.pres.on{color:#128c7e;font-weight:800}
 .badge{background:#25d366;color:#fff;border-radius:12px;min-width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;padding:0 6px;margin-top:4px}
 .sect{padding:10px 14px 4px;font-weight:800;color:#075e54}
 #chatWrap{flex:1;display:none;flex-direction:column;min-height:0}
@@ -194,7 +197,7 @@ header .sub{font-size:12px;opacity:.9}
    with the room key). Calls are WebRTC mesh: media flows directly
    between devices, encrypted by WebRTC (DTLS-SRTP). No phone
    numbers, no accounts; messages live only on the family devices. */
-var APP_VERSION=6;
+var APP_VERSION=7;
 var updNew=false;
 var ROOM="b418e6f3f86433269598700f53771378";
 var MEMBERS=[
@@ -742,7 +745,7 @@ function connectBroker(broker,index){
       renderHeader();if(!client.closed)schedule()};
     client.pingTimer=setInterval(function(){
       if(client.ws&&client.ws.readyState===1){try{client.ws.send(new Uint8Array([0xc0,0]))}catch(e){}}
-      if(client.connected&&Date.now()-lastPresenceSent>25000)publishPresence(true);
+      if(client.connected&&!document.hidden&&Date.now()-lastPresenceSent>25000)publishPresence(true);
     },25000);
   }catch(e){schedule()}}
   openSocket();return client;
@@ -753,7 +756,10 @@ function startNet(){if(started||!me)return;started=true;
   BROKERS.forEach(function(b,i){connectBroker(b,i)});
   window.addEventListener("online",function(){restartNet()});
   document.addEventListener("visibilitychange",function(){
-    if(!document.hidden){publishPresence(true);flushOutbox();requestSync()}});
+    if(document.hidden){publishPresence(false)}
+    else{publishPresence(true);flushOutbox();requestSync();updateAppBadge()}});
+  window.addEventListener("pagehide",function(){publishPresence(false)});
+  window.addEventListener("beforeunload",function(){publishPresence(false)});
   setInterval(function(){flushOutbox()},45000);
 }
 function restartNet(){clients.forEach(function(c){if(!c)return;c.closed=true;
@@ -819,7 +825,8 @@ function receiveMsg(obj){
   if(obj.from!==me){
     if(m.kind!=="file"||m.fileReady)publish({type:"ack",conv:obj.conv,id:obj.id});
     if(view==="chat"&&curConv===obj.conv){markRead(obj.conv)}
-    else if(isNew){notifyIncoming(member(obj.from).name+": "+msgPreviewText(m),obj.conv)}
+    else if(isNew){notifyIncoming(member(obj.from).emoji+" "+member(obj.from).name,
+        (obj.conv==="family"?"👨‍👩‍👧‍👦 جروب العائلة — ":"")+msgPreviewText(m),obj.conv)}
     if(m.kind==="voice"&&!m.voiceReady){
       voiceGet(m.id,function(b){if(!b)publish({type:"vreq",id:m.id})})}
     if(m.kind==="file"&&!m.fileReady){
@@ -834,6 +841,7 @@ function markRead(conv){var changed=false;
   msgsOf(conv).forEach(function(m){if(m.from!==me&&!m.read){
     patchMsg(conv,m.id,function(x){x.read=true});changed=true;
     publish({type:"read",conv:conv,id:m.id})}});
+  updateAppBadge();
   if(changed){renderMain();renderHeader()}}
 function deleteForEveryone(conv,id){
   deletedIds[id]=1;saveDeleted();
@@ -923,13 +931,76 @@ function handleSyncReq(obj){
     missing.slice(-60).forEach(function(m,i){setTimeout(function(){publishMsg(m)},i*120)});
   });
   renderMain()}
-function notifyIncoming(text,conv){
-  beep(880,0.12);setTimeout(function(){beep(1174,0.12)},160);
-  try{if(navigator.vibrate)navigator.vibrate(120)}catch(e){}
-  try{if(window.Android&&Android.notifyMessage)Android.notifyMessage(text)}catch(e){}
-  try{if(typeof Notification!=="undefined"&&Notification.permission==="granted"&&document.hidden)
-    new Notification("👨‍👩‍👧‍👦 عائلة عادل",{body:text})}catch(e){}
-  toast("🔔 "+text,6000)}
+/* ---------- notifications: logo, tone, badge (WhatsApp-like, ours) ---------- */
+function notifySoundOn(){return lsGet("famNotifySound")!=="0"}
+function notifyVibrateOn(){return lsGet("famNotifyVibrate")!=="0"}
+function notifyToneName(){var t=lsGet("famNotifyTone");return (t==="soft"||t==="clear")?t:"family"}
+function totalUnread(){var n=0;allConvs().forEach(function(c){n+=unreadOf(c)});return n}
+function updateAppBadge(){try{var n=totalUnread();
+  if(navigator.setAppBadge){if(n>0)navigator.setAppBadge(n);else if(navigator.clearAppBadge)navigator.clearAppBadge()}
+}catch(e){}}
+function toneNote(freq,at,dur,vol){try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  audioCtx=audioCtx||new AC();if(audioCtx.state==="suspended")audioCtx.resume();
+  var t0=audioCtx.currentTime+at;
+  [[freq,vol,"sine"],[freq*2,vol*0.35,"triangle"]].forEach(function(part){
+    var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.frequency.value=part[0];o.type=part[2];
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(part[1],t0+0.018);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g);g.connect(audioCtx.destination);o.start(t0);o.stop(t0+dur+0.05)});
+}catch(e){}}
+function playMsgTone(conv){
+  if(!notifySoundOn())return;
+  var name=notifyToneName(),group=(conv==="family");
+  if(name==="soft"){toneNote(784,0,0.34,0.055);toneNote(1046,0.17,0.42,0.05)}
+  else if(name==="clear"){toneNote(1046,0,0.24,0.10);toneNote(1318,0.15,0.24,0.10);
+    toneNote(1568,0.30,0.40,0.09)}
+  else{toneNote(880,0,0.30,0.085);toneNote(1174,0.16,0.30,0.085);
+    toneNote(group?1568:1318,0.32,0.48,0.08)}}
+function unlockAudio(){try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  audioCtx=audioCtx||new AC();if(audioCtx.state==="suspended")audioCtx.resume()}catch(e){}}
+function isIOS(){try{return /iPad|iPhone|iPod/.test(navigator.userAgent||"")||
+  (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)}catch(e){return false}}
+function isStandalone(){try{return navigator.standalone===true||
+  (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)}catch(e){return false}}
+function showWebNotification(title,body,conv){
+  try{
+    if(typeof Notification==="undefined"||Notification.permission!=="granted")return;
+    var opts={body:body,icon:"icon.png",badge:"icon.png",tag:"adel-family-"+(conv||"family"),
+      renotify:true,dir:"rtl",lang:"ar",timestamp:Date.now(),
+      vibrate:notifyVibrateOn()?[90,60,90]:undefined,
+      data:{conv:conv||"",url:"./"}};
+    if(navigator.serviceWorker&&navigator.serviceWorker.ready){
+      navigator.serviceWorker.ready.then(function(reg){
+        if(reg&&reg.showNotification)reg.showNotification("👨‍👩‍👧‍👦 عائلة عادل — "+title,opts);
+        else new Notification("👨‍👩‍👧‍👦 عائلة عادل — "+title,opts);
+      }).catch(function(){try{new Notification("👨‍👩‍👧‍👦 عائلة عادل — "+title,opts)}catch(e){}});
+    }else new Notification("👨‍👩‍👧‍👦 عائلة عادل — "+title,opts);
+  }catch(e){}}
+function notifyIncoming(title,body,conv){
+  if(body===undefined){body=title;title="👨‍👩‍👧‍👦 عائلة عادل"}
+  updateAppBadge();
+  var hidden=false;try{hidden=!!document.hidden}catch(e){}
+  if(window.Android&&(Android.notifyMessage2||Android.notifyMessage)){
+    if(hidden){
+      try{if(Android.notifyMessage2)
+        Android.notifyMessage2(title,body,conv||"",notifySoundOn(),notifyVibrateOn(),totalUnread());
+      else Android.notifyMessage(title+": "+body)}catch(e){}
+    }else{
+      playMsgTone(conv);
+      if(notifyVibrateOn())try{if(navigator.vibrate)navigator.vibrate([70,50,70])}catch(e){}
+    }
+  }else if(hidden){
+    showWebNotification(title,body,conv);
+  }else{
+    playMsgTone(conv);
+    if(notifyVibrateOn())try{if(navigator.vibrate)navigator.vibrate([70,50,70])}catch(e){}
+  }
+  toast("🔔 "+title+": "+body,6000)}
+function openConvFromNotify(conv){
+  if(!conv)return;
+  if(conv==="family"||convMembers(conv).indexOf(me)>=0)openConv(conv)}
 var audioCtx=null;
 function beep(freq,dur){try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   audioCtx=audioCtx||new AC();if(audioCtx.state==="suspended")audioCtx.resume();
@@ -1434,8 +1505,8 @@ function onCallInvite(obj){
     state:"incoming",participants:(obj.participants||[obj.from]).slice(),
     invited:[],peers:{},localStream:null,startedAt:0,muted:false,camOff:!obj.video,accepted:{}};
   showCall();startRingTone(true);
-  try{if(window.Android&&Android.notifyMessage)
-    Android.notifyMessage("📞 "+member(obj.from).name+" يتصل بك")}catch(e){}
+  try{if(document.hidden)notifyIncoming(member(obj.from).emoji+" "+member(obj.from).name,
+    (obj.video?"📹 مكالمة فيديو واردة":"📞 مكالمة صوتية واردة")+" — اضغط للرد",obj.conv)}catch(e){}
   call.ringTimer=setTimeout(function(){
     if(call&&call.state==="incoming"){
       noteCall(obj.conv,"📞 مكالمة فائتة من "+member(obj.from).name);
@@ -1597,7 +1668,7 @@ function addToCall(){
   candidates.forEach(function(m){
     h+='<button class="pick" onclick="inviteToCall(\''+m.id+'\')">'+
       '<span class="av" style="background:'+m.color+';width:46px;height:46px;font-size:24px">'+m.emoji+"</span>"+
-      esc(m.name)+'<span style="margin-right:auto">'+(presence[m.id]&&presence[m.id].online?"🟢":"⚪")+"</span></button>"});
+      esc(m.name)+'<span style="margin-right:auto">'+(isOnline(m.id)?"🟢":"⚪")+"</span></button>"});
   h+='<button class="bigbtn gray" onclick="closeMenu()">إلغاء</button>';
   $("menuCard").innerHTML=h;$("menuModal").style.display="flex"}
 function inviteToCall(memberId){
@@ -1616,16 +1687,24 @@ function stopRingTone(){if(ringInt){clearInterval(ringInt);ringInt=null}
   try{if(navigator.vibrate)navigator.vibrate(0)}catch(e){}}
 
 /* ---------- UI ---------- */
-function onlineCount(){return MEMBERS.filter(function(m){
-  return m.id!==me&&presence[m.id]&&presence[m.id].online}).length}
+function isOnline(id){var p=presence[id];
+  return !!(p&&p.online&&Date.now()-p.at<100000)}
+function presenceText(id){
+  if(isOnline(id))return "🟢 متصل الآن";
+  var p=presence[id];
+  if(!p||!p.at)return "⚪ غير متصل بعد";
+  return "آخر ظهور "+fmtDay(p.at)+" الساعة "+fmtTime(p.at)}
+function onlineNames(){return MEMBERS.filter(function(m){
+  return m.id!==me&&isOnline(m.id)}).map(function(m){return m.name})}
+function onlineCount(){return onlineNames().length}
 function renderHeader(){
   var h=$("hdr");
   if(view==="chat"&&curConv){
     var sub="";
-    if(curConv==="family")sub=onlineCount()+" من العائلة متصل الآن";
+    if(curConv==="family"){var names=onlineNames();
+      sub=names.length?("🟢 متصل الآن: "+names.join("، ")):"⚪ لا أحد متصل الآن"}
     else{var o=convMembers(curConv).filter(function(x){return x!==me})[0];
-      sub=presence[o]&&presence[o].online?"🟢 متصل الآن":
-        (presence[o]?"آخر ظهور "+fmtDay(presence[o].at)+" "+fmtTime(presence[o].at):"غير متصل")}
+      sub=presenceText(o)}
     h.innerHTML='<button class="hbtn" onclick="goHome()">➡️</button>'+
       '<div style="flex:1"><div class="ttl">'+esc(convTitle(curConv))+'</div>'+
       '<div class="sub">'+esc(sub)+"</div></div>"+
@@ -1652,10 +1731,14 @@ function renderMain(){
     if(conv==="family"){av='<div class="av" style="background:#128c7e">👨‍👩‍👧‍👦</div>'}
     else{var o=convMembers(conv).filter(function(x){return x!==me})[0],m=member(o);
       av='<div class="av" style="background:'+m.color+'">'+m.emoji+
-        '<span class="dot'+(presence[o]&&presence[o].online?" on":"")+'"></span></div>'}
+        '<span class="dot'+(isOnline(o)?" on":"")+'"></span></div>'}
+    var presLine=conv==="family"?
+      '<div class="pres'+(onlineCount()?" on":"")+'">'+(onlineCount()?
+        "🟢 متصل الآن: "+esc(onlineNames().join("، ")):"⚪ لا أحد متصل الآن")+"</div>":
+      '<div class="pres'+(isOnline(o)?" on":"")+'">'+esc(presenceText(o))+"</div>";
     h+='<div class="conv" onclick="openConv(\''+conv+'\')">'+av+
       '<div class="mid"><div class="nm">'+esc(convTitle(conv))+"</div>"+
-      '<div class="pv">'+esc(lastPreview(conv))+"</div></div>"+
+      '<div class="pv">'+esc(lastPreview(conv))+"</div>"+presLine+"</div>"+
       '<div class="tm">'+(last?fmtTime(last.at):"")+
       (un?'<br><span class="badge">'+un+"</span>":"")+"</div></div>"});
   h+='<div class="empty">شات واتصال صوتي وفيديو بين العائلة فقط 🔒<br>بدون أرقام وبدون حسابات</div>';
@@ -1756,6 +1839,7 @@ function showMenu(){
    "<p>أنت على هذا الجهاز: <b>"+esc(member(me).name)+"</b></p>"+
    '<button class="pick" onclick="closeMenu();startCall(\'family\',false)">📞 اتصال صوتي بالعائلة كلها</button>'+
    '<button class="pick" onclick="closeMenu();startCall(\'family\',true)">📹 اتصال فيديو بالعائلة كلها</button>'+
+   '<button class="pick" onclick="showNotifySettings()">🔔 الإشعارات ونغمة الرسائل</button>'+
    '<button class="pick" onclick="showMediaHelp()">🎤📷 إصلاح الميكروفون والكاميرا</button>'+
    '<button class="pick" onclick="closeMenu();showPicker(true)">👤 تغيير من أنا على هذا الجهاز</button>'+
    '<button class="pick" onclick="closeMenu();checkUpdate(true)">🔄 تحديث التطبيق</button>'+
@@ -1767,6 +1851,56 @@ function mediaFallback(kind){
   if(!curConv){toast("افتح محادثة العائلة أو محادثة فردية أولاً ثم اضغط 📎",6000);return}
   if(kind==="audio")pickFiles("audio/*","");
   else pickFiles("image/*","environment")}
+function notifyPermState(){
+  if(window.Android)return "تطبيق أندرويد — الإشعار بشعار عائلة عادل";
+  if(typeof Notification==="undefined")return "هذا المتصفح لا يدعم الإشعارات";
+  if(Notification.permission==="granted")return "✅ الإشعارات مفعّلة";
+  if(Notification.permission==="denied")return "❌ الإشعارات محظورة من إعدادات الجهاز/المتصفح";
+  return "لم تُفعّل بعد — اضغط زر التفعيل"}
+function showNotifySettings(){
+  var iosHelp="";
+  if(isIOS()&&!isStandalone())
+    iosHelp="<p style='font-size:15px;line-height:1.9'><b>📱 للآيفون:</b> اضغط زر <b>المشاركة</b> في سفاري ثم <b>«إضافة إلى الشاشة الرئيسية»</b>، وافتح «عائلة عادل» من أيقونتها على الشاشة، ثم ارجع هنا واضغط تفعيل الإشعارات. هكذا تصل الإشعارات بشعار التطبيق وعدد الرسائل على الأيقونة.</p>";
+  else if(isIOS())
+    iosHelp="<p style='font-size:15px;line-height:1.9'>📱 أنت داخل تطبيق الشاشة الرئيسية — اضغط تفعيل الإشعارات واسمح بها، وستظهر بشعار عائلة عادل.</p>";
+  var tone=notifyToneName();
+  function toneBtn(key,label){return '<button class="pick'+(tone===key?" sel":"")+
+    '" onclick="setNotifyTone(\''+key+'\')">'+label+(tone===key?' <span class="chk">✓</span>':"")+"</button>"}
+  var h="<h2>🔔 الإشعارات ونغمة الرسائل</h2>"+
+   "<p style='font-size:16px;line-height:1.9'>"+esc(notifyPermState())+
+   "<br>تصل الرسالة بإشعار عليه <b>شعار عائلة عادل</b> واسم المرسل، والضغط عليه يفتح المحادثة نفسها.</p>"+iosHelp+
+   '<button class="bigbtn" onclick="enableNotifications()">🔔 تفعيل الإشعارات وتجربتها</button>'+
+   '<button class="pick" onclick="toggleNotifySound()">'+(notifySoundOn()?"🔊 صوت النغمة: يعمل":"🔇 صوت النغمة: صامت")+"</button>"+
+   '<button class="pick" onclick="toggleNotifyVibrate()">'+(notifyVibrateOn()?"📳 الاهتزاز: يعمل":"📴 الاهتزاز: متوقف")+"</button>"+
+   "<p style='font-weight:900;margin:14px 0 4px'>🎵 اختر نغمة الرسائل (اضغط لتسمعها):</p>"+
+   toneBtn("family","🎵 نغمة العائلة — ثلاث نغمات واضحة")+
+   toneBtn("soft","🌸 نغمة هادئة")+
+   toneBtn("clear","🔔 نغمة واضحة عالية")+
+   '<button class="bigbtn gray" onclick="closeMenu()">إغلاق</button>';
+  $("menuCard").innerHTML=h;$("menuModal").style.display="flex"}
+function setNotifyTone(key){lsSet("famNotifyTone",key);lsSet("famNotifySound","1");
+  unlockAudio();playMsgTone("family");showNotifySettings()}
+function toggleNotifySound(){lsSet("famNotifySound",notifySoundOn()?"0":"1");
+  if(notifySoundOn()){unlockAudio();playMsgTone("family")}showNotifySettings()}
+function toggleNotifyVibrate(){lsSet("famNotifyVibrate",notifyVibrateOn()?"0":"1");
+  if(notifyVibrateOn())try{if(navigator.vibrate)navigator.vibrate([70,50,70])}catch(e){}
+  showNotifySettings()}
+function enableNotifications(){
+  unlockAudio();
+  if(window.Android&&Android.enableNotifications){Android.enableNotifications();return}
+  if(isIOS()&&!isStandalone()){toast("📱 أضف عائلة عادل إلى الشاشة الرئيسية أولاً ثم افتحها من أيقونتها",8000);return}
+  if(typeof Notification==="undefined"){toast("هذا المتصفح لا يدعم الإشعارات",6000);return}
+  function done(){
+    if(Notification.permission==="granted"){
+      playMsgTone("family");
+      showWebNotification("👨‍👩‍👧‍👦 عائلة عادل","✅ الإشعارات تعمل — هكذا ستصلك الرسائل بشعار العائلة","family");
+      toast("✅ فُعّلت الإشعارات",5000);
+    }else toast("لم يُسمح بالإشعارات — فعّلها من إعدادات الجهاز",7000);
+    showNotifySettings()}
+  try{
+    var r=Notification.requestPermission(function(){done()});
+    if(r&&r.then)r.then(function(){done()}).catch(function(){done()});
+  }catch(e){done()}}
 function showMediaHelp(){
   var secure=(typeof window!=="undefined"&&window.isSecureContext===false)?
     "<br>⚠️ هذه الصفحة ليست في وضع آمن؛ افتح الرابط الذي يبدأ بـ https://adel-sound.github.io/family/":"";
@@ -1954,6 +2088,13 @@ if(!me){renderHeader();showPicker(false)}
 else{renderHeader();renderMain();startNet()}
 setTimeout(function(){checkUpdate(false)},4000);
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
+document.addEventListener("pointerdown",unlockAudio);
+document.addEventListener("keydown",unlockAudio);
+try{if(navigator.serviceWorker&&navigator.serviceWorker.addEventListener)
+  navigator.serviceWorker.addEventListener("message",function(ev){
+    if(ev.data&&ev.data.type==="openConv")openConvFromNotify(ev.data.conv)})}catch(e){}
+setInterval(function(){renderHeader();if(view==="home")renderMain()},30000);
+updateAppBadge();
 </script>
 </body>
 </html>
