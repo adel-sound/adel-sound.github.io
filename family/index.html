@@ -215,7 +215,7 @@ header .sub{font-size:12px;opacity:.9}
    with the room key). Calls are WebRTC mesh: media flows directly
    between devices, encrypted by WebRTC (DTLS-SRTP). No phone
    numbers, no accounts; messages live only on the family devices. */
-var APP_VERSION=9;
+var APP_VERSION=11;
 var updNew=false;
 var ROOM="b418e6f3f86433269598700f53771378";
 var MEMBERS=[
@@ -225,6 +225,82 @@ var MEMBERS=[
   {id:"soliman",name:"البشمهندس سليمان", emoji:"👦", color:"#6a1b9a"},
   {id:"hanin",  name:"البشمهندسة حنين",  emoji:"🌸", color:"#ef6c00"}
 ];
+/* ===== v11: Baba Adel is the ONLY admin =====
+   Only Adel's copy shows "add friend" and group control, and only
+   roster orders coming from Adel are accepted by every device.
+   Friends he adds appear for everyone (DM + calls); whether a
+   friend is inside the family group is Adel's choice, and Adel
+   alone can remove anyone from the group or bring them back. */
+var BASE_MEMBERS=MEMBERS.slice();
+var ADMIN_ID="adel";
+var FRIENDS=[];          /* {id,name,emoji,color,deleted?} added by admin */
+var GROUP_IDS=null;      /* null = the five family members */
+var rosterAt=0;
+function isAdmin(){return me===ADMIN_ID}
+function rebuildMembers(){
+  MEMBERS=BASE_MEMBERS.concat(FRIENDS.filter(function(f){return !f.deleted}))}
+function groupIds(){
+  if(GROUP_IDS)return GROUP_IDS.slice();
+  return BASE_MEMBERS.map(function(m){return m.id})}
+function inGroup(id){return groupIds().indexOf(id)>=0}
+function saveRoster(){
+  try{localStorage.setItem("famRoster",JSON.stringify(
+    {friends:FRIENDS,group:GROUP_IDS,at:rosterAt}))}catch(e){}}
+function loadRoster(){
+  try{var r=JSON.parse(localStorage.getItem("famRoster")||"null");
+    if(r&&Array.isArray(r.friends)){FRIENDS=r.friends;
+      GROUP_IDS=Array.isArray(r.group)?r.group:null;rosterAt=r.at||0}
+  }catch(e){}
+  rebuildMembers()}
+loadRoster();
+function cleanFriend(f){
+  if(!f||typeof f.id!=="string"||!/^fr[a-z0-9]{6,16}$/.test(f.id))return null;
+  var name=String(f.name||"").trim().slice(0,40);if(!name)return null;
+  return {id:f.id,name:name,
+    emoji:String(f.emoji||"👤").slice(0,4)||"👤",
+    color:/^#[0-9a-fA-F]{6}$/.test(f.color||"")?f.color:"#00838f",
+    deleted:!!f.deleted}}
+function applyRoster(obj){
+  /* admin orders only: a roster from anyone but Baba Adel is ignored */
+  if(!obj||obj.from!==ADMIN_ID)return false;
+  if(!Array.isArray(obj.friends)||!Array.isArray(obj.group))return false;
+  if(obj.rosterAt&&obj.rosterAt<rosterAt)return false;
+  var wasIn=inGroup(me),wasMember=isMember(me);
+  FRIENDS=obj.friends.map(cleanFriend).filter(Boolean);
+  rebuildMembers();
+  GROUP_IDS=obj.group.filter(function(id){return isMember(id)});
+  if(GROUP_IDS.indexOf(ADMIN_ID)<0)GROUP_IDS.unshift(ADMIN_ID);
+  rosterAt=obj.rosterAt||Date.now();
+  saveRoster();READY_CACHE={};
+  if(me&&wasMember&&!isMember(me)){
+    toast("👑 أزالك بابا عادل من عائلة عادل",8000);
+    me="";try{localStorage.removeItem("famMe")}catch(e){}
+    renderHeader();renderMain();showPicker(false);return true}
+  if(me&&wasIn&&!inGroup(me)){
+    toast("👑 أخرجك بابا عادل من جروب العائلة — رسائلك الفردية كما هي",8000);
+    if(view==="chat"&&curConv==="family")goHome()}
+  else if(me&&!wasIn&&inGroup(me)&&me!==ADMIN_ID)
+    toast("👑 أضافك بابا عادل إلى جروب العائلة 👨‍👩‍👧‍👦",7000);
+  renderHeader();if(view==="home")renderMain();
+  if(view==="chat")renderMsgs(false);
+  return true}
+function publishRoster(){
+  if(!isAdmin())return 0;
+  return publishTo({type:"roster",friends:FRIENDS,group:groupIds(),
+    rosterAt:rosterAt},"roster",true)}
+function adminCommit(note){
+  rosterAt=Date.now();saveRoster();rebuildMembers();READY_CACHE={};
+  publishRoster();
+  if(note)adminNote(note);
+  renderHeader();if(view==="home")renderMain();
+  if(view==="chat")renderMsgs(false)}
+function adminNote(text){
+  if(!isAdmin()||!inGroup(me))return;
+  var m={id:newMsgId(),conv:"family",from:me,kind:"text",text:text,
+    at:Date.now(),read:true,status:"pending",deliveredTo:{},readBy:{}};
+  upsertMsg("family",m);
+  if(publishMsg(m)>0)patchMsg("family",m.id,function(x){
+    x.status="sent";x.publishedAt=Date.now()})}
 var BROKERS=[
   {name:"EMQX",url:"wss://broker.emqx.io:8084/mqtt"},
   {name:"Mosquitto",url:"wss://test.mosquitto.org:8081/"},
@@ -526,6 +602,7 @@ var DUA_FATHER_OPEN=["أطال الله في عمرك يا أبي","حفظك ا�
 var DUA_FATHER_MID=["وجعلك لنا سنداً ونوراً لا ينطفئ","وبارك لنا في عمرك وصحتك","وجزاك عنا خير الجزاء في الدنيا والآخرة","وأقر عينك بنا وبذريتنا","وملأ بيتك سكينة ومحبة ورضاً","وحفظك من كل شر ومكروه","وكتب لك السعادة في الدارين","وأدام عليك نعمه ظاهرة وباطنة","وجعل أيامك كلها أفراحاً وطمأنينة","ورزقك حسن الخاتمة والفردوس الأعلى"];
 var SIBLING_DUA_OPEN=["ربنا يبارك فيك","ربنا يحفظك من كل سوء","ربنا يطول عمرك في طاعته","ربنا يكرمك ويوفقك","الله يحفظك ويسعد قلبك","أسأل الله لك صلاح الحال","أسأل الله لك السعادة والتوفيق","ربنا يشرح صدرك وييسر أمرك","أسأل الله لك أن ينير قلبك","ربنا يجعلك من الصالحين","أسأل الله لك الصحة والعافية","ربنا يفتح لك أبواب الخير","أسأل الله لك أن يحقق حلمك","ربنا يجبر خاطرك ويرضيك","أسأل الله لك راحة البال"];
 function senderSign(owner){
+  if(String(owner).indexOf("fr")===0)return "— "+member(owner).name;
   if(owner==="mohamed")return "— أخوك البشمهندس محمد";
   if(owner==="soliman")return "— أخوك البشمهندس سليمان";
   if(owner==="alaa")return "— أختك الدكتورة آلاء";
@@ -538,6 +615,10 @@ function childSign(owner){
   if(owner==="hanin")return "— ابنتك البشمهندسة حنين";
   return "— بابا عادل"}
 function duaTextFor(owner,idx){
+  if(String(owner).indexOf("fr")===0){
+    var fp=pick3(DUA_SING_OPEN,DUA_SING_WISH,DUA_CLOSE,idx);
+    return DUA_SING_OPEN[fp[0]]+"، "+DUA_SING_WISH[fp[1]]+
+      " يا غالي، "+DUA_CLOSE[fp[2]]+" — "+member(owner).name}
   if(owner==="adel"){
     if(idx<400){var p=pick3(DUA_OPEN,DUA_MID,DUA_CLOSE,idx);
       return "يا أبنائي الأحباب، "+DUA_OPEN[p[0]]+" "+DUA_MID[p[1]]+" "+DUA_CLOSE[p[2]]+" — بابا عادل"}
@@ -548,7 +629,7 @@ function duaTextFor(owner,idx){
     return t+" — بابا عادل"}
   if(idx<400){var q=pick3(DUA_FATHER_OPEN,DUA_FATHER_MID,DUA_CLOSE,idx);
     return DUA_FATHER_OPEN[q[0]]+"، "+DUA_FATHER_MID[q[1]]+" "+(idx<200?"دائماً وأبداً بإذن الله":"في كل وقت وحين")+" "+childSign(owner)}
-  var sibs=MEMBERS.filter(function(x){return x.id!=="adel"&&x.id!==owner})
+  var sibs=BASE_MEMBERS.filter(function(x){return x.id!=="adel"&&x.id!==owner})
     .map(function(x){return x.id});
   if(idx<850){var n2=idx-400,sib=sibs[Math.floor(n2/150)],m2=n2%150;
     return SIBLING_DUA_OPEN[m2%15]+" يا "+member(sib).name+"، "+
@@ -582,7 +663,10 @@ function readyMakeCard(secKey,idx,owner){
     else if(secKey==="fawazir"){p=pick3(FAWAZIR,FAWAZIR_INTRO,FAWAZIR_CLOSE,bidx);
       text=FAWAZIR_INTRO[p[1]]+" "+FAWAZIR[p[0]][0]+" "+FAWAZIR_CLOSE[p[2]];
       answer=FAWAZIR[p[0]][1]}
-    text=MEMBER_INTRO[owner][(idx+oi)%5]+" "+text}
+    var intros=MEMBER_INTRO[owner]||
+      ["من "+member(owner).name+" إلى عائلتي:","أهديكم أنا "+member(owner).name+":",
+       "يا أغلى الناس، من "+member(owner).name+":"];
+    text=intros[(idx+oi)%intros.length]+" "+text}
   var pal=sec.pals[(idx*7+oi*3+secKey.length)%sec.pals.length];
   var gold=(idx+oi)%4===0;
   return{id:"rc9:"+owner+":"+secKey+":"+idx,owner:owner,sec:secKey,cat:sec.name,
@@ -610,7 +694,9 @@ function readyCardById(id){
     old.shape=READY_SHAPES[n%READY_SHAPES.length];old.font=READY_FONTS[n%3]}
   return old}
 
-function member(id){for(var i=0;i<MEMBERS.length;i++)if(MEMBERS[i].id===id)return MEMBERS[i];return {id:id,name:id,emoji:"👤",color:"#555"}}
+function member(id){for(var i=0;i<MEMBERS.length;i++)if(MEMBERS[i].id===id)return MEMBERS[i];
+  for(var j=0;j<FRIENDS.length;j++)if(FRIENDS[j].id===id)return FRIENDS[j];
+  return {id:id,name:id,emoji:"👤",color:"#555"}}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function $(id){return document.getElementById(id)}
 var toastTimer=null;
@@ -625,7 +711,8 @@ function isMember(id){return MEMBERS.some(function(m){return m.id===id})}
 if(!isMember(me))me="";
 function dmId(a,b){return "dm:"+[a,b].sort().join("-")}
 function convMembers(conv){
-  if(conv==="family")return MEMBERS.map(function(m){return m.id});
+  if(conv==="family")return MEMBERS.filter(function(m){
+    return inGroup(m.id)}).map(function(m){return m.id});
   return conv.slice(3).split("-");
 }
 function convTitle(conv){
@@ -799,7 +886,7 @@ function saveDeleted(){var keys=Object.keys(deletedIds).slice(-600),o={};
 function msgsOf(conv){try{var l=JSON.parse(lsGet("famMsgs_"+conv)||"[]");
   return Array.isArray(l)?l.filter(function(m){return m&&m.id&&!deletedIds[m.id]}):[]}catch(e){return []}}
 function saveMsgs(conv,list){lsSet("famMsgs_"+conv,JSON.stringify(list.slice(-300)))}
-function allConvs(){var out=["family"];
+function allConvs(){var out=inGroup(me)?["family"]:[];
   MEMBERS.forEach(function(m){if(m.id!==me)out.push(dmId(me,m.id))});return out}
 function findMsg(id){var found=null;
   allConvs().forEach(function(c){msgsOf(c).forEach(function(m){if(m.id===id)found={conv:c,m:m}})});
@@ -861,13 +948,14 @@ function b64ToBlob(b64,mime){var bin=atob(b64||""),bytes=new Uint8Array(bin.leng
 
 /* ---------- MQTT connection ---------- */
 function payloadBase(type){return {room:ROOM,type:type,from:me,deviceId:deviceId,at:Date.now()}}
-function publish(obj,retain){if(!me)return 0;
+function publishTo(obj,kind,retain){if(!me)return 0;
   var full=Object.assign(payloadBase(obj.type),obj);
   var enc=encodePayload(full),sent=0;
   clients.forEach(function(c){if(!c.connected||!c.ws||c.ws.readyState!==1)return;
     try{var pid=c.nextPid=(c.nextPid%65535)+1;
-      c.ws.send(mqttPubPkt(topic("all"),enc,pid,!!retain));sent++}catch(e){}});
+      c.ws.send(mqttPubPkt(topic(kind),enc,pid,!!retain));sent++}catch(e){}});
   return sent}
+function publish(obj,retain){return publishTo(obj,"all",retain)}
 function publishPresence(online){if(!me)return 0;
   var full=payloadBase("presence");full.online=!!online;
   var enc=encodePayload(full),sent=0;
@@ -899,11 +987,11 @@ function connectBroker(broker,index){
       parsed.packets.forEach(function(pkt){
         if(pkt.type===2){if(pkt.body.length>=2&&pkt.body[1]===0){
             client.connected=true;client.attempt=0;
-            var subs=[topic("all")];
-            MEMBERS.forEach(function(m){subs.push(topic("presence/"+m.id))});
+            var subs=[topic("all"),topic("presence/+"),topic("roster")];
             var pid=client.nextPid=(client.nextPid%65535)+1;
             try{ws.send(mqttSubPkt(pid,subs))}catch(e){}
-            publishPresence(true);flushOutbox();requestSync();renderHeader();renderMain();
+            publishPresence(true);if(isAdmin())publishRoster();
+            flushOutbox();requestSync();renderHeader();renderMain();
           }else{try{ws.close()}catch(e){}}}
         else if(pkt.type===3){var t=mqttReadStr(pkt.body,0);if(!t)return;
           var off=t.next,qos=(pkt.flags>>1)&3;
@@ -1095,6 +1183,7 @@ function handleFileChunk(obj){
       if(view==="chat"&&curConv===f.conv)renderMsgs(false);renderMain()}
     else toast("تعذر حفظ الملف على هذا الجهاز — حرّر مساحة ثم افتح المحادثة",8000)})}
 function handleSyncReq(obj){
+  if(isAdmin())publishRoster();
   if(obj.deleted)obj.deleted.forEach(function(id){
     if(!deletedIds[id]){deletedIds[id]=1;voiceDel(id)}});
   saveDeleted();
@@ -1211,6 +1300,7 @@ function handlePayload(obj){
         if(obj.conv)saveMsgs(obj.conv,msgsOf(obj.conv));
         if(view==="chat")renderMsgs(false);renderMain()}break;
     case "syncReq": handleSyncReq(obj);break;
+    case "roster": applyRoster(obj);break;
     case "vchunk": handleVoiceChunk(obj);break;
     case "vreq": {var f3=findMsg(obj.id);
       if(f3&&f3.m.kind==="voice")publishVoiceChunks(f3.m);break}
@@ -1881,7 +1971,7 @@ function presenceText(id){
   if(!p||!p.at)return "⚪ غير متصل بعد";
   return "آخر ظهور "+fmtDay(p.at)+" الساعة "+fmtTime(p.at)}
 function onlineNames(){return MEMBERS.filter(function(m){
-  return m.id!==me&&isOnline(m.id)}).map(function(m){return m.name})}
+  return m.id!==me&&inGroup(m.id)&&isOnline(m.id)}).map(function(m){return m.name})}
 function onlineCount(){return onlineNames().length}
 function renderHeader(){
   var h=$("hdr");
@@ -1894,12 +1984,14 @@ function renderHeader(){
     h.innerHTML='<button class="hbtn" onclick="goBack()" title="رجوع للصفحة السابقة">➡️</button>'+
       '<div style="flex:1"><div class="ttl">'+esc(convTitle(curConv))+'</div>'+
       '<div class="sub">'+esc(sub)+"</div></div>"+
+      (curConv==="family"&&isAdmin()?
+        '<button class="hbtn" onclick="showAdminPanel()" title="إدارة الجروب والأصدقاء — أنت الأدمن">👑</button>':"")+
       '<button class="hbtn" onclick="startCall(curConv,false)" title="اتصال صوتي">📞</button>'+
       '<button class="hbtn" onclick="startCall(curConv,true)" title="اتصال فيديو">📹</button>';
   }else{
     h.innerHTML='<div style="flex:1"><div class="ttl">👨‍👩‍👧‍👦 عائلة عادل</div>'+
       '<div class="sub">'+(anyConnected()?"🟢 متصل":"🟡 جارٍ الاتصال...")+
-      (me?" — أنت "+esc(member(me).name):"")+"</div></div>"+
+      (me?" — أنت "+esc(member(me).name)+(isAdmin()?" 👑 الأدمن":""):"")+"</div></div>"+
       '<button class="updbtn'+(updNew?" new":"")+'" id="updBtn" onclick="checkUpdate(true)" title="تحديث التطبيق">'+(updNew?"🔄 تحديث جديد":"🔄 تحديث")+'</button>'+
       '<button class="hbtn" onclick="showMenu()" title="القائمة">⋮</button>';
   }}
@@ -2030,6 +2122,8 @@ function showMenu(){
    "<p>أنت على هذا الجهاز: <b>"+esc(member(me).name)+"</b></p>"+
    '<button class="pick" onclick="closeMenu();startCall(\'family\',false)">📞 اتصال صوتي بالعائلة كلها</button>'+
    '<button class="pick" onclick="closeMenu();startCall(\'family\',true)">📹 اتصال فيديو بالعائلة كلها</button>'+
+   (isAdmin()?
+     '<button class="pick" onclick="showAdminPanel()">👑 إدارة العائلة والأصدقاء — أنت الأدمن الوحيد</button>':"")+
    '<button class="pick" onclick="showNotifySettings()">🔔 الإشعارات ونغمة الرسائل</button>'+
    '<button class="pick" onclick="showMediaHelp()">🎤📷 إصلاح الميكروفون والكاميرا</button>'+
    '<button class="pick" onclick="closeMenu();showPicker(true)">👤 تغيير من أنا على هذا الجهاز</button>'+
@@ -2170,12 +2264,156 @@ function runMediaTest(){
           autoGainControl:false}).then(retry).catch(retry);
       }else retry();
     })})})}
+
+/* ===== admin only: add friend / control the group (Adel alone) ===== */
+var FRIEND_COLORS=["#00838f","#2e7d32","#c62828","#4527a0","#ad1457","#ef6c00","#1565c0","#6a1b9a"];
+function showAdminPanel(){
+  if(!isAdmin()){toast("👑 الإدارة لبابا عادل فقط",5000);return}
+  var h="<h2>👑 إدارة العائلة والأصدقاء</h2>"+
+   "<p style='font-size:15.5px;line-height:1.9'>أنت <b>الأدمن الوحيد</b> يا بابا عادل: "+
+   "أنت وحدك تضيف صديقاً، وتقرر يدخل جروب العائلة أم لا، "+
+   "وتخرج من تشاء من الجروب أو تعيده. هذا الخيار لا يظهر عند أحد غيرك.</p>"+
+   "<p style='font-weight:900;margin:12px 0 4px'>➕ إضافة صديق جديد:</p>"+
+   '<input id="frName" type="text" maxlength="40" placeholder="اسم الصديق" '+
+   'style="width:100%;border:2px solid #b2dfdb;border-radius:14px;padding:12px 14px;'+
+   'font-size:17px;font-family:inherit;outline:none;margin:4px 0">'+
+   '<input id="frEmoji" type="text" maxlength="4" value="👤" placeholder="رمز" '+
+   'style="width:100%;border:2px solid #b2dfdb;border-radius:14px;padding:12px 14px;'+
+   'font-size:17px;font-family:inherit;outline:none;margin:4px 0">'+
+   '<label style="display:flex;align-items:center;gap:10px;font-size:16.5px;'+
+   'font-weight:800;padding:10px 2px;cursor:pointer">'+
+   '<input id="frInGroup" type="checkbox" checked style="width:24px;height:24px">'+
+   'إضافته إلى جروب العائلة أيضاً</label>'+
+   '<button class="bigbtn" onclick="addFriend()">👥 إضافة الصديق</button>'+
+   "<p style='font-weight:900;margin:16px 0 4px'>👨‍👩‍👧‍👦 أعضاء الجروب والتحكم فيهم:</p>";
+  MEMBERS.forEach(function(m){
+    var inside=inGroup(m.id),isFr=String(m.id).indexOf("fr")===0;
+    h+='<div style="border:2px solid #e0e0e0;border-radius:14px;padding:10px 12px;margin:8px 0">'+
+      '<div style="display:flex;align-items:center;gap:10px">'+
+      '<span class="av" style="background:'+m.color+';width:46px;height:46px;font-size:24px">'+m.emoji+"</span>"+
+      '<b style="font-size:17px;flex:1">'+esc(m.name)+
+      (isFr?' <span style="color:#00838f;font-size:13px">صديق</span>':"")+"</b>"+
+      '<span style="font-size:13.5px;font-weight:800;color:'+(inside?"#128c7e":"#b71c1c")+'">'+
+      (inside?"في الجروب ✅":"خارج الجروب 🚫")+"</span></div>";
+    if(m.id===ADMIN_ID)
+      h+='<p style="margin:8px 0 2px;color:#075e54;font-weight:800">👑 الأدمن — دائماً في الجروب</p>';
+    else{
+      h+='<button class="pick" onclick="toggleGroup(\''+m.id+'\')">'+
+        (inside?"🚫 إخراج من الجروب":"✅ إضافة إلى الجروب")+"</button>";
+      if(isFr)
+        h+='<button class="pick" onclick="removeFriend(\''+m.id+'\')">'+
+          "🗑️ حذف الصديق نهائياً من العائلة</button>";
+    }
+    h+="</div>"});
+  h+='<button class="bigbtn gray" onclick="closeMenu()">إغلاق</button>';
+  $("menuCard").innerHTML=h;$("menuModal").style.display="flex";
+  menuLayer="admin";navPush("admin",function(){showMenu()})}
+function addFriend(){
+  if(!isAdmin()){toast("👑 إضافة صديق لبابا عادل فقط",5000);return null}
+  var nameEl=$("frName"),name=nameEl?String(nameEl.value||"").trim():"";
+  if(name.length<2){toast("اكتب اسم الصديق أولاً 👥",5000);return null}
+  if(MEMBERS.some(function(m){return m.name===name})){
+    toast("هذا الاسم موجود أصلاً في العائلة",5000);return null}
+  var emojiEl=$("frEmoji"),emoji=emojiEl?String(emojiEl.value||"").trim():"";
+  var grpEl=$("frInGroup"),inGrp=grpEl?!!grpEl.checked:true;
+  var friend={id:"fr"+randId(9),name:name.slice(0,40),
+    emoji:(emoji||"👤").slice(0,4),
+    color:FRIEND_COLORS[FRIENDS.length%FRIEND_COLORS.length],deleted:false};
+  FRIENDS.push(friend);rebuildMembers();
+  var g=groupIds();
+  if(inGrp&&g.indexOf(friend.id)<0)g.push(friend.id);
+  GROUP_IDS=g;
+  adminCommit("👑 أضاف بابا عادل "+friend.emoji+" "+friend.name+
+    (inGrp?" إلى جروب العائلة 👨‍👩‍👧‍👦":" صديقاً للعائلة"));
+  showFriendInvite(friend,inGrp);
+  return friend}
+function friendInviteCode(friend,inGrp){
+  return "FAM1."+encodePayload({room:ROOM,type:"invite",id:friend.id,name:friend.name,
+    emoji:friend.emoji,color:friend.color,inGroup:!!inGrp})}
+function showFriendInvite(friend,inGrp){
+  if(!isAdmin())return;
+  var code=friendInviteCode(friend,inGrp);
+  var h="<h2>✅ أُضيف "+esc(friend.name)+"</h2>"+
+   "<p style='font-size:16px;line-height:1.95'>أعطِ صديقك التطبيق، ثم أعطه "+
+   "<b>كود الدعوة</b> هذا. أول مرة يفتح التطبيق يضغط "+
+   "«👥 أنا صديق أضافني بابا عادل» ويلصق الكود، فيدخل باسمه "+
+   (inGrp?"وداخل جروب العائلة.":"ويراسل العائلة فردياً، دون دخول الجروب.")+
+   "<br>📱 أندرويد: <b>https://adel-sound.github.io/Adel-Family.apk</b>"+
+   "<br>🌐 آيفون/متصفح: <b>https://adel-sound.github.io/family/</b></p>"+
+   '<textarea id="frCode" readonly rows="4" style="width:100%;border:2px solid #b2dfdb;'+
+   'border-radius:14px;padding:12px;font-size:14px;font-family:inherit;direction:ltr;'+
+   'text-align:left;word-break:break-all">'+esc(code)+"</textarea>"+
+   '<button class="bigbtn" onclick="copyFriendCode()">📋 نسخ كود الدعوة</button>'+
+   '<button class="bigbtn gray" onclick="showAdminPanel()">رجوع للإدارة</button>';
+  $("menuCard").innerHTML=h;$("menuModal").style.display="flex";
+  var codeEl=$("frCode");if(codeEl)codeEl.value=code;
+  menuLayer="admin"}
+function copyFriendCode(){
+  var el=$("frCode");if(!el)return;
+  try{navigator.clipboard.writeText(el.value).then(function(){
+    toast("📋 نُسخ كود الدعوة — أرسله لصديقك",5000)})}
+  catch(e){try{el.select();document.execCommand("copy");
+    toast("📋 نُسخ كود الدعوة",5000)}catch(x){toast("انسخ الكود يدوياً",5000)}}}
+function toggleGroup(id){
+  if(!isAdmin()){toast("👑 التحكم في الجروب لبابا عادل فقط",5000);return false}
+  if(id===ADMIN_ID){toast("👑 أنت الأدمن — دائماً في الجروب",5000);return false}
+  if(!isMember(id))return false;
+  var g=groupIds(),inside=g.indexOf(id)>=0;
+  GROUP_IDS=inside?g.filter(function(x){return x!==id}):g.concat([id]);
+  adminCommit(inside?
+    "👑 أخرج بابا عادل "+member(id).emoji+" "+member(id).name+" من جروب العائلة":
+    "👑 أعاد بابا عادل "+member(id).emoji+" "+member(id).name+" إلى جروب العائلة 👨‍👩‍👧‍👦");
+  toast(inside?"🚫 أُخرج "+member(id).name+" من الجروب":
+    "✅ أُضيف "+member(id).name+" إلى الجروب",5000);
+  showAdminPanel();
+  return true}
+function removeFriend(id,force){
+  if(!isAdmin()){toast("👑 حذف صديق لبابا عادل فقط",5000);return false}
+  var f=null;FRIENDS.forEach(function(x){if(x.id===id)f=x});
+  if(!f||f.deleted)return false;
+  if(!force&&typeof confirm==="function"&&
+     !confirm("حذف "+f.name+" نهائياً من عائلة عادل؟"))return false;
+  f.deleted=true;
+  GROUP_IDS=groupIds().filter(function(x){return x!==id});
+  adminCommit("👑 حذف بابا عادل الصديق "+f.emoji+" "+f.name+" من العائلة");
+  toast("🗑️ حُذف "+f.name+" نهائياً",5000);
+  showAdminPanel();
+  return true}
+function showInviteEntry(){
+  var box=$("inviteBox");if(!box)return;
+  box.innerHTML=
+   '<textarea id="inviteCode" rows="3" placeholder="الصق كود الدعوة الذي أعطاك إياه بابا عادل" '+
+   'style="width:100%;border:2px solid #b2dfdb;border-radius:14px;padding:12px;'+
+   'font-size:15px;font-family:inherit;direction:ltr;text-align:left;margin-top:6px"></textarea>'+
+   '<button class="bigbtn" onclick="joinWithCode()">✅ دخول باسمي</button>'}
+function joinWithCode(code){
+  var el=$("inviteCode");
+  code=String(code||(el?el.value:"")||"").trim();
+  if(code.indexOf("FAM1.")!==0){toast("الكود غير صحيح — انسخه كاملاً كما أعطاك بابا عادل",6000);return false}
+  var obj=decodePayload(code.slice(5));
+  var friend=obj?cleanFriend(obj):null;
+  if(!friend||obj.type!=="invite"){
+    toast("الكود غير صحيح — انسخه كاملاً كما أعطاك بابا عادل",6000);return false}
+  var exists=false;
+  FRIENDS.forEach(function(f){if(f.id===friend.id){exists=true;
+    f.name=friend.name;f.emoji=friend.emoji;f.color=friend.color;f.deleted=false}});
+  if(!exists)FRIENDS.push(friend);
+  rebuildMembers();
+  var g=groupIds();
+  if(obj.inGroup&&g.indexOf(friend.id)<0)g.push(friend.id);
+  if(!obj.inGroup)g=g.filter(function(x){return x!==friend.id});
+  GROUP_IDS=g;saveRoster();
+  pickMe(friend.id);
+  return true}
+
 function showPicker(change){pickerChange=!!change;
   var h="";
   MEMBERS.forEach(function(m){
     h+='<button class="pick'+(me===m.id?" sel":"")+'" onclick="pickMe(\''+m.id+'\')">'+
       '<span class="av" style="background:'+m.color+';width:48px;height:48px;font-size:25px">'+m.emoji+"</span>"+
       esc(m.name)+'<span class="chk">✓</span></button>'});
+  h+='<button class="pick" onclick="showInviteEntry()">👥 أنا صديق أضافني بابا عادل — عندي كود الدعوة</button>'+
+     '<div id="inviteBox"></div>';
   $("pickList").innerHTML=h;$("pickModal").style.display="flex";
   navPush("picker",change?function(){showMenu()}:null)}
 function pickMe(id){me=id;lsSet("famMe",id);
