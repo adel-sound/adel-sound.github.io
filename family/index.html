@@ -121,6 +121,31 @@ header .sub{font-size:12px;opacity:.9}
 .readyCard.sticker .readyAns{background:rgba(38,50,56,.85);color:#fff}
 .stickerDeco{position:absolute;inset:0;z-index:0;pointer-events:none}
 .stickerDeco svg{width:100%;height:100%;display:block}
+/* v15 emoji: fully transparent, nothing behind the words at all —
+   only big shiny coloured calligraphy, flowers far away at the
+   extreme corners, never touching a letter */
+.readyWrap.emojiWrap{filter:none}
+.readyCard.emoji{background:transparent!important;box-shadow:none;overflow:visible;clip-path:none!important;border-radius:0;padding:17% 16%}
+.readyCard.emoji:before,.readyCard.emoji:after{display:none}
+.readyCard.emoji .readyTxt{font-size:24px;line-height:1.65;text-shadow:0 1px 0 rgba(255,255,255,.9),0 3px 7px rgba(0,0,0,.30)}
+.readyCard.emoji .readyTxt.long{font-size:19.5px;line-height:1.6}
+.readyCard.emoji .readyTxt.xlong{font-size:16px;line-height:1.55}
+.readyCard.emoji .readyCat{background:rgba(255,255,255,.55);border-color:rgba(146,96,0,.4);color:#5c3a00;text-shadow:none}
+.readyCard.emoji .readyAns{background:rgba(38,50,56,.85);color:#fff}
+/* v15 glass: transparent glass background with a diagonal shine,
+   thin white edge, soft shadow, inside the aesthetic shapes */
+.readyCard.glass{color:#263238;backdrop-filter:blur(7px) saturate(1.5);-webkit-backdrop-filter:blur(7px) saturate(1.5);box-shadow:inset 0 0 0 2px rgba(255,255,255,.8),inset 0 18px 34px rgba(255,255,255,.5),inset 0 -22px 34px rgba(255,255,255,.2),0 6px 18px rgba(0,0,0,.18)}
+.readyCard.glass:after{background:linear-gradient(115deg,transparent 28%,rgba(255,255,255,.6) 45%,transparent 62%)}
+.readyCard.glass .readyTxt{font-size:21px;line-height:1.6;text-shadow:0 1px 0 rgba(255,255,255,.95)}
+.readyCard.glass .readyTxt.long{font-size:17.5px;line-height:1.55}
+.readyCard.glass .readyTxt.xlong{font-size:15px;line-height:1.5}
+.readyCard.glass.sh-car .readyTxt,.readyCard.glass.sh-tree .readyTxt,.readyCard.glass.sh-house .readyTxt,.readyCard.glass.sh-sea .readyTxt,.readyCard.glass.sh-mosque .readyTxt,.readyCard.glass.sh-flower .readyTxt,.readyCard.glass.sh-book .readyTxt,.readyCard.glass.sh-sun .readyTxt,.readyCard.glass.sh-frame .readyTxt,.readyCard.glass.sh-heart .readyTxt{font-size:16.5px;line-height:1.55}
+.readyCard.glass.sh-car .readyTxt.long,.readyCard.glass.sh-tree .readyTxt.long,.readyCard.glass.sh-house .readyTxt.long,.readyCard.glass.sh-sea .readyTxt.long,.readyCard.glass.sh-mosque .readyTxt.long,.readyCard.glass.sh-flower .readyTxt.long,.readyCard.glass.sh-book .readyTxt.long,.readyCard.glass.sh-sun .readyTxt.long,.readyCard.glass.sh-frame .readyTxt.long,.readyCard.glass.sh-heart .readyTxt.long{font-size:15px;line-height:1.5}
+.readyCard.glass.sh-car .readyTxt.xlong,.readyCard.glass.sh-tree .readyTxt.xlong,.readyCard.glass.sh-house .readyTxt.xlong,.readyCard.glass.sh-sea .readyTxt.xlong,.readyCard.glass.sh-mosque .readyTxt.xlong,.readyCard.glass.sh-flower .readyTxt.xlong,.readyCard.glass.sh-book .readyTxt.xlong,.readyCard.glass.sh-sun .readyTxt.xlong,.readyCard.glass.sh-frame .readyTxt.xlong,.readyCard.glass.sh-heart .readyTxt.xlong{font-size:13px;line-height:1.45}
+.readyCard.glass .readyCat{background:rgba(255,255,255,.65);border-color:rgba(146,96,0,.45);color:#5c3a00;text-shadow:none}
+.readyCard.glass .readyAns{background:rgba(38,50,56,.85);color:#fff}
+.farDeco{position:absolute;inset:0;z-index:0;pointer-events:none}
+.farDeco svg{width:100%;height:100%;display:block}
 .f-naskh{font-family:"Traditional Arabic","Amiri","Noto Naskh Arabic","Geeza Pro",serif}
 .f-ruqaa{font-family:"Aref Ruqaa","Traditional Arabic","Noto Naskh Arabic",serif;font-weight:700}
 .f-andalusi{font-family:"Andalus","Traditional Arabic","Amiri","Noto Naskh Arabic",serif;letter-spacing:.2px}
@@ -245,7 +270,7 @@ header .sub{font-size:12px;opacity:.9}
    with the room key). Calls are WebRTC mesh: media flows directly
    between devices, encrypted by WebRTC (DTLS-SRTP). No phone
    numbers, no accounts; messages live only on the family devices. */
-var APP_VERSION=14;
+var APP_VERSION=15;
 var updNew=false;
 var ROOM="b418e6f3f86433269598700f53771378";
 var MEMBERS=[
@@ -849,9 +874,31 @@ function stickerText(secKey,idx,owner,oi){
   return{text:pre+" "+core.text+
     stickerSuffix(secKey,owner,Math.floor(n/10)%10,variant),
     source:core.source||"",answer:core.answer||""}}
+/* ===== v15: +1000 fully-transparent emoji +1000 glass models in
+   EVERY picker section (idx 2000..2999 transparent, 3000..3999
+   glass), on top of the 2000 from before = 4000 per section,
+   equal counts for baba and all four children, no shared text.
+   Same mixed-radix uniqueness as the sticker models; the closing
+   mark (🫧 transparent / 💎 glass) keeps every new text different
+   from every older model and from the other design. */
+function emojiSuffix(secKey,owner,j,glass){
+  var sign=stickerSign(secKey,owner),name=member(owner).name;
+  var mark=glass?" 💎":" 🫧";
+  var list=[""," "+sign," دائماً"," "+sign+" دائماً"," يا أغلى الناس",
+    " حفظكم الله"," — محبكم "+name," في كل وقت وحين",
+    " آمين يا رب العالمين"," بكل محبة"];
+  return list[j%list.length]+mark}
+function emojiText(secKey,idx,owner,oi,glass){
+  var local=idx-(glass?3000:2000);
+  var n=local*15+(oi%15);
+  var pre=(STICKER_PRE[secKey]||STICKER_PRE.duaJamila)[n%10];
+  var core=stickerCore(secKey,Math.floor(n/100));
+  return{text:pre+" "+core.text+
+    emojiSuffix(secKey,owner,Math.floor(n/10)%10,glass),
+    source:core.source||"",answer:core.answer||""}}
 function readyMakeCard(secKey,idx,owner,legacy){
   var sec=readySection(secKey);
-  if(!sec||idx<0||idx>=2000||(secKey==="dua"&&idx>=1000))return null;
+  if(!sec||idx<0||idx>=4000||(secKey==="dua"&&idx>=1000))return null;
   owner=isMember(owner)?owner:(isMember(me)?me:"adel");
   var oi=MEMBERS.map(function(x){return x.id}).indexOf(owner);
   var bidx=(idx+oi*137)%1000; /* each member cycles the pools differently */
@@ -859,8 +906,13 @@ function readyMakeCard(secKey,idx,owner,legacy){
   /* v14: models 1000..1999 in every picker section (and all of
      «أدعية جميلة») are sticker-style; the first 1000 stay exactly
      as they were so sent cards never change */
-  var sticker=!legacy&&secKey!=="dua"&&(secKey==="duaJamila"||idx>=1000);
-  if(sticker){var st=stickerText(secKey,idx,owner,oi);
+  var sticker=!legacy&&secKey!=="dua"&&idx<2000&&
+    (secKey==="duaJamila"||idx>=1000);
+  var emoji=!legacy&&secKey!=="dua"&&idx>=2000&&idx<3000;
+  var glass=!legacy&&secKey!=="dua"&&idx>=3000;
+  if(emoji||glass){var em=emojiText(secKey,idx,owner,oi,glass);
+    text=em.text;source=em.source||"";answer=em.answer||""}
+  else if(sticker){var st=stickerText(secKey,idx,owner,oi);
     text=st.text;source=st.source||"";answer=st.answer||""}
   else if(secKey==="dua"){text=duaTextFor(owner,idx)}
   else if(secKey==="duaFamily"){text=duaFamilyText(owner,idx)}
@@ -892,7 +944,7 @@ function readyMakeCard(secKey,idx,owner,legacy){
     text=intros[(idx+oi)%intros.length]+" "+text}
   var pal=sec.pals[(idx*7+oi*3+secKey.length)%sec.pals.length];
   var gold=(idx+oi)%4===0;
-  var card={id:(legacy?"rc9:":sticker?"rc14:":"rc13:")+owner+":"+secKey+":"+idx,
+  var card={id:(legacy?"rc9:":(emoji||glass)?"rc15:":sticker?"rc14:":"rc13:")+owner+":"+secKey+":"+idx,
     owner:owner,sec:secKey,cat:sec.name,
     idx:idx,text:text,answer:answer,source:source,gold:gold,
     font:READY_FONTS[(idx+oi)%3],
@@ -900,7 +952,16 @@ function readyMakeCard(secKey,idx,owner,legacy){
     shape:(legacy?READY_SHAPES_OLD:READY_SHAPES)
       [(idx+oi*3+secKey.length)%(legacy?READY_SHAPES_OLD:READY_SHAPES).length],
     rgb1:gold?[255,236,170]:pal[0],rgb2:gold?[212,160,32]:pal[1]};
-  if(sticker){
+  if(emoji||glass){
+    card.style=glass?"glass":"emoji";
+    card.deco=(idx+oi)%4; /* far flowers / leaves / crescent / rose */
+    card.tint=(idx*3+oi)%6;
+    var gtints=[[[255,255,255],[255,224,178]],[[252,228,236],[248,187,217]],
+      [[232,245,233],[200,230,201]],[[227,242,253],[187,222,251]],
+      [[243,229,245],[225,190,231]],[[255,255,255],[255,204,128]]];
+    var glight=gold?[[255,248,225],[255,213,79]]:gtints[card.tint];
+    card.rgb1=glight[0];card.rgb2=glight[1]}
+  else if(sticker){
     card.style="sticker";
     card.deco=(idx+oi)%4; /* flower / leaves / crescent / rose */
     card.tint=(idx*3+oi)%6;
@@ -916,11 +977,13 @@ function readySectionCards(secKey,owner){
   owner=isMember(owner)?owner:(isMember(me)?me:"adel");
   var key=owner+":"+secKey;
   if(READY_CACHE[key])return READY_CACHE[key];
-  var count=secKey==="dua"?1000:2000;
+  var count=secKey==="dua"?1000:4000;
   var list=[];for(var i=0;i<count;i++)list.push(readyMakeCard(secKey,i,owner));
   READY_CACHE[key]=list;return list}
 function readyCardById(id){
   if(!id)return null;
+  if(id.indexOf("rc15:")===0){var p15=id.split(":");
+    return readyMakeCard(p15[2],parseInt(p15[3],10),p15[1])}
   if(id.indexOf("rc14:")===0){var p14=id.split(":");
     return readyMakeCard(p14[2],parseInt(p14[3],10),p14[1])}
   if(id.indexOf("rc13:")===0){var p13=id.split(":");
@@ -1838,6 +1901,36 @@ function stickerDecoHtml(deco){
   else inner=flower(10,10,6,pink,gold)+flower(90,10,6,soft,gold)+
     flower(10,90,6,soft,gold)+flower(90,90,6,pink,gold)+leaves(22,96,1)+leaves(78,96,-1);
   return '<div class="stickerDeco"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+inner+'</svg></div>'}
+/* v15 flowers FAR from the words: small flowers only at the extreme
+   corners (5%/95%), text padded well inside, so no flower touches
+   or covers any letter — as Adel stressed three times */
+function farDecoHtml(deco){
+  var pink="rgba(236,64,122,.9)",rose="rgba(216,27,96,.92)",
+      leaf="rgba(46,125,50,.9)",gold="rgba(212,160,32,.95)",
+      soft="rgba(244,143,177,.85)";
+  function flower(cx,cy,r,c1,c2){var s="";
+    for(var a=0;a<6;a++){var t=a*Math.PI/3;
+      s+='<circle cx="'+(cx+Math.cos(t)*r).toFixed(1)+'" cy="'+
+        (cy+Math.sin(t)*r).toFixed(1)+'" r="'+(r*.72).toFixed(1)+
+        '" fill="'+c1+'"/>'}
+    return s+'<circle cx="'+cx+'" cy="'+cy+'" r="'+(r*.55).toFixed(1)+
+      '" fill="'+c2+'"/>'}
+  function leafAt(x,y,flip){return '<path d="M'+x+' '+y+' q'+(6*flip)+
+    ' -7 '+(12*flip)+' -8 q-1 7 -7 10 q-4 1 -5 -2" fill="'+leaf+'"/>'}
+  var inner="";
+  if(deco===1)inner=leafAt(2,10,1)+leafAt(98,10,-1)+leafAt(2,96,1)+
+    leafAt(98,96,-1)+flower(50,4,3,soft,gold);
+  else if(deco===2)inner='<path d="M94 2 a8 8 0 1 0 6 12 a10 10 0 1 1 -6 -12" fill="'+gold+'"/>'+
+    flower(5,5,3.6,soft,gold)+flower(5,95,3.6,pink,gold)+flower(95,95,3.6,soft,gold);
+  else if(deco===3)inner=flower(5,5,4,rose,gold)+flower(95,5,4,pink,gold)+
+    flower(5,95,4,pink,gold)+flower(95,95,4,rose,gold);
+  else inner=flower(5,5,4,pink,gold)+flower(95,5,4,soft,gold)+
+    flower(5,95,4,soft,gold)+flower(95,95,4,pink,gold);
+  return '<div class="farDeco"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+inner+'</svg></div>'}
+function glassBg(card){
+  var a=card.rgb1||[255,255,255],b=card.rgb2||[255,224,178];
+  return "linear-gradient(150deg,rgba(255,255,255,.55),rgba("+
+    a.join(",")+",.28) 45%,rgba("+b.join(",")+",.38))"}
 var STICKER_WORD_COLORS=["#c62828","#1565c0","#2e7d32","#ef6c00",
   "#6a1b9a","#00838f","#ad1457","#4527a0"];
 function stickerTextHtml(card){
@@ -1851,15 +1944,22 @@ function readyCardHtml(card,opts){
   var len=card.text.length;
   var cls="readyTxt"+(len>150?" xlong":len>85?" long":"");
   var sticker=card.style==="sticker";
-  var h='<div class="readyWrap"><div class="readyCard sh-'+(card.shape||"square")+
-    (card.gold?" gold":"")+(sticker?" sticker":"")+
-    '" style="background:'+readyBg(card)+
-    '">'+readyDecoHtml(card.shape)+(sticker?stickerDecoHtml(card.deco):"")+
-    '<div class="readySym">'+card.sym+
-    '</div><div class="'+cls+" "+(card.font||"f-naskh")+'">'+
-    (sticker?stickerTextHtml(card):esc(card.text))+"</div>";
+  var emoji=card.style==="emoji",glass=card.style==="glass";
+  var coloured=sticker||emoji||glass;
+  var h='<div class="readyWrap'+(emoji?" emojiWrap":"")+
+    '"><div class="readyCard sh-'+(card.shape||"square")+
+    (card.gold&&!emoji?" gold":"")+(sticker?" sticker":"")+
+    (emoji?" emoji":"")+(glass?" glass":"")+
+    '" style="background:'+(emoji?"transparent":glass?glassBg(card):readyBg(card))+
+    '">'+(emoji?"":readyDecoHtml(card.shape))+
+    (sticker?stickerDecoHtml(card.deco):"")+
+    ((emoji||glass)?farDecoHtml(card.deco):"")+
+    (emoji||glass?"":'<div class="readySym">'+card.sym+"</div>")+
+    '<div class="'+cls+" "+(card.font||"f-naskh")+'">'+
+    (coloured?stickerTextHtml(card):esc(card.text))+"</div>";
   if(card.source)h+='<div class="readyCat">'+esc(card.source)+"</div>";
-  else h+='<div class="readyCat">'+esc(card.cat)+"</div>";
+  else if(!emoji)h+='<div class="readyCat">'+
+    esc(glass?"🫧 زجاجي — "+card.cat:card.cat)+"</div>";
   if(card.answer){
     if(opts.mine)h+='<div class="readyAns">🔑 الحل (لك وحدك): '+esc(card.answer)+
       (opts.msgId?' <button onclick="revealRiddle(\''+opts.msgId+'\')">📤 أرسل الحل</button>':"")+"</div>";
@@ -1892,11 +1992,11 @@ function renderReadyCards(){
   readyShown=0;
   $("readyGrid").innerHTML="";
   $("readyCount").textContent=(readyCat==="الكل"?
-    arDigits(mySecs.length*2000)+" نموذج خاصة بـ"+member(me).name+
-    " — ٢٠٠٠ في كل قسم من "+arDigits(mySecs.length)+
-    " أقسام، منها ١٠٠٠ بأسلوب الملصقات المزخرف، مختلفة عن باقي العائلة":
-    "٢٠٠٠ نموذج في قسم "+readyCat+" خاصة بـ"+member(me).name+
-    " — منها ١٠٠٠ بأسلوب الملصقات المزخرف")+
+    arDigits(mySecs.length*4000)+" نموذج خاصة بـ"+member(me).name+
+    " — ٤٠٠٠ في كل قسم من "+arDigits(mySecs.length)+
+    " أقسام، منها ١٠٠٠ إيموجي شفاف تماماً و١٠٠٠ زجاجي و١٠٠٠ ملصقات، مختلفة عن باقي العائلة":
+    "٤٠٠٠ نموذج في قسم "+readyCat+" خاصة بـ"+member(me).name+
+    " — منها ١٠٠٠ إيموجي شفاف تماماً و١٠٠٠ زجاجي و١٠٠٠ ملصقات")+
     (q?" — وجدنا "+readyList.length:"")+" — اضغط أي نموذج فيُرسل فوراً";
   readyMore()}
 function readyMore(){
