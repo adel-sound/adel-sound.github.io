@@ -272,7 +272,7 @@ header .sub{font-size:12px;opacity:.9}
    with the room key). Calls are WebRTC mesh: media flows directly
    between devices, encrypted by WebRTC (DTLS-SRTP). No phone
    numbers, no accounts; messages live only on the family devices. */
-var APP_VERSION=19;
+var APP_VERSION=20;
 var updNew=false;
 var ROOM="b418e6f3f86433269598700f53771378";
 var MEMBERS=[
@@ -1255,7 +1255,7 @@ function goBack(fromPop){
       minimizeCall();
     }else{ /* menu layers */
       $("menuModal").style.display="none";
-      menuLayer=(t.name==="notify"||t.name==="mediahelp")?"menu":"";
+      menuLayer=(t.name==="notify"||t.name==="mediahelp"||t.name==="diag")?"menu":"";
       if(t.restore)t.restore();
     }
     break}
@@ -1379,7 +1379,7 @@ function connectBroker(broker,index){
             var subs=[topic("all"),topic("presence/+"),topic("roster"),topic("push/+")];
             var pid=client.nextPid=(client.nextPid%65535)+1;
             try{ws.send(mqttSubPkt(pid,subs))}catch(e){}
-            publishPresence(true);if(isAdmin())publishRoster();publishPushSub();publish({type:"pushReq"});
+            publishPresence(true);if(isAdmin())publishRoster();ensurePushSubscription(false);publishPushSub();publish({type:"pushReq"});ackLastPushSeen();
             flushOutbox();requestSync();renderHeader();renderMain();
           }else{try{ws.close()}catch(e){}}}
         else if(pkt.type===3){var t=mqttReadStr(pkt.body,0);if(!t)return;
@@ -1408,7 +1408,8 @@ function startNet(){if(started||!me)return;started=true;
   window.addEventListener("online",function(){restartNet()});
   document.addEventListener("visibilitychange",function(){
     if(document.hidden){publishPresence(false);updateAppBadge()}
-    else{publishPresence(true);flushOutbox();requestSync();updateAppBadge()}});
+    else{publishPresence(true);flushOutbox();requestSync();updateAppBadge();
+      ensurePushSubscription(false);ackLastPushSeen()}});
   window.addEventListener("pagehide",function(){publishPresence(false);updateAppBadge()});
   window.addEventListener("beforeunload",function(){publishPresence(false)});
   setInterval(function(){flushOutbox()},45000);
@@ -1607,29 +1608,94 @@ var myPushSub=null;try{myPushSub=JSON.parse(lsGet("famMyPushSub")||"null")}catch
 function b64uToBytes(s){return b64ToBytes(s)}
 function bytesToB64u(bytes){return bytesToB64(bytes)}
 function savePushSubs(){lsSet("famPushSubs",JSON.stringify(pushSubs))}
+/* v20 push health: every failure is recorded (shown in the
+   diagnostics screen) instead of being swallowed, the subscription
+   is re-checked/re-published on every open, and sending retries
+   several ways. Root cause found in v19: the encrypted push body
+   was sent to Android as base64url without padding while Java
+   decoded it with Base64.DEFAULT, so virtually every Android-sent
+   push to the closed tablet was corrupted/rejected silently. */
+var pushDiag={lastError:lsGet("famPushError")||"",
+  lastPublishAt:parseInt(lsGet("famPushPubAt")||"0",10)||0,
+  lastAckAt:parseInt(lsGet("famPushAckAt")||"0",10)||0,
+  lastSentAt:parseInt(lsGet("famPushSentAt")||"0",10)||0,
+  lastRelayAck:lsGet("famPushRelayAck")||""};
+var pushSeenBy={};try{pushSeenBy=JSON.parse(lsGet("famPushSeenBy")||"{}")}catch(e){pushSeenBy={}}
+function pushNoteError(msg){try{
+  pushDiag.lastError=String(msg||"")+" ("+fmtDay(Date.now())+" "+fmtTime(Date.now())+")";
+  lsSet("famPushError",pushDiag.lastError)}catch(e){}}
+function bytesToB64Std(bytes){var bin="";
+  for(var i=0;i<bytes.length;i+=8192)
+    bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+  return btoa(bin)}
+var pushPubRetry=null,pushPubTries=0;
 function publishPushSub(){
   if(!me||!myPushSub)return 0;
-  return publishTo({type:"pushsub",sub:myPushSub},"push/"+me,true)}
-function ensurePushSubscription(){
+  var sent=publishTo({type:"pushsub",sub:myPushSub},"push/"+me,true);
+  if(sent>0){pushPubTries=0;pushDiag.lastPublishAt=Date.now();
+    lsSet("famPushPubAt",String(pushDiag.lastPublishAt))}
+  else if(pushPubTries<6&&!pushPubRetry){
+    /* broker not connected yet: keep trying until it is in the room */
+    pushPubRetry=setTimeout(function(){pushPubRetry=null;pushPubTries++;
+      publishPushSub()},4000)}
+  return sent}
+function pushKeyMatches(sub){
   try{
-    if(window.Android)return; /* native receiver instead */
-    if(!("serviceWorker" in navigator)||!("PushManager" in window))return;
-    if(typeof Notification==="undefined"||Notification.permission!=="granted")return;
-    navigator.serviceWorker.ready.then(function(reg){
-      return reg.pushManager.getSubscription().then(function(existing){
-        if(existing)return existing;
-        return reg.pushManager.subscribe({userVisibleOnly:true,
-          applicationServerKey:b64uToBytes(VAPID_PUB)});
-      });
-    }).then(function(sub){
-      if(!sub)return;
-      var j=sub.toJSON?sub.toJSON():sub;
-      myPushSub={endpoint:j.endpoint,
-        keys:{p256dh:j.keys.p256dh,auth:j.keys.auth},at:Date.now()};
-      lsSet("famMyPushSub",JSON.stringify(myPushSub));
-      publishPushSub();
-    }).catch(function(){});
-  }catch(e){}}
+    var k=sub&&sub.options&&sub.options.applicationServerKey;
+    if(!k)return true; /* old Chrome: cannot tell, keep it */
+    var got=new Uint8Array(k),want=b64uToBytes(VAPID_PUB);
+    if(got.length!==want.length)return false;
+    for(var i=0;i<want.length;i++)if(got[i]!==want[i])return false;
+    return true}catch(e){return true}}
+function ensurePushSubscription(force){
+  return new Promise(function(resolve){
+    function done(v){resolve(v||null)}
+    try{
+      if(window.Android)return done(null); /* native receiver instead */
+      if(!("serviceWorker" in navigator)||!("PushManager" in window)){
+        pushNoteError("هذا المتصفح لا يدعم Web Push");return done(null)}
+      if(typeof Notification==="undefined"||Notification.permission!=="granted"){
+        pushNoteError("إذن الإشعارات غير ممنوح بعد");return done(null)}
+      var settled=false;
+      var timer=setTimeout(function(){if(!settled){settled=true;
+        pushNoteError("لا يوجد service worker نشط بعد — حدّث الصفحة من التشخيص");
+        done(null)}},8000);
+      navigator.serviceWorker.ready.then(function(reg){
+        if(settled)return;clearTimeout(timer);settled=true;
+        if(!reg||!reg.pushManager){
+          pushNoteError("لا يوجد PushManager في التسجيل");return done(null)}
+        function subscribe(triesLeft){
+          reg.pushManager.subscribe({userVisibleOnly:true,
+            applicationServerKey:b64uToBytes(VAPID_PUB)})
+          .then(function(sub){saveSub(sub);done(sub)})
+          .catch(function(err){
+            if(triesLeft>0)setTimeout(function(){subscribe(triesLeft-1)},2500);
+            else{pushNoteError("فشل اشتراك Push: "+
+              ((err&&err.name)||err||"خطأ"));done(null)}})}
+        function saveSub(sub){
+          if(!sub)return;
+          var j=sub.toJSON?sub.toJSON():sub;
+          if(!j.endpoint||!j.keys)return;
+          myPushSub={endpoint:j.endpoint,
+            keys:{p256dh:j.keys.p256dh,auth:j.keys.auth},at:Date.now()};
+          lsSet("famMyPushSub",JSON.stringify(myPushSub));
+          publishPushSub()}
+        reg.pushManager.getSubscription().then(function(existing){
+          if(existing&&!force&&pushKeyMatches(existing)){
+            saveSub(existing);return done(existing)}
+          if(existing){
+            /* changed/expired key or explicit re-subscribe */
+            existing.unsubscribe().catch(function(){}).then(function(){
+              subscribe(2)});
+          }else subscribe(2);
+        }).catch(function(err){
+          pushNoteError("تعذر قراءة اشتراك Push: "+((err&&err.name)||err));
+          subscribe(1)});
+      }).catch(function(err){if(!settled){settled=true;clearTimeout(timer);
+        pushNoteError("service worker غير جاهز: "+((err&&err.name)||err));
+        done(null)}});
+    }catch(e){pushNoteError("خطأ اشتراك Push: "+(e&&e.message||e));done(null)}
+  })}
 function hkdfBits(ikm,salt,info,len){
   return crypto.subtle.importKey("raw",ikm,"HKDF",false,["deriveBits"])
     .then(function(k){return crypto.subtle.deriveBits(
@@ -1703,45 +1769,171 @@ function buildPushRequest(sub,payloadStr,ttl,urgency,topicHdr){
       return {url:sub.endpoint,headers:headers,body:body};
     });
   })}
-var pushPostWaiters=[];
-function pushPostDone(ok){var w=pushPostWaiters.shift();if(w)w(ok)}
-function sendPushTo(memberId,payload,ttl,urgency,topicHdr){
+var pushPostPending={},pushPostSeq=0;
+function pushPostResult(id,ok,code){
+  var p=pushPostPending[id];if(!p)return;delete pushPostPending[id];
+  clearTimeout(p.timer);p.cb(!!ok,code||0)}
+function pushPostDone(ok){ /* legacy bridge callback */
+  var ids=Object.keys(pushPostPending);
+  if(ids.length)pushPostResult(ids[0],ok,ok?201:0)}
+function sendPushTo(memberId,payload,ttl,urgency,topicHdr,opts){
+  opts=opts||{};
+  var attempt=opts.attempt||0;
   try{
     (window.__pushAttempts=window.__pushAttempts||[])
-      .push({to:memberId,kind:payload.kind});
+      .push({to:memberId,kind:payload.kind,attempt:attempt,
+             relayed:!!opts.relayed});
     var sub=pushSubs[memberId];
-    if(!sub||!sub.endpoint||!sub.keys)return;
-    if(typeof crypto==="undefined"||!crypto.subtle)return;
+    /* Second way, in parallel: a browser sender cannot POST to the
+       Google/Apple push endpoints (CORS), so it also asks the room;
+       any open Android family phone relays it natively. */
+    if(attempt===0&&!opts.relayed&&!opts.noRelay&&!window.Android){
+      try{publish({type:"pushRelay",to:memberId,payload:payload,
+        ttl:ttl,urgency:urgency,topic:topicHdr})}catch(e){}}
+    if(!sub||!sub.endpoint||!sub.keys){
+      pushNoteError("لا يوجد اشتراك Push عند "+member(memberId).name+
+        " في الغرفة بعد — طلبته منها");
+      try{publish({type:"pushReq",to:memberId})}catch(e){}
+      if(opts.onResult)opts.onResult(false,0);
+      return}
+    if(typeof crypto==="undefined"||!crypto.subtle){
+      pushNoteError("المتصفح لا يدعم تشفير Push");
+      if(opts.onResult)opts.onResult(false,0);return}
+    function fail(code){
+      pushNoteError("فشل إرسال Push إلى "+member(memberId).name+
+        (code?" (رمز "+code+")":"")+" محاولة "+(attempt+1));
+      if(code===404||code===410){
+        /* subscription expired/gone: ask that device to re-subscribe
+           and let the room relay with any newer copy it holds */
+        if(pushSubs[memberId]){pushSubs[memberId].stale=true;savePushSubs()}
+        try{publish({type:"pushReq",to:memberId,force:true})}catch(e){}
+        if(!opts.relayed&&window.Android){
+          try{publish({type:"pushRelay",to:memberId,payload:payload,
+            ttl:ttl,urgency:urgency,topic:topicHdr})}catch(e){}}
+        if(opts.onResult)opts.onResult(false,code);
+        return}
+      var maxTry=payload.kind==="call"?2:3;
+      if(attempt+1<maxTry){
+        setTimeout(function(){
+          sendPushTo(memberId,payload,ttl,urgency,topicHdr,
+            {attempt:attempt+1,relayed:opts.relayed,
+             noRelay:true,onResult:opts.onResult})},
+          window.__pushRetryMs||(payload.kind==="call"?2500:4000*(attempt+1)));
+      }else if(opts.onResult)opts.onResult(false,code)}
+    function succeed(code){
+      pushDiag.lastSentAt=Date.now();
+      lsSet("famPushSentAt",String(pushDiag.lastSentAt));
+      if(opts.onResult)opts.onResult(true,code)}
     buildPushRequest(sub,JSON.stringify(payload),ttl,urgency,topicHdr)
     .then(function(req){
-      if(window.Android&&Android.httpPost){
-        Android.httpPost(req.url,JSON.stringify(req.headers),
-          bytesToB64(req.body));
+      if(window.Android&&(Android.httpPost2||Android.httpPost)){
+        var id="pp"+(++pushPostSeq);
+        pushPostPending[id]={cb:function(ok,code){
+            if(ok)succeed(code);else fail(code)},
+          timer:setTimeout(function(){
+            if(pushPostPending[id]){delete pushPostPending[id];fail(0)}},
+            20000)};
+        /* standard padded base64 for the Java bridge (v19 bug fix) */
+        if(Android.httpPost2)
+          Android.httpPost2(req.url,JSON.stringify(req.headers),
+            bytesToB64Std(req.body),id);
+        else Android.httpPost(req.url,JSON.stringify(req.headers),
+          bytesToB64Std(req.body));
       }else if(typeof fetch!=="undefined"){
         fetch(req.url,{method:"POST",headers:req.headers,body:req.body})
-          .catch(function(){});
-      }
-    }).catch(function(){});
-  }catch(e){}}
+          .then(function(r){
+            if(r&&(r.ok||(r.status>=200&&r.status<300)))succeed(r.status);
+            else fail(r?r.status:0)})
+          .catch(function(){fail(0)});
+      }else fail(0);
+    }).catch(function(err){
+      pushNoteError("تعذر بناء طلب Push: "+((err&&err.message)||err));
+      fail(0)});
+  }catch(e){pushNoteError("خطأ إرسال Push: "+(e&&e.message||e));
+    if(opts.onResult)opts.onResult(false,0)}}
 function pushForMsg(m){
   try{
     var payload={kind:"msg",
       title:"🔴 "+shortName(me)+" — "+member(me).name,
       body:(m.conv==="family"?"👨‍👩‍👧‍👦 جروب العائلة — ":"")+msgPreviewText(m),
-      conv:m.conv,from:me,count:1};
+      conv:m.conv,from:me,count:1,at:Date.now()};
     convMembers(m.conv).filter(function(x){return x!==me})
       .forEach(function(id){sendPushTo(id,payload,86400,"high","msg")});
   }catch(e){}}
+/* Incoming call while the page is closed: repeat the high-priority
+   ring push (and the room invite) every few seconds until the
+   person answers, declines, or the call ends — one push is too
+   easy to miss on a sleeping/managed tablet. */
+var callPushTimers={};
+function stopCallPush(callId,memberId){
+  var t=callPushTimers[callId];if(!t)return;
+  if(memberId)t.invitees=t.invitees.filter(function(x){return x!==memberId});
+  if(!memberId||!t.invitees.length){
+    if(t.timer)clearInterval(t.timer);delete callPushTimers[callId]}}
 function pushForCall(invitees,callId,conv,video){
   try{
     var payload={kind:"call",
       title:(video?"📹 ":"📞 ")+member(me).name,
       body:(video?"مكالمة فيديو واردة":"مكالمة صوتية واردة")+" — اضغط رد",
       conv:conv,from:me,callId:callId,video:!!video,
-      participants:[me],count:0};
-    (invitees||[]).forEach(function(id){
-      sendPushTo(id,payload,45,"high","call")});
+      participants:[me],count:0,at:Date.now()};
+    var list=(invitees||[]).slice();
+    list.forEach(function(id){
+      sendPushTo(id,payload,60,"high","call")});
+    stopCallPush(callId);
+    var state={invitees:list.slice(),until:Date.now()+45000,timer:null};
+    callPushTimers[callId]=state;
+    state.timer=setInterval(function(){
+      var still=state.invitees.filter(function(id){
+        return call&&call.id===callId&&
+          !(call.accepted&&call.accepted[id])&&
+          call.invited&&call.invited.indexOf(id)>=0});
+      if(!still.length||Date.now()>state.until){
+        stopCallPush(callId);return}
+      /* re-ring: same call id, so an open page just keeps ringing */
+      try{publish({type:"call-invite",callId:callId,conv:conv,
+        video:!!video,participants:call.participants.slice(),
+        to:still})}catch(e){}
+      still.forEach(function(id){
+        sendPushTo(id,payload,60,"high","call")});
+    },window.__callPushMs||6000);
   }catch(e){}}
+function closeCallNotification(callId){
+  try{
+    if(navigator.serviceWorker){
+      var msg={type:"closeCall",tag:"adel-family-call-"+(callId||"")};
+      if(navigator.serviceWorker.controller)
+        navigator.serviceWorker.controller.postMessage(msg);
+      if(navigator.serviceWorker.ready)
+        navigator.serviceWorker.ready.then(function(reg){
+          if(reg&&reg.active)reg.active.postMessage(msg);
+          if(reg&&reg.getNotifications)
+            reg.getNotifications({tag:msg.tag}).then(function(ns){
+              ns.forEach(function(n){n.close()})}).catch(function(){});
+        }).catch(function(){})}
+  }catch(e){}}
+function swState(cb){
+  try{
+    var ctrl=navigator.serviceWorker&&navigator.serviceWorker.controller;
+    if(!ctrl||typeof MessageChannel==="undefined")return cb(null);
+    var ch=new MessageChannel(),done=false;
+    var timer=setTimeout(function(){if(!done){done=true;cb(null)}},1800);
+    ch.port1.onmessage=function(ev){if(done)return;done=true;
+      clearTimeout(timer);cb(ev.data||null)};
+    ctrl.postMessage({type:"getState"},[ch.port2]);
+  }catch(e){cb(null)}}
+/* On open, acknowledge the last push that woke this device, so the
+   family room knows the closed-page notification really arrived. */
+function ackLastPushSeen(){
+  swState(function(st){
+    try{
+      if(!st||!st.lastPush||!st.lastPush.at)return;
+      var acked=parseInt(lsGet("famPushSeenAck")||"0",10)||0;
+      if(st.lastPush.at>acked){
+        lsSet("famPushSeenAck",String(st.lastPush.at));
+        publish({type:"pushSeen",lastPushAt:st.lastPush.at,
+          kind:st.lastPush.kind||""})}
+    }catch(e){}})}
 function syncIdentityToNative(){
   try{
     if(window.Android&&Android.setIdentity){
@@ -1917,9 +2109,49 @@ function handlePayload(obj){
       if(obj.from!==me&&obj.sub&&obj.sub.endpoint&&obj.sub.keys){
         var oldSub=pushSubs[obj.from];
         if(!oldSub||(obj.sub.at||0)>=(oldSub.at||0)){
-          pushSubs[obj.from]=obj.sub;savePushSubs()}}
+          pushSubs[obj.from]=obj.sub;savePushSubs()}
+        /* confirm to that device: your subscription reached the room */
+        publish({type:"pushSubAck",to:obj.from,
+          tail:String(obj.sub.endpoint).slice(-12)})}
       break;
-    case "pushReq": publishPushSub();break;
+    case "pushSubAck":
+      if(obj.to===me){pushDiag.lastAckAt=Date.now();
+        lsSet("famPushAckAt",String(pushDiag.lastAckAt))}
+      break;
+    case "pushReq":
+      if(!obj.to||obj.to===me){
+        publishPushSub();
+        ensurePushSubscription(!!obj.force).then(function(){
+          publishPushSub()})}
+      break;
+    case "pushRelay":
+      /* browser sender asked the room: an Android phone relays the
+         push natively (no CORS), Mozilla endpoints may relay too */
+      if(obj.to&&obj.payload&&obj.from!==me){
+        var relaySub=pushSubs[obj.to];
+        var canRelay=!!window.Android||
+          (relaySub&&String(relaySub.endpoint).indexOf("mozilla")>=0);
+        if(canRelay){
+          var relayFrom=obj.from,relayTo=obj.to;
+          sendPushTo(relayTo,obj.payload,obj.ttl||86400,
+            obj.urgency||"high",obj.topic||"msg",
+            {relayed:true,onResult:function(ok,code){
+              publish({type:"pushRelayAck",to:relayFrom,
+                forMember:relayTo,ok:!!ok,code:code||0})}})}}
+      break;
+    case "pushRelayAck":
+      if(obj.to===me){
+        pushDiag.lastRelayAck=(obj.ok?"✅ وصل Push إلى "+
+          member(obj.forMember).name:"❌ لم يصل Push إلى "+
+          member(obj.forMember).name+(obj.code?" (رمز "+obj.code+")":""))+
+          " — "+fmtTime(Date.now());
+        lsSet("famPushRelayAck",pushDiag.lastRelayAck)}
+      break;
+    case "pushSeen":
+      if(obj.from&&obj.from!==me){
+        pushSeenBy[obj.from]={at:obj.lastPushAt||obj.at,kind:obj.kind||""};
+        lsSet("famPushSeenBy",JSON.stringify(pushSeenBy))}
+      break;
   }
 }
 
@@ -2626,13 +2858,21 @@ function onCallInvite(obj){
 function nativeInvite(json,action){
   try{
     var obj=json?JSON.parse(json):null;
-    if(obj&&obj.callId&&(!call||call.id!==obj.callId))onCallInvite(obj);
+    if(!obj||!obj.callId)return;
+    if(action==="decline"){
+      closeCallNotification(obj.callId);
+      if(call&&call.id===obj.callId){declineCall();return}
+      publish({type:"call-decline",callId:obj.callId,to:obj.from,
+        reason:"declined"});
+      toast("📵 رفضت المكالمة",4000);return}
+    if(!call||call.id!==obj.callId)
+      onCallInvite(Object.assign({to:[me]},obj));
     if(action==="answer")setTimeout(function(){
       if(call&&call.state==="incoming")acceptCall()},700);
   }catch(e){}}
 function acceptCall(){
   if(!call||call.state!=="incoming")return;
-  stopRingTone();
+  stopRingTone();closeCallNotification(call.id);
   try{if(window.Android&&Android.stopIncomingCall)Android.stopIncomingCall()}catch(e){}if(call.ringTimer)clearTimeout(call.ringTimer);
   var c=call;
   getLocalMedia(c.video,function(stream,info){
@@ -2643,16 +2883,17 @@ function acceptCall(){
     publish({type:"call-accept",callId:c.id,to:c.inviter});
     publish({type:"call-join",callId:c.id,participants:c.participants.slice()});
     c.participants.forEach(function(p){if(p!==me)ensurePeer(p)});
-    showCall()})}
+    showCall();playRemoteAudio();
+    if(!(info&&info.audio))retryMicInCall(c,2)})}
 function declineCall(){
-  if(!call)return;stopRingTone();
+  if(!call)return;stopRingTone();closeCallNotification(call.id);
   try{if(window.Android&&Android.stopIncomingCall)Android.stopIncomingCall()}catch(e){}
   if(call.state==="incoming")
     publish({type:"call-decline",callId:call.id,to:call.inviter,reason:"declined"});
   cleanupCall()}
 function onCallAccept(obj){
   if(!call||obj.callId!==call.id||obj.to!==me)return;
-  call.accepted[obj.from]=1;stopRingTone();
+  call.accepted[obj.from]=1;stopRingTone();stopCallPush(call.id,obj.from);
   if(call.ringTimer)clearTimeout(call.ringTimer);
   if(call.state==="outgoing"){call.state="active";call.startedAt=Date.now()}
   if(call.participants.indexOf(obj.from)<0)call.participants.push(obj.from);
@@ -2667,6 +2908,7 @@ function onCallJoin(obj){
   showCall()}
 function onCallDecline(obj){
   if(!call||obj.callId!==call.id)return;
+  stopCallPush(call.id,obj.from);
   if(obj.reason==="busy")toast("📞 "+member(obj.from).name+" في مكالمة أخرى",5000);
   else if(obj.to===me)toast("📞 "+member(obj.from).name+" رفض المكالمة",5000);
   call.invited=call.invited.filter(function(x){return x!==obj.from});
@@ -2693,6 +2935,7 @@ function endCall(cancelRing){
   cleanupCall()}
 function cleanupCall(){
   stopRingTone();
+  if(call){stopCallPush(call.id);closeCallNotification(call.id)}
   try{if(window.Android&&Android.stopIncomingCall)Android.stopIncomingCall()}catch(e){}
   if(callTick){clearInterval(callTick);callTick=null}
   if(call){if(call.ringTimer)clearTimeout(call.ringTimer);
@@ -2725,8 +2968,8 @@ function ensurePeer(peerId){
     publish({type:"rtc",callId:call.id,to:peerId,kind:"ice",candidate:e.candidate.toJSON()})};
   pc.ontrack=function(e){peer.stream=e.streams[0]||peer.stream;
     if(e.track){e.track.onmute=function(){showCall()};
-      e.track.onunmute=function(){showCall()}}
-    showCall()};
+      e.track.onunmute=function(){showCall();playRemoteAudio()}}
+    showCall();playRemoteAudio()};
   pc.onnegotiationneeded=function(){
     if(pc.signalingState!=="stable")return;
     peer.makingOffer=true;
@@ -2760,6 +3003,21 @@ function onRtc(obj){
       .catch(function(){});
   }else if(obj.kind==="answer"){
     pc.setRemoteDescription(obj.sdp).catch(function(){})}}
+function retryMicInCall(c,triesLeft){
+  setTimeout(function(){
+    if(!call||call!==c||call.state!=="active")return;
+    var ats=call.localStream?call.localStream.getAudioTracks():[];
+    if(ats.length)return;
+    gumLadder("audio",function(t,e){
+      if(!call||call!==c)return;
+      if(t){call.muted=false;addLocalTrack(t);
+        toast("🎤 الميكروفون يعمل الآن",4000)}
+      else if(triesLeft>0)retryMicInCall(c,triesLeft-1);
+      else showCall()})},4000)}
+function playRemoteAudio(){
+  try{var tiles=$("tiles");if(!tiles||!tiles.querySelectorAll)return;
+    tiles.querySelectorAll("video").forEach(function(v){
+      if(v.play)v.play().catch(function(){})})}catch(e){}}
 function toggleMute(){if(!call)return;
   var ats=call.localStream?call.localStream.getAudioTracks():[];
   if(!ats.length){ /* mic was blocked at join: retry now, on this tap */
@@ -2980,6 +3238,7 @@ function showMenu(){
    (isAdmin()?
      '<button class="pick" onclick="showAdminPanel()">👑 إدارة العائلة والأصدقاء — أنت الأدمن الوحيد</button>':"")+
    '<button class="pick" onclick="showNotifySettings()">🔔 الإشعارات ونغمة الرسائل</button>'+
+   '<button class="pick" onclick="showDiag()">🔧 تشخيص الإشعارات والرنين</button>'+
    '<button class="pick" onclick="showMediaHelp()">🎤📷 إصلاح الميكروفون والكاميرا</button>'+
    '<button class="pick" onclick="closeMenu();showPicker(true)">👤 تغيير من أنا على هذا الجهاز</button>'+
    '<button class="pick" onclick="closeMenu();checkUpdate(true)">🔄 تحديث التطبيق</button>'+
@@ -3020,6 +3279,7 @@ function showNotifySettings(){
      '<button class="pick" onclick="Android.testIncomingCall()">📞 تجربة إشعار مكالمة على كامل الشاشة</button>'
      :
      "<p style='font-size:15px;line-height:1.9'><b>📞 المكالمة والرسالة والصفحة مغلقة:</b> بعد التثبيت على الشاشة الرئيسية والسماح بالإشعارات، يصلك إشعار نظام بصوت واهتزاز للمكالمة والرسالة حتى والصفحة مغلقة، مع الرقم الأحمر على الأيقونة، والضغط على إشعار المكالمة يفتح شاشة الرد. المتصفح لا يستطيع فتح المكالمة وحده على كامل الشاشة فوق القفل مثل تطبيق أندرويد.</p>")+
+   '<button class="pick" onclick="showDiag()">🔧 تشخيص الإشعارات والرنين — افحص وأصلح بضغطة</button>'+
    '<button class="pick" onclick="installFamilyApp()">📲 تثبيت عائلة عادل على الشاشة الرئيسية</button>'+
    '<button class="pick" onclick="testAppBadge()">🔴 اختبار الشارة الحمراء على الأيقونة</button>'+
    '<button class="pick" onclick="toggleNotifySound()">'+(notifySoundOn()?"🔊 صوت النغمة: يعمل":"🔇 صوت النغمة: صامت")+"</button>"+
@@ -3043,18 +3303,254 @@ function enableNotifications(){
   if(window.Android&&Android.enableNotifications){Android.enableNotifications();return}
   if(isIOS()&&!isStandalone()){toast("📱 أضف عائلة عادل إلى الشاشة الرئيسية أولاً ثم افتحها من أيقونتها",8000);return}
   if(typeof Notification==="undefined"){toast("هذا المتصفح لا يدعم الإشعارات",6000);return}
+  var doneOnce=false;
   function done(){
+    if(doneOnce)return;doneOnce=true;
     if(Notification.permission==="granted"){
-      ensurePushSubscription();
-      playMsgTone("family");
-      showWebNotification("👨‍👩‍👧‍👦 عائلة عادل","✅ الإشعارات تعمل — هكذا ستصلك الرسائل بشعار العائلة","family");
-      toast("✅ فُعّلت الإشعارات",5000);
-    }else toast("لم يُسمح بالإشعارات — فعّلها من إعدادات الجهاز",7000);
-    showNotifySettings()}
+      ensurePushSubscription(false).then(function(){
+        publishPushSub();
+        playMsgTone("family");
+        showWebNotification("👨‍👩‍👧‍👦 عائلة عادل","✅ الإشعارات تعمل — هكذا ستصلك الرسائل بشعار العائلة","family");
+        toast("✅ فُعّلت الإشعارات وأُرسل اشتراكها للعائلة",6000);
+        if(menuLayer==="diag")showDiag(true);
+        else if(menuLayer==="notify")showNotifySettings()});
+    }else{toast("لم يُسمح بالإشعارات — فعّلها من إعدادات الجهاز",7000);
+      if(menuLayer==="diag")showDiag(true);
+      else if(menuLayer==="notify")showNotifySettings()}}
   try{
     var r=Notification.requestPermission(function(){done()});
     if(r&&r.then)r.then(function(){done()}).catch(function(){done()});
   }catch(e){done()}}
+/* ---------- v20 diagnostics: notifications, badge, ringing ----------
+   One screen that says plainly what is missing on THIS device
+   (installed? permission? push subscription in the room? last
+   notification? last error?) and fixes each gap with one tap. */
+function diagLine(ok,text){
+  return "<p style='font-size:16px;line-height:1.75;margin:7px 0'>"+
+    (ok===true?"✅ ":ok===false?"❌ ":"⚠️ ")+text+"</p>"}
+function collectDiag(cb){
+  var d={standalone:isStandalone(),
+    perm:(typeof Notification==="undefined"?"unsupported":
+      Notification.permission),
+    pushSupport:("serviceWorker" in navigator)&&("PushManager" in window),
+    badgeSupport:!!(navigator.setAppBadge||navigator.clearAppBadge),
+    swState:"لا يوجد",subHost:"",subAt:0,state:null};
+  function finish(){cb(d)}
+  function withState(){
+    swState(function(st){d.state=st;finish()})}
+  try{
+    if(!navigator.serviceWorker||!navigator.serviceWorker.getRegistration)
+      return withState();
+    navigator.serviceWorker.getRegistration().then(function(reg){
+      if(!reg){d.swState="غير مسجل";return withState()}
+      d.swState=reg.active?"يعمل ✅":
+        reg.waiting?"ينتظر التفعيل":reg.installing?"جارٍ التثبيت":"مسجل";
+      d.reg=reg;
+      if(reg.pushManager&&reg.pushManager.getSubscription){
+        reg.pushManager.getSubscription().then(function(sub){
+          if(sub&&sub.endpoint){
+            try{d.subHost=new URL(sub.endpoint).host}catch(e){
+              d.subHost=String(sub.endpoint).slice(0,40)}
+            if(myPushSub&&myPushSub.endpoint===sub.endpoint)
+              d.subAt=myPushSub.at||0;
+          }
+          withState();
+        }).catch(function(){withState()});
+      }else withState();
+    }).catch(function(){withState()});
+  }catch(e){withState()}}
+function showDiag(keepNav){
+  var h="<h2>🔧 تشخيص الإشعارات والرنين</h2>"+
+   '<div id="diagRes"><p style="font-size:16px">جارٍ الفحص...</p></div>'+
+   '<button class="bigbtn" onclick="diagFixAll()">🛠️ أصلح كل نقص بضغطة واحدة</button>'+
+   '<button class="pick" onclick="diagAskPerm()">🔔 طلب إذن الإشعارات</button>'+
+   '<button class="pick" onclick="diagResubscribe()">📡 إعادة اشتراك Push وإرساله للعائلة</button>'+
+   '<button class="pick" onclick="diagUpdateSW()">♻️ تحديث service worker ومسح الكاش القديم</button>'+
+   '<button class="pick" onclick="diagTestAll()">🔔🔴📞 اختبار إشعار وشارة ورنين الآن</button>'+
+   '<button class="pick" onclick="installFamilyApp()">📲 تثبيت عائلة عادل على الشاشة الرئيسية</button>'+
+   '<button class="pick" onclick="diagSoundTest()">🎤🔊 اختبار الصوت والميكروفون قبل الاتصال</button>'+
+   '<div id="diagSoundRes"></div>'+
+   '<button class="pick" onclick="showMediaHelp()">🎤📷 إصلاح الميكروفون والكاميرا بالتفصيل</button>'+
+   "<p style='font-size:15px;line-height:1.95;text-align:right'>"+
+   "<b>📋 خطوات تابلت البشمهندسة حنين مرة واحدة بالترتيب:</b><br>"+
+   "1️⃣ افتحي في كروم: <b>https://adel-sound.github.io/family/</b> وانتظري فتح الصفحة كاملة.<br>"+
+   "2️⃣ من قائمة كروم ⋮ اختاري <b>«تثبيت التطبيق»</b> أو «إضافة إلى الشاشة الرئيسية» — لا يكفي اختصار عادي؛ الشارة والرنين يحتاجان الأيقونة المثبتة.<br>"+
+   "3️⃣ أغلقي كروم، وافتحي <b>«عائلة عادل» من أيقونتها على الشاشة الرئيسية</b>، واختاري اسمك إن سُئلت.<br>"+
+   "4️⃣ من القائمة ⋮ افتحي <b>«🔧 تشخيص الإشعارات والرنين»</b> واضغطي <b>«🛠️ أصلح كل نقص بضغطة واحدة»</b> واسمحي بالإشعارات والميكروفون إذا ظهر سؤال السماح.<br>"+
+   "5️⃣ يجب أن ترى ✅ أمام: مثبتة على الشاشة الرئيسية، إذن الإشعارات، اشتراك Push وصل للعائلة. ثم اضغطي «اختبار إشعار وشارة ورنين» وأغلقي الصفحة وانظري إلى الأيقونة: رقم أحمر وإشعار.<br>"+
+   "6️⃣ جرّبي «اختبار الصوت والميكروفون» وتكلمي: يجب أن يقول إن صوتك مسموع وبأي نسبة.<br>"+
+   "⚠️ <b>بصدق:</b> إذا منعت إدارة التابلت تثبيت التطبيق على الشاشة الرئيسية أو الإشعارات أو الميكروفون من نظام الجهاز نفسه، فلا يستطيع أي موقع تجاوز منع الإدارة. أقصى بديل عندها: إبقاء صفحة عائلة عادل مفتوحة في كروم أثناء الاستعمال فتصل الرسائل والمكالمة وترن داخل الصفحة، وتسمع حنين الطرف الآخر حتى لو مُنع ميكروفونها، وترسل تسجيلاً أو صورة من تطبيق الجهاز بزر 📎؛ وتظهر الرسائل والمكالمة الفائتة عند فتح الصفحة.</p>"+
+   '<button class="bigbtn gray" onclick="closeMenu()">إغلاق</button>';
+  $("menuCard").innerHTML=h;$("menuModal").style.display="flex";
+  if(!keepNav){menuLayer="diag";navPush("diag",function(){showMenu()})}
+  else menuLayer="diag";
+  collectDiag(function(d){
+    var el=$("diagRes");if(!el)return;
+    var lastPush=d.state&&d.state.lastPush;
+    var out="";
+    if(window.Android){
+      out+=diagLine(true,"أنت داخل تطبيق أندرويد — الإشعار والرنين والشارة من التطبيق نفسه");
+      out+=diagLine(null,"استثناء البطارية والسماح بالمكالمة على كامل الشاشة من «🔔 الإشعارات ونغمة الرسائل»");
+    }else{
+      out+=diagLine(d.standalone,
+        d.standalone?"مثبتة على الشاشة الرئيسية وتعمل من أيقونتها":
+        "<b>غير مثبتة على الشاشة الرئيسية</b> — أنت داخل المتصفح أو اختصار عادي، فلا شارة رقم على الأيقونة. ثبّتها من ⋮ «تثبيت التطبيق» ثم افتحها من أيقونتها");
+      out+=diagLine(d.perm==="granted",
+        d.perm==="granted"?"إذن الإشعارات ممنوح":
+        d.perm==="denied"?"إذن الإشعارات <b>محظور</b> — اسمح به من 🔒 بجانب الرابط ← الأذونات ← الإشعارات: سماح، أو من إعدادات كروم":
+        d.perm==="unsupported"?"هذا المتصفح لا يدعم الإشعارات":
+        "إذن الإشعارات لم يُطلب بعد — اضغط «أصلح كل نقص» واسمح");
+      out+=diagLine(d.pushSupport&&d.swState.indexOf("يعمل")>=0,
+        "service worker: "+esc(d.swState)+
+        (d.pushSupport?"":" — Push غير مدعوم في هذا المتصفح"));
+      out+=diagLine(!!d.subHost,
+        d.subHost?("اشتراك Push فعال ("+esc(d.subHost)+")"+
+          (d.subAt?" — جُدد "+fmtDay(d.subAt)+" "+fmtTime(d.subAt):"")):
+        "لا يوجد اشتراك Push فعال على هذا الجهاز بعد");
+      out+=diagLine(pushDiag.lastAckAt>0,
+        pushDiag.lastAckAt>0?
+          "اشتراكك وصل للعائلة وتأكد — آخر تأكيد "+
+            fmtDay(pushDiag.lastAckAt)+" "+fmtTime(pushDiag.lastAckAt):
+          "لم يصل تأكيد بعد أن اشتراكك وصل للعائلة — اضغط «أصلح كل نقص» وانتظر ثواني");
+      out+=diagLine(d.badgeSupport&&d.standalone,
+        d.badgeSupport?
+          (d.standalone?"شارة الرقم على الأيقونة مدعومة هنا":
+            "شارة الرقم تحتاج التثبيت على الشاشة الرئيسية أولاً"):
+          "هذا المتصفح/اللانشر قد لا يرسم رقماً على الأيقونة — الإشعار نفسه يحمل عدد الرسائل");
+    }
+    out+=diagLine(lastPush?true:null,
+      lastPush?("آخر إشعار وصل هذا الجهاز والصفحة مغلقة: "+
+        esc(lastPush.title||lastPush.kind||"")+" — "+
+        fmtDay(lastPush.at)+" "+fmtTime(lastPush.at)):
+        "لا إشعار Push مسجل على هذا الجهاز بعد — جرّب الاختبار ثم أغلق الصفحة وأرسل رسالة من هاتف آخر");
+    if(pushDiag.lastRelayAck)
+      out+=diagLine(null,"آخر إرسال Push من هذا الجهاز: "+esc(pushDiag.lastRelayAck));
+    var seenNames=Object.keys(pushSeenBy).map(function(id){
+      return member(id).name+" ("+fmtTime(pushSeenBy[id].at)+")"});
+    if(seenNames.length)
+      out+=diagLine(true,"أقرّ بوصول آخر إشعار عند فتحه: "+esc(seenNames.join("، ")));
+    out+=diagLine(pushDiag.lastError?false:true,
+      pushDiag.lastError?("آخر خطأ: "+esc(pushDiag.lastError)):
+        "لا أخطاء Push مسجلة");
+    el.innerHTML=out;
+  })}
+function diagAskPerm(){
+  unlockAudio();
+  if(window.Android&&Android.enableNotifications){
+    Android.enableNotifications();return}
+  if(typeof Notification==="undefined"){
+    toast("هذا المتصفح لا يدعم الإشعارات",6000);return}
+  if(Notification.permission==="denied"){
+    toast("الإشعارات محظورة — اسمح بها من 🔒 بجانب الرابط ← الأذونات ← الإشعارات: سماح",9000);
+    return}
+  enableNotifications()}
+function diagResubscribe(){
+  toast("📡 جارٍ إعادة الاشتراك وإرساله للعائلة...",5000);
+  ensurePushSubscription(true).then(function(sub){
+    publishPushSub();
+    toast(sub?"✅ اشتراك Push جديد أُرسل للعائلة":
+      "❌ لم يتم الاشتراك — انظر آخر خطأ في التشخيص",7000);
+    setTimeout(function(){showDiag(true)},1200)})}
+function diagUpdateSW(){
+  toast("♻️ جارٍ تحديث service worker ومسح الكاش القديم...",5000);
+  var jobs=[];
+  try{
+    if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)
+      jobs.push(navigator.serviceWorker.getRegistration().then(function(reg){
+        if(!reg)return;
+        if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
+        return reg.update().then(function(){
+          if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"})});
+      }).catch(function(){}));
+    if(window.caches&&caches.keys)
+      jobs.push(caches.keys().then(function(keys){
+        return Promise.all(keys.filter(function(k){
+          return k!=="adel-family-state"}).map(function(k){
+          return caches.delete(k)}))}).catch(function(){}));
+  }catch(e){}
+  Promise.all(jobs).then(function(){
+    toast("✅ حُدّث service worker ومُسح الكاش القديم — أعد فتح الصفحة إن طلبت",7000);
+    ensurePushSubscription(false).then(function(){
+      publishPushSub();setTimeout(function(){showDiag(true)},1000)})})}
+function diagTestAll(){
+  unlockAudio();
+  testAppBadge();
+  startRingTone(true);
+  setTimeout(function(){if(!call)stopRingTone()},3600);
+  try{if(navigator.vibrate)navigator.vibrate([300,150,300,150,300])}catch(e){}
+  toast("🔔 إشعار اختبار + رقم ٣ على الأيقونة + رنين — أغلق الصفحة الآن وانظر إلى الأيقونة، ثم افتحها فيختفي الرقم",9000)}
+function diagFixAll(){
+  unlockAudio();
+  toast("🛠️ جارٍ إصلاح كل نقص: إذن، اشتراك، تحديث، اختبار...",6000);
+  function step2(){
+    diagUpdateSWQuiet(function(){
+      ensurePushSubscription(false).then(function(sub){
+        publishPushSub();
+        publish({type:"pushReq"});
+        setTimeout(function(){
+          diagTestAll();
+          showDiag(true);
+          toast(sub||window.Android?
+            "✅ أُصلح ما يمكن من هنا — انظر علامات ✅ في التشخيص، وأغلق الصفحة وانظر إلى الأيقونة":
+            "⚠️ بقي نقص — انظر ❌ في التشخيص وآخر خطأ",9000);
+        },1500)})})}
+  if(!window.Android&&typeof Notification!=="undefined"&&
+     Notification.permission==="default"){
+    var done=false;
+    var go=function(){if(!done){done=true;step2()}};
+    try{
+      var r=Notification.requestPermission(function(){go()});
+      if(r&&r.then)r.then(go).catch(go);
+      setTimeout(go,6000);
+    }catch(e){go()}
+  }else step2()}
+function diagUpdateSWQuiet(cb){
+  var jobs=[];
+  try{
+    if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)
+      jobs.push(navigator.serviceWorker.getRegistration().then(function(reg){
+        if(!reg)return;
+        if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
+        return reg.update().catch(function(){});
+      }).catch(function(){}));
+    if(window.caches&&caches.keys)
+      jobs.push(caches.keys().then(function(keys){
+        return Promise.all(keys.filter(function(k){
+          return k.indexOf("adel-family-v")===0}).map(function(k){
+          return caches.delete(k)}))}).catch(function(){}));
+  }catch(e){}
+  Promise.all(jobs).then(function(){cb()}).catch(function(){cb()})}
+function diagSoundTest(){
+  var el=$("diagSoundRes");if(!el)return;
+  unlockAudio();playMsgTone("family");
+  el.innerHTML="<p style='font-size:16px;line-height:1.8'>🔊 سمعت نغمة الاختبار؟ "+
+    "🎤 جارٍ فتح الميكروفون وحده بعدة إعدادات — اسمح به وتكلم بصوت واضح...</p>";
+  gumLadder("audio",function(at,aerr){
+    if(!at){
+      el.innerHTML="<p style='font-size:16px;line-height:1.8'>❌ "+
+        esc(mediaErrText(aerr,"audio"))+
+        "<br>ستسمع الطرف الآخر في المكالمة حتى لو مُنع الميكروفون، واضغط 🎤 داخل المكالمة لإعادة المحاولة. "+
+        "جرّب خطوات السماح في «إصلاح الميكروفون والكاميرا»، وإن بقي ممنوعاً فإدارة التابلت تمنعه ولا موقع يتجاوزها.</p>";
+      return}
+    el.innerHTML="<p style='font-size:16px;line-height:1.8'>🎤 فُتح الميكروفون — تكلم الآن لقياس صوتك...</p>";
+    measureMic(at,function(peak){
+      function finish(txt){
+        try{at.stop()}catch(e){}
+        el.innerHTML="<p style='font-size:16px;line-height:1.8'>"+txt+"</p>"}
+      if(peak<0){finish("✅ فُتح الميكروفون، ولم يستطع المتصفح قياس مستواه هنا — جرّب مكالمة صوتية");return}
+      if(peak>=0.01){finish("✅ الميكروفون يعمل وصوتك مسموع (المستوى "+
+        Math.round(peak*100)+"٪) — المكالمة الصوتية جاهزة");return}
+      var retry=function(){
+        measureMic(at,function(peak2){
+          finish(peak2>=0.01?
+            "✅ الميكروفون يعمل بعد إلغاء معالجة الصوت (المستوى "+
+              Math.round(peak2*100)+"٪)":
+            "⚠️ فُتح الميكروفون لكنه لا يلتقط صوتاً — قرّب التابلت وتكلم، وافصل السماعة، ثم أعد الاختبار")})};
+      if(at.applyConstraints)
+        at.applyConstraints({echoCancellation:false,noiseSuppression:false,
+          autoGainControl:false}).then(retry).catch(retry);
+      else retry();
+    })})}
 function showMediaHelp(){
   var secure=(typeof window!=="undefined"&&window.isSecureContext===false)?
     "<br>⚠️ هذه الصفحة ليست في وضع آمن؛ افتح الرابط الذي يبدأ بـ https://adel-sound.github.io/family/":"";
@@ -3095,7 +3591,7 @@ function measureMic(track,cb){
     if(ctx.resume)ctx.resume();
     setTimeout(function(){
       try{proc.disconnect();src.disconnect();ctx.close()}catch(e){}
-      cb(peak)},1600);
+      cb(peak)},window.__micMeasureMs||1600);
   }catch(e){cb(-1)}}
 function runMediaTest(){
   var el=$("mediaTestRes");if(!el)return;
@@ -3287,8 +3783,12 @@ function pickMe(id){me=id;lsSet("famMe",id);syncIdentityToNative();ensurePushSub
   $("pickModal").style.display="none";pickerChange=false;navRemove("picker");
   toast("أهلاً "+member(id).name+" 🌸",4000);
   restartNet();renderHeader();renderMain();
-  try{if(typeof Notification!=="undefined"&&Notification.permission==="default")
-    Notification.requestPermission()}catch(e){}}
+  try{if(typeof Notification!=="undefined"&&Notification.permission==="default"){
+    var rp=Notification.requestPermission(function(){
+      ensurePushSubscription(false)});
+    if(rp&&rp.then)rp.then(function(){ensurePushSubscription(false)})
+      .catch(function(){});
+  }else ensurePushSubscription(false)}catch(e){}}
 function showCall(){
   if(!call)return;
   if(callMinimized){$("callScr").style.display="none";updateCallPill();return}
@@ -3458,12 +3958,24 @@ try{
 if(!me){renderHeader();showPicker(false)}
 else{renderHeader();renderMain();startNet()}
 setTimeout(function(){checkUpdate(false)},4000);
-if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
+if("serviceWorker" in navigator){var __famHadCtrl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",function(){if(__famHadCtrl&&!call)location.reload()});navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(reg){try{reg.update()}catch(e){}if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});reg.addEventListener("updatefound",function(){var w=reg.installing;if(!w)return;w.addEventListener("statechange",function(){if(w.state==="installed"&&navigator.serviceWorker.controller)w.postMessage({type:"SKIP_WAITING"})})})}).catch(function(e){try{localStorage.setItem("famPushError","فشل تسجيل service worker: "+(e&&e.name||e))}catch(x){}})}
 document.addEventListener("pointerdown",unlockAudio);
 document.addEventListener("keydown",unlockAudio);
 try{if(navigator.serviceWorker&&navigator.serviceWorker.addEventListener)
   navigator.serviceWorker.addEventListener("message",function(ev){
-    if(ev.data&&ev.data.type==="openConv")openConvFromNotify(ev.data.conv)})}catch(e){}
+    var d=ev.data||{};
+    if(d.type==="openConv")openConvFromNotify(d.conv);
+    else if(d.type==="notifyClick"){
+      if(d.kind==="call"&&d.callId)
+        nativeInvite(JSON.stringify({callId:d.callId,conv:d.conv||"family",
+          from:d.from||"",video:!!d.video,
+          participants:[d.from||""],to:[me]}),d.action||"");
+      else if(d.conv)openConvFromNotify(d.conv)}
+    else if(d.type==="pushSubChanged"){
+      ensurePushSubscription(false).then(function(){publishPushSub()})}
+  })}catch(e){}
+ensurePushSubscription(false);
+ackLastPushSeen();
 setInterval(function(){renderHeader();if(view==="home")renderMain()},30000);
 updateAppBadge();
 </script>
