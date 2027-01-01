@@ -126,7 +126,7 @@ header .sub{font-size:12px;opacity:.9}
    with the room key). Calls are WebRTC mesh: media flows directly
    between devices, encrypted by WebRTC (DTLS-SRTP). No phone
    numbers, no accounts; messages live only on the family devices. */
-var APP_VERSION=1;
+var APP_VERSION=2;
 var ROOM="b418e6f3f86433269598700f53771378";
 var MEMBERS=[
   {id:"adel",   name:"بابا عادل", emoji:"👨", color:"#075e54"},
@@ -553,8 +553,9 @@ function startVoiceRecord(){
     showRecBar(true);Android.recordVoiceStart();return}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     toast("🎤 الميكروفون غير متاح هنا — افتح التطبيق من رابطه الآمن",6000);return}
-  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}})
-  .then(function(stream){
+  gumLadder("audio",function(at,aerr){
+    if(!at){toast(mediaErrText(aerr,"audio"),8000);return}
+    var stream=new MediaStream();stream.addTrack(at);
     var AC=window.AudioContext||window.webkitAudioContext;
     if(!AC){stream.getTracks().forEach(function(t){t.stop()});
       toast("🎤 التسجيل غير مدعوم في هذا المتصفح",6000);return}
@@ -568,7 +569,7 @@ function startVoiceRecord(){
     recording={native:false,stream:stream,ctx:ctx,proc:proc,src:src,chunks:chunks,
       rate:ctx.sampleRate,startedAt:Date.now(),peak:0};
     showRecBar(true);
-  }).catch(function(){toast("🎤 اسمح بالميكروفون أولاً ثم اضغط 🎤 مرة أخرى",6000)})}
+  })}
 function showRecBar(on){$("recBar").style.display=on?"flex":"none";
   if(recInt)clearInterval(recInt);
   if(on){recInt=setInterval(function(){if(!recording){clearInterval(recInt);return}
@@ -635,10 +636,11 @@ function startCall(conv,video,invitees){
   var others=invitees&&invitees.length?invitees:
     convMembers(conv).filter(function(x){return x!==me});
   if(!others.length)return;
-  getLocalMedia(video,function(stream){
+  getLocalMedia(video,function(stream,info){
     call={id:deviceId+"-"+Date.now().toString(36)+"-"+randId(5),conv:conv,video:!!video,
       inviter:me,state:"outgoing",participants:[me],invited:others.slice(),
-      peers:{},localStream:stream,startedAt:0,muted:false,camOff:!video,accepted:{}};
+      peers:{},localStream:stream,startedAt:0,muted:!(info&&info.audio),
+      camOff:!(info&&info.video),accepted:{}};
     publish({type:"call-invite",callId:call.id,conv:conv,video:!!video,
       participants:[me],to:others});
     showCall();startRingTone(false);
@@ -647,15 +649,59 @@ function startCall(conv,video,invitees){
         toast("لا رد 📞",5000);noteCall(conv,"📞 مكالمة "+(video?"فيديو ":"")+"بدون رد");
         endCall(true)}},45000);
   })}
+/* Mic and camera are requested SEPARATELY, mic first: on Hanin's ministry
+   tablet the camera is blocked by device policy, and a combined
+   audio+video request fails as a whole, taking the microphone down with
+   it. Separate requests keep her voice working even when the camera is
+   refused. Each kind is tried with several constraint sets. */
+function gumLadder(kind,cb){
+  var tries=kind==="audio"?[
+    {audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}},
+    {audio:true},
+    {audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}
+  ]:[
+    {video:{facingMode:"user",width:{ideal:640},height:{ideal:480}}},
+    {video:true},
+    {video:{facingMode:"environment",width:{ideal:640},height:{ideal:480}}}
+  ];
+  var i=0,lastErr=null;
+  function next(){
+    if(i>=tries.length){cb(null,lastErr);return}
+    navigator.mediaDevices.getUserMedia(tries[i++]).then(function(s){
+      var t=kind==="audio"?s.getAudioTracks()[0]:s.getVideoTracks()[0];
+      if(t)cb(t,null);else next();
+    }).catch(function(e){lastErr=e;next()})}
+  next()}
+function mediaErrText(e,kind){
+  var n=e&&e.name||"";
+  if(n==="NotAllowedError"||n==="SecurityError")
+    return kind==="audio"?"🎤 الميكروفون ممنوع على هذا الجهاز — اضغط 🎤 في المكالمة وحاول، أو اسمح به من إعدادات المتصفح (القائمة ⋮ ← اختبار الميكروفون والكاميرا)"
+      :"📷 الكاميرا ممنوعة على هذا الجهاز — المكالمة مستمرة بالصوت";
+  if(n==="NotFoundError"||n==="OverconstrainedError")
+    return kind==="audio"?"🎤 لا يوجد ميكروفون متاح الآن":"📷 لا توجد كاميرا متاحة الآن — المكالمة مستمرة بالصوت";
+  if(n==="NotReadableError")
+    return kind==="audio"?"🎤 الميكروفون مشغول بتطبيق آخر — أغلقه وحاول":"📷 الكاميرا مشغولة — المكالمة مستمرة بالصوت";
+  return kind==="audio"?"🎤 تعذر فتح الميكروفون — حاول مرة أخرى":"📷 تعذر فتح الكاميرا — المكالمة مستمرة بالصوت"}
 function getLocalMedia(video,cb){
-  var cons={audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},
-    video:video?{facingMode:"user",width:{ideal:640},height:{ideal:480}}:false};
-  navigator.mediaDevices.getUserMedia(cons).then(cb).catch(function(e){
-    if(video){ /* retry audio only */
-      navigator.mediaDevices.getUserMedia({audio:cons.audio}).then(function(s){
-        toast("📷 تعذر فتح الكاميرا — المكالمة صوتية",6000);cb(s);
-      }).catch(function(){toast("🎤 اسمح بالميكروفون أولاً ثم اتصل مرة أخرى",7000)});
-    }else toast("🎤 اسمح بالميكروفون أولاً ثم اتصل مرة أخرى",7000)})}
+  var stream=null,info={audio:false,video:false};
+  function ensureStream(){if(!stream)stream=new MediaStream();return stream}
+  gumLadder("audio",function(at,aerr){
+    if(at){ensureStream().addTrack(at);info.audio=true}
+    else toast(mediaErrText(aerr,"audio"),8000);
+    if(!video){cb(stream,info);return}
+    gumLadder("video",function(vt,verr){
+      if(vt){ensureStream().addTrack(vt);info.video=true}
+      else toast(mediaErrText(verr,"video"),7000);
+      cb(stream,info)})})}
+function addLocalTrack(track){
+  if(!call)return;
+  if(!call.localStream)call.localStream=new MediaStream();
+  call.localStream.getTracks().filter(function(t){return t.kind===track.kind})
+    .forEach(function(t){try{t.stop()}catch(e){}});
+  call.localStream.addTrack(track);
+  Object.keys(call.peers).forEach(function(p){
+    try{call.peers[p].pc.addTrack(track,call.localStream)}catch(e){}});
+  showCall()}
 function onCallInvite(obj){
   if(!obj.to||obj.to.indexOf(me)<0)return;
   if(call){if(call.id!==obj.callId)
@@ -675,9 +721,10 @@ function acceptCall(){
   if(!call||call.state!=="incoming")return;
   stopRingTone();if(call.ringTimer)clearTimeout(call.ringTimer);
   var c=call;
-  getLocalMedia(c.video,function(stream){
+  getLocalMedia(c.video,function(stream,info){
     if(call!==c)return;
-    c.localStream=stream;c.state="active";c.startedAt=Date.now();
+    c.localStream=stream;c.muted=!(info&&info.audio);c.camOff=!(info&&info.video);
+    c.state="active";c.startedAt=Date.now();
     if(c.participants.indexOf(me)<0)c.participants.push(me);
     publish({type:"call-accept",callId:c.id,to:c.inviter});
     publish({type:"call-join",callId:c.id,participants:c.participants.slice()});
@@ -747,8 +794,14 @@ function ensurePeer(peerId){
   var pc=new RTCPeerConnection({iceServers:ICE_SERVERS});
   var peer={pc:pc,stream:null,polite:me>peerId,makingOffer:false,ignoreOffer:false};
   call.peers[peerId]=peer;
+  var hasA=false,hasV=false;
   if(call.localStream)call.localStream.getTracks().forEach(function(t){
+    if(t.kind==="audio")hasA=true;if(t.kind==="video")hasV=true;
     try{pc.addTrack(t,call.localStream)}catch(e){}});
+  /* receive-only lines so the other side is still heard/seen when this
+     device's mic or camera is blocked (ministry tablet) */
+  try{if(!hasA&&pc.addTransceiver)pc.addTransceiver("audio",{direction:"recvonly"})}catch(e){}
+  try{if(!hasV&&pc.addTransceiver)pc.addTransceiver("video",{direction:"recvonly"})}catch(e){}
   pc.onicecandidate=function(e){if(e.candidate)
     publish({type:"rtc",callId:call.id,to:peerId,kind:"ice",candidate:e.candidate.toJSON()})};
   pc.ontrack=function(e){peer.stream=e.streams[0]||peer.stream;
@@ -788,22 +841,29 @@ function onRtc(obj){
       .catch(function(){});
   }else if(obj.kind==="answer"){
     pc.setRemoteDescription(obj.sdp).catch(function(){})}}
-function toggleMute(){if(!call||!call.localStream)return;
+function toggleMute(){if(!call)return;
+  var ats=call.localStream?call.localStream.getAudioTracks():[];
+  if(!ats.length){ /* mic was blocked at join: retry now, on this tap */
+    toast("🎤 جارٍ تشغيل الميكروفون...",4000);
+    gumLadder("audio",function(t,e){
+      if(!call)return;
+      if(t){call.muted=false;addLocalTrack(t);toast("🎤 الميكروفون يعمل الآن",4000)}
+      else{toast(mediaErrText(e,"audio"),8000);showCall()}});
+    return}
   call.muted=!call.muted;
-  call.localStream.getAudioTracks().forEach(function(t){t.enabled=!call.muted});
+  ats.forEach(function(t){t.enabled=!call.muted});
   showCall()}
 function toggleCam(){
-  if(!call||!call.localStream)return;
-  var vts=call.localStream.getVideoTracks();
+  if(!call)return;
+  var vts=call.localStream?call.localStream.getVideoTracks():[];
   if(vts.length){call.camOff=!call.camOff;
     vts.forEach(function(t){t.enabled=!call.camOff});showCall();return}
-  navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640},height:{ideal:480}}})
-  .then(function(s){var t=s.getVideoTracks()[0];if(!t||!call)return;
-    call.localStream.addTrack(t);call.camOff=false;call.video=true;
-    Object.keys(call.peers).forEach(function(p){
-      try{call.peers[p].pc.addTrack(t,call.localStream)}catch(e){}});
-    showCall()})
-  .catch(function(){toast("📷 اسمح بالكاميرا أولاً",6000)})}
+  toast("📷 جارٍ تشغيل الكاميرا...",4000);
+  gumLadder("video",function(t,e){
+    if(!call)return;
+    if(t){call.camOff=false;call.video=true;addLocalTrack(t);
+      toast("📷 الكاميرا تعمل الآن",4000)}
+    else{toast(mediaErrText(e,"video"),8000);showCall()}})}
 function addToCall(){
   if(!call)return;
   var candidates=MEMBERS.filter(function(m){
@@ -942,11 +1002,36 @@ function showMenu(){
    "<p>أنت على هذا الجهاز: <b>"+esc(member(me).name)+"</b></p>"+
    '<button class="pick" onclick="closeMenu();startCall(\'family\',false)">📞 اتصال صوتي بالعائلة كلها</button>'+
    '<button class="pick" onclick="closeMenu();startCall(\'family\',true)">📹 اتصال فيديو بالعائلة كلها</button>'+
+   '<button class="pick" onclick="showMediaHelp()">🎤📷 اختبار الميكروفون والكاميرا</button>'+
    '<button class="pick" onclick="closeMenu();showPicker(true)">👤 تغيير من أنا على هذا الجهاز</button>'+
    '<button class="pick" onclick="closeMenu();checkUpdate(true)">🔄 تحديث التطبيق</button>'+
    "<p style='font-size:13px;color:#666'>🔒 غرفة عائلية خاصة: الرسائل مشوّشة بمفتاح الغرفة، والمكالمات مشفرة بين الأجهزة مباشرة، ولا أرقام ولا حسابات. لا ترسل كلمات سر هنا.</p>"+
    '<button class="bigbtn gray" onclick="closeMenu()">إغلاق</button>';
   $("menuCard").innerHTML=h;$("menuModal").style.display="flex"}
+function showMediaHelp(){
+  var h="<h2>🎤📷 الميكروفون والكاميرا</h2>"+
+   '<p id="mediaTestRes" style="font-size:16px;line-height:1.9">اضغط الزر لاختبار الميكروفون أولاً ثم الكاميرا، كلٌّ وحده.</p>'+
+   '<button class="bigbtn" onclick="runMediaTest()">▶️ ابدأ الاختبار الآن</button>'+
+   "<p style='font-size:14px;line-height:1.9;text-align:right'>إذا ظهر أن الميكروفون أو الكاميرا <b>ممنوع</b> على تابلت حنين:<br>"+
+   "1️⃣ في متصفح كروم على التابلت اضغط <b>🔒 القفل</b> بجانب الرابط أعلى الصفحة.<br>"+
+   "2️⃣ اضغط <b>الأذونات</b> واجعل <b>الميكروفون: سماح</b> و<b>الكاميرا: سماح</b>.<br>"+
+   "3️⃣ أو من كروم: ⋮ ← الإعدادات ← إعدادات المواقع ← الميكروفون والكاميرا ← السماح لهذا الموقع.<br>"+
+   "4️⃣ أعد فتح الصفحة وابدأ مكالمة صوتية أولاً، فالصوت يعمل حتى لو منعت إدارة التابلت الكاميرا.<br>"+
+   "⚠️ إذا بقيت الكاميرا ممنوعة بعد السماح، فإدارة التابلت نفسها تمنعها ولا يستطيع أي موقع تجاوز منع الإدارة؛ لكن المكالمة الصوتية والرسائل الصوتية تعمل بالميكروفون وحده.</p>"+
+   '<button class="bigbtn gray" onclick="closeMenu()">إغلاق</button>';
+  $("menuCard").innerHTML=h;$("menuModal").style.display="flex"}
+function runMediaTest(){
+  var el=$("mediaTestRes");if(!el)return;
+  el.innerHTML="🎤 جارٍ اختبار الميكروفون... اسمح به إذا ظهر سؤال السماح.";
+  gumLadder("audio",function(at,aerr){
+    var aTxt=at?"✅ الميكروفون يعمل — صوتك يصل في المكالمة":"❌ "+mediaErrText(aerr,"audio");
+    if(at)try{at.stop()}catch(e){}
+    el.innerHTML=aTxt+"<br>📷 جارٍ اختبار الكاميرا...";
+    gumLadder("video",function(vt,verr){
+      var vTxt=vt?"✅ الكاميرا تعمل":"❌ "+mediaErrText(verr,"video");
+      if(vt)try{vt.stop()}catch(e){}
+      el.innerHTML=aTxt+"<br>"+vTxt+
+        (at&&!vt?"<br>📞 المكالمة الصوتية تعمل، والفيديو من الطرف الآخر يظهر عندك.":"")})})}
 function showPicker(change){
   var h="";
   MEMBERS.forEach(function(m){
@@ -1002,7 +1087,7 @@ function showCall(){
     var hasVideo=stream&&stream.getVideoTracks().some(function(t){return t.enabled&&!t.muted});
     vid.style.display=hasVideo?"block":"none";
     av.style.display=hasVideo?"none":"block";
-    if(p===me)st.textContent=call.muted?"🔇 كاتم":"";
+    if(p===me)st.textContent=call.muted?"🔇 الميكروفون لا يعمل — اضغط 🎤":"";
     else if(call.invited.indexOf(p)>=0&&call.participants.indexOf(p)<0)st.textContent="يرن... 📞";
     else if(!stream)st.textContent="يتصل...";
     else st.textContent="";
