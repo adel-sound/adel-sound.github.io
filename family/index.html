@@ -55,7 +55,7 @@ header .sub{font-size:12px;opacity:.9}
 .cbtn:active{background:#128c7e}
 #recBar{display:none;flex:0 0 auto;background:#ffebee;padding:10px 14px;align-items:center;gap:12px;font-weight:800;color:#b71c1c}
 #recBar button{border:0;border-radius:20px;padding:9px 16px;font-size:15px;font-weight:800;cursor:pointer}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:18px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:70;padding:18px}
 .card{background:#fff;border-radius:18px;padding:20px;width:100%;max-width:430px;max-height:88%;overflow-y:auto}
 .card h2{margin:0 0 6px;color:#075e54;text-align:center}
 .card p{color:#444;line-height:1.7}
@@ -86,6 +86,31 @@ header .sub{font-size:12px;opacity:.9}
 #banner{display:none;background:#fff3cd;color:#664d03;padding:9px 14px;font-size:14px;text-align:center;flex:0 0 auto}
 .empty{text-align:center;color:#777;padding:34px 20px;line-height:1.9}
 .updbar{display:none;background:#128c7e;color:#fff;padding:10px 14px;text-align:center;font-weight:800;cursor:pointer;flex:0 0 auto}
+.bub.wide{max-width:88%;width:min(88%,390px)}
+.fileCard{background:rgba(255,255,255,.65);border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:10px;margin:2px 0 5px}
+.fileName{font-weight:800;word-break:break-word;line-height:1.5}
+.fileMeta{font-size:13px;color:#666;margin-top:2px}
+.fileBtns{display:flex;gap:8px;margin-top:9px}
+.fileBtns button{flex:1;border:0;border-radius:10px;padding:10px 6px;background:#075e54;color:#fff;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
+.fileBtns button.alt{background:#e7f3ef;color:#075e54}
+.attMedia{display:block;width:100%;max-height:430px;object-fit:contain;border-radius:12px;background:#000;margin-bottom:5px}
+.attAudio{width:100%;margin:4px 0}
+.readyCard{position:relative;overflow:hidden;border-radius:18px;aspect-ratio:4/3;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:20px;box-shadow:inset 0 0 0 3px rgba(255,255,255,.35),0 3px 12px rgba(0,0,0,.18)}
+.readyCard:before,.readyCard:after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.18)}
+.readyCard:before{width:150px;height:150px;top:-70px;left:-45px}
+.readyCard:after{width:190px;height:190px;bottom:-105px;right:-55px}
+.readySym{font-size:74px;line-height:1.05;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25));z-index:1}
+.readyTxt{font-size:27px;font-weight:900;line-height:1.55;margin-top:10px;text-shadow:0 2px 7px rgba(0,0,0,.35);z-index:1}
+.readyCat{font-size:13px;font-weight:800;background:rgba(0,0,0,.22);border-radius:14px;padding:3px 11px;margin-top:10px;z-index:1}
+#readyModal .card{max-width:760px;height:92%}
+.readyGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:12px}
+.readyPick{border:0;padding:0;background:none;cursor:pointer;font-family:inherit}
+.readyPick .readySym{font-size:62px}.readyPick .readyTxt{font-size:23px}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:8px 0 3px}
+.chip{flex:0 0 auto;border:2px solid #128c7e;background:#fff;color:#075e54;border-radius:18px;padding:7px 13px;font-weight:800;cursor:pointer;font-family:inherit}
+.chip.sel{background:#128c7e;color:#fff}
+#readySearch{width:100%;border:2px solid #ddd;border-radius:14px;padding:11px 14px;font-size:16px;font-family:inherit;outline:none}
+@media(max-width:560px){#composer{gap:5px;padding:7px}.cbtn{width:44px;height:44px;font-size:20px}#txt{padding:11px 12px}.readyGrid{grid-template-columns:1fr}.readyPick .readySym{font-size:72px}.readyPick .readyTxt{font-size:26px}}
 </style>
 </head>
 <body>
@@ -100,10 +125,13 @@ header .sub{font-size:12px;opacity:.9}
       <button style="background:#25d366;color:#fff" onclick="stopVoiceRecord(true)">📤 إرسال</button>
       <button style="background:#eee" onclick="stopVoiceRecord(false)">✕ إلغاء</button></div>
     <div id="composer">
+      <button class="cbtn" onclick="showAttachMenu()" title="إضافة ملف أو صورة أو كتاب">📎</button>
+      <button class="cbtn" onclick="showReadyCards()" title="رسائل وصور جاهزة">🎁</button>
       <textarea id="txt" rows="1" placeholder="اكتب رسالة..."></textarea>
       <button class="cbtn" id="micBtn" onclick="startVoiceRecord()" title="رسالة صوتية">🎤</button>
       <button class="cbtn" id="sendBtn" onclick="sendText()" title="إرسال">📤</button>
     </div>
+    <input type="file" id="filePick" multiple style="display:none" onchange="filesChosen(this)">
   </div>
 </div>
 
@@ -114,6 +142,14 @@ header .sub{font-size:12px;opacity:.9}
 </div></div>
 
 <div class="modal" id="menuModal"><div class="card" id="menuCard"></div></div>
+<div class="modal" id="readyModal"><div class="card">
+  <h2>🎁 رسائل وصور جاهزة</h2>
+  <p style="text-align:center;margin:4px 0">مئة صورة كبيرة أنيقة — اضغط الصورة فتُرسل فوراً إلى هذه المحادثة.</p>
+  <input id="readySearch" type="search" placeholder="ابحث: سلام، دعاء، شكر، بحر..." oninput="renderReadyCards()">
+  <div class="chips" id="readyChips"></div>
+  <div class="readyGrid" id="readyGrid"></div>
+  <button class="bigbtn gray" onclick="closeReadyCards()">إغلاق</button>
+</div></div>
 
 <div id="callScr">
   <div id="callHead"><div class="ct" id="callTitle"></div><div class="cs" id="callStatus"></div></div>
@@ -130,7 +166,7 @@ header .sub{font-size:12px;opacity:.9}
    with the room key). Calls are WebRTC mesh: media flows directly
    between devices, encrypted by WebRTC (DTLS-SRTP). No phone
    numbers, no accounts; messages live only on the family devices. */
-var APP_VERSION=4;
+var APP_VERSION=5;
 var updNew=false;
 var ROOM="b418e6f3f86433269598700f53771378";
 var MEMBERS=[
@@ -145,6 +181,37 @@ var BROKERS=[
   {name:"Mosquitto",url:"wss://test.mosquitto.org:8081/"},
   {name:"HiveMQ",url:"wss://broker.hivemq.com:8884/mqtt"}
 ];
+/* 100 large ready picture messages: elegant nature/greeting scenes,
+   no people. They travel by id only, so every device renders the
+   same big card in group and private chats. */
+var READY_GROUPS=[
+["سلام وترحيب","🕊️",["#0f766e","#14b8a6"],["السلام عليكم ورحمة الله وبركاته","أهلاً وسهلاً بكم","حيّاكم الله وبيّاكم","مرحباً بأحلى عائلة","سلامٌ على قلوبكم الطيبة","أسعد الله أوقاتكم بكل خير","طاب يومكم وطابت قلوبكم","أهلاً بكم في كل وقت","تحية طيبة من القلب","سلامي لكم جميعاً"]],
+["صباح ومساء","☀️",["#f59e0b","#f97316"],["صباح الخير والسعادة","صباح النور والسرور","صباحكم ورد وياسمين","صباح التوكل على الله","أتمنى لكم يوماً طيباً","مساء الخير والهناء","مساء النور على قلوبكم","مساء الورد والياسمين","ليلة هادئة وأحلام سعيدة","تصبحون على خير وبركة"]],
+["دعاء","🤲",["#065f46","#10b981"],["اللهم احفظ عائلتي وبارك لهم","اللهم ارزقهم الصحة والعافية","اللهم افتح لهم أبواب الخير","اللهم اجعل أيامهم سعادة ورضا","اللهم احفظهم من كل شر","اللهم حقق لهم ما يتمنون","اللهم بارك في أعمارهم وأعمالهم","اللهم اجمعنا دائماً على الخير","اللهم اشرح صدورهم ويسّر أمورهم","آمين يا رب العالمين"]],
+["شكر وامتنان","🌹",["#be185d","#ec4899"],["شكراً جزيلاً من القلب","بارك الله فيكم","جزاكم الله خيراً","أشكركم على طيبكم","ممتن لكم دائماً","شكراً لوجودكم في حياتي","تقديري واحترامي لكم","أحسن الله إليكم","شكراً على اهتمامكم","دمتم أهلاً للوفاء"]],
+["مناسبات","🎉",["#7c3aed","#db2777"],["كل عام وأنتم بخير","عيد سعيد مبارك","رمضان كريم","تقبل الله منا ومنكم","مبارك عليكم الشهر الفضيل","كل عام وأنتم إلى الله أقرب","ألف مبروك وبالتوفيق","مبارك النجاح والتفوق","أجمل التهاني وأطيب الأمنيات","دامت أفراحكم عامرة"]],
+["أمنيات طيبة","🌈",["#0284c7","#06b6d4"],["أتمنى لكم يوماً سعيداً","يومكم مليء بالخير والبركة","أتمنى لكم الصحة والسعادة","وفقكم الله في كل خطوة","أيامكم أجمل بإذن الله","ابتسموا فالحياة جميلة","أتمنى لكم راحة البال","سعادة دائمة لقلوبكم","خير وبركة في كل أيامكم","أطيب الأمنيات لكم جميعاً"]],
+["طبيعة وبحر","🌊",["#075985","#0ea5e9"],["جمال الطبيعة يشرح الصدر","هدوء البحر وراحة القلب","شجرة خضراء ويوم جميل","هواء نقي وقلب مطمئن","غروب جميل وأمل جديد","مطر الخير والبركة","وردة لقلوبكم الطيبة","جبال شامخة وعزيمة قوية","نهر يجري بالخير","سماء صافية وأيام مشرقة"]],
+["عائلة ومحبة","🏡",["#9a3412","#f97316"],["العائلة هي أجمل نعمة","محبتكم تسكن القلب","أنتم أغلى ما في الدنيا","بيتنا عامر بالمحبة","وجودكم سعادة لقلبي","أحبكم جميعاً","قلوبنا مجتمعة دائماً","أنتم سندي وفرحتي","عائلتي سر سعادتي","حفظكم الله لي يا أحبابي"]],
+["جمعة وبركة","🌙",["#14532d","#16a34a"],["جمعة مباركة عليكم","طابت جمعتكم بذكر الله","نور الله قلوبكم في يوم الجمعة","تقبل الله دعاءكم وصلاتكم","بركة وسكينة في يومكم","صلّوا على النبي ﷺ","أكثروا من الدعاء يوم الجمعة","جعل الله جمعتكم خيراً وبركة","سورة الكهف نور ما بين الجمعتين","أسعد الله جمعتكم بكل خير"]],
+["تشجيع ونجاح","🌟",["#b45309","#eab308"],["أنت قادر بإذن الله","استمر ولا تستسلم","النجاح ثمرة الاجتهاد","خطوة اليوم تصنع الغد","ثق بنفسك وتوكل على الله","كل تعب له نهاية جميلة","أحسنت وواصل التقدم","المستقبل أجمل بإذن الله","اجتهد وستصل","فخور بك دائماً"]]
+];
+var READY_SYMBOLS={
+"سلام وترحيب":["🕊️","🌿","🌸","🏡","💚","☀️","🌼","🌴","💌","🕊️"],
+"صباح ومساء":["🌅","☀️","🌹","🌤️","🌻","🌇","🌙","🌺","⭐","🌌"],
+"دعاء":["🤲","🤲","🤲","🤲","🤲","🤲","🤲","🤲","🤲","🤲"],
+"شكر وامتنان":["🌹","💐","🌷","🙏","💝","🌸","🏵️","🌼","💚","🌺"],
+"مناسبات":["🎉","🎊","🌙","🕌","✨","🎈","🏆","🎓","💐","🎁"],
+"أمنيات طيبة":["🌈","🍀","💙","🌟","🌤️","🌞","🕊️","💖","🌿","✨"],
+"طبيعة وبحر":["🌳","🌊","🌳","🍃","🌅","🌧️","🌹","⛰️","🏞️","☁️"],
+"عائلة ومحبة":["🏡","❤️","💖","🏠","💞","❤️","💚","🌹","🏡","🤲"],
+"جمعة وبركة":["🕌","🌙","✨","🤲","🕊️","🌿","🤲","🌸","📖","☀️"],
+"تشجيع ونجاح":["🌟","💪","🏆","🛤️","✨","🌅","👏","🔭","📚","🥇"]};
+var READY_CARDS=[];
+READY_GROUPS.forEach(function(g,gi){g[3].forEach(function(text,i){
+  READY_CARDS.push({id:"card-"+(gi*10+i+1),cat:g[0],text:text,
+    sym:READY_SYMBOLS[g[0]][i],c1:g[2][0],c2:g[2][1]})})});
+function readyCard(id){for(var i=0;i<READY_CARDS.length;i++)if(READY_CARDS[i].id===id)return READY_CARDS[i];return null}
 function member(id){for(var i=0;i<MEMBERS.length;i++)if(MEMBERS[i].id===id)return MEMBERS[i];return {id:id,name:id,emoji:"👤",color:"#555"}}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function $(id){return document.getElementById(id)}
@@ -256,6 +323,7 @@ function upsertMsg(conv,m){var list=msgsOf(conv),ix=-1;
     m.deliveredTo=Object.assign({},old.deliveredTo||{},m.deliveredTo||{});
     m.readBy=Object.assign({},old.readBy||{},m.readBy||{});
     if(old.voiceReady)m.voiceReady=true;
+    if(old.fileReady)m.fileReady=true;
     list[ix]=Object.assign(old,m);
   }else{list.push(m);list.sort(function(a,b){return a.at-b.at})}
   saveMsgs(conv,list);return list}
@@ -272,18 +340,26 @@ function idbOpen(cb){if(idb)return cb(idb);
     rq.onsuccess=function(){idb=rq.result;cb(idb)};
     rq.onerror=function(){cb(null)};
   }catch(e){cb(null)}}
-function voicePut(id,blob,cb){idbOpen(function(db){
-  if(!db){blobToB64(blob,function(b){lsSet("famVoice_"+id,b);if(cb)cb()});return}
+function blobPut(id,blob,cb){idbOpen(function(db){
+  if(!db){blobToB64(blob,function(b){
+    try{localStorage.setItem("famVoice_"+id,b);if(cb)cb(true)}
+    catch(e){if(cb)cb(false)}});return}
   try{var tx=db.transaction("voice","readwrite");tx.objectStore("voice").put(blob,id);
-    tx.oncomplete=function(){if(cb)cb()};tx.onerror=function(){if(cb)cb()};
-  }catch(e){if(cb)cb()}})}
-function voiceGet(id,cb){idbOpen(function(db){
-  if(!db){var b=lsGet("famVoice_"+id);cb(b?b64ToBlob(b,"audio/wav"):null);return}
+    tx.oncomplete=function(){if(cb)cb(true)};
+    tx.onerror=function(){if(cb)cb(false)};
+  }catch(e){if(cb)cb(false)}})}
+function blobGet(id,mime,cb){idbOpen(function(db){
+  if(!db){var b=lsGet("famVoice_"+id);cb(b?b64ToBlob(b,mime||"audio/wav"):null);return}
   try{var rq=db.transaction("voice").objectStore("voice").get(id);
     rq.onsuccess=function(){cb(rq.result||null)};rq.onerror=function(){cb(null)};
   }catch(e){cb(null)}})}
-function voiceDel(id){idbOpen(function(db){if(db){try{db.transaction("voice","readwrite").objectStore("voice").delete(id)}catch(e){}}});
-  try{localStorage.removeItem("famVoice_"+id)}catch(e){}}
+function blobDel(id){idbOpen(function(db){if(db){try{db.transaction("voice","readwrite").objectStore("voice").delete(id)}catch(e){}}});
+  try{localStorage.removeItem("famVoice_"+id)}catch(e){};
+  if(attUrls[id]){try{URL.revokeObjectURL(attUrls[id])}catch(e){}delete attUrls[id]}}
+function voicePut(id,blob,cb){blobPut(id,blob,function(){if(cb)cb()})}
+function voiceGet(id,cb){blobGet(id,"audio/wav",cb)}
+function voiceDel(id){blobDel(id)}
+var attUrls={};
 function blobToB64(blob,cb){try{var r=new FileReader();
   r.onload=function(){var s=String(r.result||"");cb(s.slice(s.indexOf(",")+1))};
   r.onerror=function(){cb("")};r.readAsDataURL(blob)}catch(e){cb("")}}
@@ -378,11 +454,14 @@ function restartNet(){clients.forEach(function(c){if(!c)return;c.closed=true;
 
 /* ---------- messages ---------- */
 var VOICE_CHUNK=24000,VOICE_MAX_SEC=120;
-var voiceIn={};
+var FILE_CHUNK=48000,FILE_MAX_BYTES=30*1024*1024;
+var voiceIn={},fileIn={},attProgress={};
 function newMsgId(){return deviceId+"-"+Date.now().toString(36)+"-"+randId(6)}
 function publishMsg(m){var sent=publish({type:"msg",conv:m.conv,id:m.id,kind:m.kind||"text",
-    text:m.text||"",dur:m.dur||0,mime:m.mime||"",sentAt:m.at});
+    text:m.text||"",dur:m.dur||0,mime:m.mime||"",sentAt:m.at,
+    cardId:m.cardId||"",name:m.name||"",size:m.size||0,caption:m.caption||""});
   if(m.kind==="voice"&&sent>0)publishVoiceChunks(m);
+  if(m.kind==="file"&&sent>0)publishFileChunks(m);
   return sent}
 function flushOutbox(){if(!me)return;
   allConvs().forEach(function(conv){msgsOf(conv).forEach(function(m){
@@ -390,13 +469,19 @@ function flushOutbox(){if(!me)return;
     var others=convMembers(conv).filter(function(x){return x!==me});
     var allDelivered=others.every(function(x){return m.deliveredTo&&m.deliveredTo[x]});
     if(allDelivered)return;
-    if(!m.publishedAt||Date.now()-m.publishedAt>40000){
+    var retryAfter=m.kind==="file"?180000:40000;
+    if(!m.publishedAt||Date.now()-m.publishedAt>retryAfter){
       if(publishMsg(m)>0)patchMsg(conv,m.id,function(x){
         x.publishedAt=Date.now();if(x.status==="pending")x.status="sent"})}
   })})}
 function requestSync(){if(!me||Date.now()-lastSyncAt<8000)return;lastSyncAt=Date.now();
   var known={};allConvs().forEach(function(c){known[c]=msgsOf(c).map(function(m){return m.id}).slice(-200)});
   publish({type:"syncReq",known:known,deleted:Object.keys(deletedIds).slice(-300)})}
+function msgPreviewText(m){
+  if(m.kind==="voice")return "🎤 رسالة صوتية";
+  if(m.kind==="card")return "🎁 "+(m.text||"صورة جاهزة");
+  if(m.kind==="file")return "📎 "+(m.name||"ملف");
+  return m.text||""}
 function sendText(){var inp=$("txt"),text=String(inp.value||"").trim();
   if(!text||!curConv)return;
   if(text.length>4000){toast("الرسالة طويلة جداً — قصّرها قليلاً 🌸",5000);return}
@@ -414,17 +499,24 @@ function receiveMsg(obj){
   var existing=findMsg(obj.id);
   var m={id:obj.id,conv:obj.conv,from:obj.from,kind:obj.kind||"text",
     text:obj.text||"",dur:obj.dur||0,mime:obj.mime||"",at:obj.sentAt||obj.at,
+    cardId:obj.cardId||"",name:obj.name||"",size:obj.size||0,caption:obj.caption||"",
     read:existing?existing.m.read:false,
     voiceReady:existing?!!existing.m.voiceReady:false,
+    fileReady:existing?!!existing.m.fileReady:false,
     deliveredTo:existing?existing.m.deliveredTo:{},readBy:existing?existing.m.readBy:{}};
   var isNew=!existing;
   upsertMsg(obj.conv,m);
   if(obj.from!==me){
-    publish({type:"ack",conv:obj.conv,id:obj.id});
+    if(m.kind!=="file"||m.fileReady)publish({type:"ack",conv:obj.conv,id:obj.id});
     if(view==="chat"&&curConv===obj.conv){markRead(obj.conv)}
-    else if(isNew){notifyIncoming(member(obj.from).name+": "+(m.kind==="voice"?"🎤 رسالة صوتية":m.text),obj.conv)}
+    else if(isNew){notifyIncoming(member(obj.from).name+": "+msgPreviewText(m),obj.conv)}
     if(m.kind==="voice"&&!m.voiceReady){
       voiceGet(m.id,function(b){if(!b)publish({type:"vreq",id:m.id})})}
+    if(m.kind==="file"&&!m.fileReady){
+      blobGet(m.id,m.mime,function(b){
+        if(b&&b.size===m.size){patchMsg(m.conv,m.id,function(x){x.fileReady=true});
+          publish({type:"ack",conv:m.conv,id:m.id});renderMsgs(false)}
+        else requestAttachment(m.id)})}
   }
   if(view==="chat"&&curConv===obj.conv)renderMsgs(isNew);
   renderMain();renderHeader()}
@@ -458,6 +550,58 @@ function handleVoiceChunk(obj){if(!obj.id||typeof obj.seq!=="number"||!obj.total
       if(view==="chat"&&curConv===f.conv)renderMsgs(false)}
     publish({type:"ack",conv:f?f.conv:"",id:obj.id});
   })}catch(err){}}
+function publishFileChunks(m,onlySeqs){blobGet(m.id,m.mime,function(blob){
+  if(!blob)return;
+  blobToB64(blob,function(b64){if(!b64)return;
+    var total=Math.max(1,Math.ceil(b64.length/FILE_CHUNK));
+    var seqs=onlySeqs&&onlySeqs.length?onlySeqs:null;
+    var count=seqs?seqs.length:total;
+    for(var i=0;i<count;i++)(function(ix){
+      var seq=seqs?seqs[ix]:ix;
+      if(seq<0||seq>=total)return;
+      setTimeout(function(){
+        publish({type:"achunk",id:m.id,seq:seq,total:total,
+          data:b64.substr(seq*FILE_CHUNK,FILE_CHUNK)});
+        if(!seqs){attProgress[m.id]=Math.round((ix+1)*100/total);
+          if(view==="chat"&&curConv===m.conv)renderMsgs(false)}
+      },ix*25)})(i);
+  })})}
+function requestAttachment(id){
+  var f=findMsg(id);if(!f||f.m.kind!=="file"||f.m.fileReady)return;
+  var e=fileIn[id],missing=null;
+  if(e&&e.total){missing=[];
+    for(var s=0;s<e.total&&missing.length<250;s++)
+      if(e.parts[s]===undefined)missing.push(s)}
+  publish({type:"areq",id:id,missing:missing});
+  if(e){if(e.reqTimer)clearTimeout(e.reqTimer);
+    e.reqTimer=setTimeout(function(){requestAttachment(id)},20000)}}
+function handleFileChunk(obj){
+  if(!obj.id||typeof obj.seq!=="number"||!obj.total||deletedIds[obj.id])return;
+  var e=fileIn[obj.id]||(fileIn[obj.id]={total:obj.total,parts:{},got:0,reqTimer:null});
+  e.total=obj.total;
+  if(e.parts[obj.seq]===undefined){e.parts[obj.seq]=obj.data||"";e.got++}
+  attProgress[obj.id]=Math.round(e.got*100/e.total);
+  var f=findMsg(obj.id);
+  if(f&&view==="chat"&&curConv===f.conv)renderMsgs(false);
+  if(e.got<e.total){
+    if(!e.reqTimer)e.reqTimer=setTimeout(function(){
+      e.reqTimer=null;requestAttachment(obj.id)},20000);
+    return}
+  if(e.reqTimer)clearTimeout(e.reqTimer);
+  var b64="";for(var s=0;s<e.total;s++)b64+=e.parts[s]||"";
+  delete fileIn[obj.id];delete attProgress[obj.id];
+  if(!f)return;
+  var blob;
+  try{var bin=atob(b64),bytes=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    blob=new Blob([bytes],{type:f.m.mime||"application/octet-stream"});
+  }catch(err){requestAttachment(obj.id);return}
+  if(f.m.size&&blob.size!==f.m.size){requestAttachment(obj.id);return}
+  blobPut(obj.id,blob,function(ok){
+    if(ok){patchMsg(f.conv,obj.id,function(x){x.fileReady=true});
+      publish({type:"ack",conv:f.conv,id:obj.id});
+      if(view==="chat"&&curConv===f.conv)renderMsgs(false);renderMain()}
+    else toast("تعذر حفظ الملف على هذا الجهاز — حرّر مساحة ثم افتح المحادثة",8000)})}
 function handleSyncReq(obj){
   if(obj.deleted)obj.deleted.forEach(function(id){
     if(!deletedIds[id]){deletedIds[id]=1;voiceDel(id)}});
@@ -515,6 +659,10 @@ function handlePayload(obj){
     case "vchunk": handleVoiceChunk(obj);break;
     case "vreq": {var f3=findMsg(obj.id);
       if(f3&&f3.m.kind==="voice")publishVoiceChunks(f3.m);break}
+    case "achunk": handleFileChunk(obj);break;
+    case "areq": {var f4=findMsg(obj.id);
+      if(f4&&f4.m.kind==="file")publishFileChunks(f4.m,
+        Array.isArray(obj.missing)&&obj.missing.length?obj.missing:null);break}
     case "call-invite": onCallInvite(obj);break;
     case "call-accept": onCallAccept(obj);break;
     case "call-decline": onCallDecline(obj);break;
@@ -556,11 +704,9 @@ function startVoiceRecord(){
   if(window.Android&&Android.recordVoiceStart){
     recording={native:true,startedAt:Date.now()};
     showRecBar(true);Android.recordVoiceStart();return}
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-    toast("🎤 الميكروفون غير متاح هنا — افتح التطبيق من رابطه الآمن",6000);return}
   gumLadder("audio",function(at,aerr){
     if(!at){toast(mediaErrText(aerr,"audio"),8000);return}
-    var stream=new MediaStream();stream.addTrack(at);
+    var stream=makeStream();stream.addTrack(at);
     var AC=window.AudioContext||window.webkitAudioContext;
     if(!AC){stream.getTracks().forEach(function(t){t.stop()});
       toast("🎤 التسجيل غير مدعوم في هذا المتصفح",6000);return}
@@ -623,6 +769,154 @@ function togglePlay(id){
     playAudio.play().catch(function(){toast("تعذر تشغيل الصوت هنا",4000);playingId="";renderMsgs(false)});
     renderMsgs(false)})}
 
+/* ---------- attachments + ready picture messages ---------- */
+function fmtSize(n){n=+n||0;
+  if(n<1024)return n+" بايت";
+  if(n<1024*1024)return Math.round(n/102.4)/10+" كيلوبايت";
+  return Math.round(n/104857.6)/10+" ميجابايت"}
+function fileIcon(m){var t=m.mime||"",n=(m.name||"").toLowerCase();
+  if(t.indexOf("image/")===0)return "🖼️";
+  if(t.indexOf("video/")===0)return "🎬";
+  if(t.indexOf("audio/")===0)return "🎵";
+  if(t==="application/pdf"||/\.pdf$/.test(n))return "📚";
+  if(/\.(doc|docx|txt|rtf|odt)$/.test(n))return "📄";
+  if(/\.(xls|xlsx|csv)$/.test(n))return "📊";
+  if(/\.(zip|rar|7z)$/.test(n))return "🗜️";
+  return "📎"}
+function showAttachMenu(){
+  if(!curConv&&call)curConv=call.conv;
+  if(!curConv)return;
+  var h="<h2>📎 إضافة من الجهاز</h2>"+
+   "<p style='text-align:center'>اختر ما تريد إرساله إلى هذه المحادثة.<br>حتى 30 ميجابايت للملف الواحد.</p>"+
+   '<button class="pick" onclick="pickFiles(\'image/*,video/*\',\'\')">🖼️ صور وفيديو من الجهاز</button>'+
+   '<button class="pick" onclick="pickFiles(\'application/pdf,.epub,.mobi,.doc,.docx,.txt\',\'\')">📚 كتاب أو ملف PDF</button>'+
+   '<button class="pick" onclick="pickFiles(\'audio/*\',\'\')">🎵 صوت من الجهاز أو تسجيل خارجي</button>'+
+   '<button class="pick" onclick="pickFiles(\'*/*\',\'\')">📁 أي ملف من الجهاز</button>'+
+   '<button class="pick" onclick="closeMenu();showReadyCards()">🎁 رسالة أو صورة جاهزة</button>'+
+   '<button class="bigbtn gray" onclick="closeMenu()">إلغاء</button>';
+  $("menuCard").innerHTML=h;$("menuModal").style.display="flex"}
+function pickFiles(accept,capture){
+  closeMenu();
+  var inp=$("filePick");if(!inp)return;
+  inp.setAttribute("accept",accept||"*/*");
+  if(capture)inp.setAttribute("capture",capture);else inp.removeAttribute("capture");
+  inp.value="";inp.click()}
+function filesChosen(inp){
+  var files=Array.prototype.slice.call(inp.files||[]);
+  inp.value="";
+  if(!files.length||!curConv)return;
+  var caption=String($("txt").value||"").trim();
+  if(caption){$("txt").value="";autoGrow()}
+  files.forEach(function(file,i){
+    prepareAttachment(file,function(blob,name,mime){
+      sendAttachmentBlob(blob,name,mime,i===0?caption:"")})})}
+function prepareAttachment(file,cb){
+  var mime=file.type||"application/octet-stream";
+  /* Large photos are gently resized so they arrive quickly and still
+     display big; books/documents/videos keep their original bytes. */
+  if(mime.indexOf("image/")===0&&file.size>2500000&&
+     typeof Image!=="undefined"&&document.createElement){
+    try{
+      var url=URL.createObjectURL(file),img=new Image();
+      img.onload=function(){
+        try{
+          var max=1920,scale=Math.min(1,max/Math.max(img.width,img.height));
+          var cv=document.createElement("canvas");
+          cv.width=Math.max(1,Math.round(img.width*scale));
+          cv.height=Math.max(1,Math.round(img.height*scale));
+          cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+          URL.revokeObjectURL(url);
+          if(cv.toBlob)cv.toBlob(function(b){
+            if(b&&b.size<file.size)cb(b,file.name.replace(/\.[^.]+$/,"")+".jpg","image/jpeg");
+            else cb(file,file.name,mime)},"image/jpeg",0.86);
+          else cb(file,file.name,mime);
+        }catch(e){cb(file,file.name,mime)}};
+      img.onerror=function(){URL.revokeObjectURL(url);cb(file,file.name,mime)};
+      img.src=url;return;
+    }catch(e){}
+  }
+  cb(file,file.name,mime)}
+function sendAttachmentBlob(blob,name,mime,caption){
+  if(!curConv||!blob)return;
+  if(blob.size>FILE_MAX_BYTES){
+    toast("الملف «"+name+"» أكبر من 30 ميجابايت — اختر نسخة أصغر 📎",8000);return}
+  var m={id:newMsgId(),conv:curConv,from:me,kind:"file",
+    text:"📎 "+name,name:String(name||"ملف").slice(0,180),
+    mime:mime||blob.type||"application/octet-stream",size:blob.size,
+    caption:caption||"",at:Date.now(),read:true,status:"pending",
+    deliveredTo:{},readBy:{},fileReady:true};
+  blobPut(m.id,blob,function(ok){
+    if(!ok){toast("تعذر حفظ الملف على هذا الجهاز — حرّر مساحة وحاول",8000);return}
+    upsertMsg(m.conv,m);
+    var sent=publishMsg(m);
+    if(sent>0)patchMsg(m.conv,m.id,function(x){x.status="sent";x.publishedAt=Date.now()});
+    else toast("⏳ حُفظ الملف وسيُرسل عند عودة الاتصال",6000);
+    renderMsgs(true);renderMain()})}
+function attachmentUrl(id,mime,cb){
+  if(attUrls[id]){cb(attUrls[id]);return}
+  blobGet(id,mime,function(blob){
+    if(!blob){cb(null);return}
+    var url=URL.createObjectURL(blob);attUrls[id]=url;cb(url)})}
+function openAttachment(id){
+  var f=findMsg(id);if(!f)return;
+  if(!f.m.fileReady){toast("⏳ جارٍ وصول الملف...",5000);requestAttachment(id);return}
+  blobGet(id,f.m.mime,function(blob){
+    if(!blob){toast("⏳ جارٍ جلب الملف...",5000);requestAttachment(id);return}
+    if(window.Android&&Android.openAttachment){
+      blobToB64(blob,function(b64){Android.openAttachment(f.m.name,f.m.mime,b64)});return}
+    attachmentUrl(id,f.m.mime,function(url){
+      if(url)window.open(url,"_blank")})})}
+function saveAttachment(id){
+  var f=findMsg(id);if(!f)return;
+  if(!f.m.fileReady){toast("⏳ جارٍ وصول الملف...",5000);requestAttachment(id);return}
+  blobGet(id,f.m.mime,function(blob){
+    if(!blob){toast("⏳ جارٍ جلب الملف...",5000);requestAttachment(id);return}
+    if(window.Android&&Android.saveAttachment){
+      blobToB64(blob,function(b64){Android.saveAttachment(f.m.name,f.m.mime,b64)});return}
+    attachmentUrl(id,f.m.mime,function(url){
+      if(!url)return;
+      var a=document.createElement("a");a.href=url;a.download=f.m.name;
+      document.body.appendChild(a);a.click();
+      if(a.remove)a.remove()})})}
+function attachmentSaved(name){toast("✅ حُفظ «"+name+"» في التنزيلات",6000)}
+function attachmentError(){toast("تعذر فتح الملف هنا — جرّب حفظه أولاً",6000)}
+var readyCat="الكل";
+function showReadyCards(){
+  if(!curConv&&call)curConv=call.conv;
+  if(!curConv)return;
+  $("readyModal").style.display="flex";renderReadyCards()}
+function closeReadyCards(){$("readyModal").style.display="none"}
+function setReadyCat(cat){readyCat=cat;renderReadyCards()}
+function readyCardHtml(card){
+  return '<div class="readyCard" style="background:linear-gradient(145deg,'+
+    card.c1+","+card.c2+')"><div class="readySym">'+card.sym+
+    '</div><div class="readyTxt">'+esc(card.text)+
+    '</div><div class="readyCat">'+esc(card.cat)+"</div></div>"}
+function renderReadyCards(){
+  var cats=["الكل"];READY_GROUPS.forEach(function(g){cats.push(g[0])});
+  $("readyChips").innerHTML=cats.map(function(c){
+    return '<button class="chip'+(readyCat===c?" sel":"")+
+      '" onclick="setReadyCat(\''+c+'\')">'+esc(c)+"</button>"}).join("");
+  var q=String(($("readySearch")||{}).value||"").trim();
+  var list=READY_CARDS.filter(function(c){
+    return (readyCat==="الكل"||c.cat===readyCat)&&
+      (!q||c.text.indexOf(q)>=0||c.cat.indexOf(q)>=0)});
+  $("readyGrid").innerHTML=list.length?list.map(function(c){
+    return '<button class="readyPick" onclick="sendReadyCard(\''+c.id+'\')">'+
+      readyCardHtml(c)+"</button>"}).join(""):
+    '<div class="empty">لا صورة بهذا البحث 🌸</div>'}
+function sendReadyCard(cardId){
+  var card=readyCard(cardId);if(!card||!curConv)return;
+  closeReadyCards();
+  var m={id:newMsgId(),conv:curConv,from:me,kind:"card",cardId:card.id,
+    text:card.text,at:Date.now(),read:true,status:"pending",
+    deliveredTo:{},readBy:{}};
+  upsertMsg(curConv,m);
+  var sent=publishMsg(m);
+  if(sent>0)patchMsg(curConv,m.id,function(x){x.status="sent";x.publishedAt=Date.now()});
+  else toast("⏳ حُفظت الصورة وستُرسل عند عودة الاتصال",5000);
+  renderMsgs(true);renderMain()}
+
 /* ---------- calls (WebRTC mesh) ---------- */
 var ICE_SERVERS=[
   {urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]},
@@ -632,8 +926,14 @@ var ICE_SERVERS=[
    username:"openrelayproject",credential:"openrelayproject"}
 ];
 var call=null,ringInt=null,callTick=null;
-function rtcSupported(){return typeof RTCPeerConnection!=="undefined"&&
-  navigator.mediaDevices&&navigator.mediaDevices.getUserMedia}
+function makeStream(){
+  try{return new MediaStream()}catch(e){
+    var tracks=[];
+    return {getTracks:function(){return tracks.slice()},
+      getAudioTracks:function(){return tracks.filter(function(t){return t.kind==="audio"})},
+      getVideoTracks:function(){return tracks.filter(function(t){return t.kind==="video"})},
+      addTrack:function(t){if(tracks.indexOf(t)<0)tracks.push(t)}}}}
+function rtcSupported(){return typeof RTCPeerConnection!=="undefined"}
 function startCall(conv,video,invitees){
   if(call){toast("أنت في مكالمة الآن 📞",4000);return}
   if(!rtcSupported()){toast("الاتصال غير مدعوم في هذا المتصفح — جرّب التطبيق أو متصفحاً حديثاً",7000);return}
@@ -659,23 +959,75 @@ function startCall(conv,video,invitees){
    audio+video request fails as a whole, taking the microphone down with
    it. Separate requests keep her voice working even when the camera is
    refused. Each kind is tried with several constraint sets. */
+function legacyGum(constraints,cb){
+  var fn=navigator.getUserMedia||navigator.webkitGetUserMedia||
+    navigator.mozGetUserMedia||navigator.msGetUserMedia;
+  if(!fn){var e=new Error("unsupported");e.name="NotSupportedError";cb(null,e);return}
+  try{fn.call(navigator,constraints,function(s){cb(s,null)},
+    function(e){cb(null,e)})}
+  catch(e){cb(null,e)}}
+function gumOnce(constraints,cb){
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+    try{navigator.mediaDevices.getUserMedia(constraints).then(
+      function(s){cb(s,null)},function(e){cb(null,e)})}
+    catch(e){cb(null,e)}
+  }else legacyGum(constraints,cb)}
 function gumLadder(kind,cb){
   var tries=kind==="audio"?[
     {audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}},
     {audio:true},
-    {audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}
+    {audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}},
+    {audio:{channelCount:1,sampleRate:{ideal:16000}}}
   ]:[
     {video:{facingMode:"user",width:{ideal:640},height:{ideal:480}}},
     {video:true},
-    {video:{facingMode:"environment",width:{ideal:640},height:{ideal:480}}}
+    {video:{facingMode:{ideal:"environment"},width:{ideal:640},height:{ideal:480}}},
+    {video:{width:{ideal:320},height:{ideal:240},frameRate:{ideal:15}}}
   ];
-  var i=0,lastErr=null;
+  var i=0,lastErr=null,devicesTried=false,legacyTried=false;
+  function finishTrack(s){
+    var tracks=kind==="audio"?s.getAudioTracks():s.getVideoTracks();
+    var t=tracks&&tracks[0];
+    /* stop any extra tracks of the other kind a browser may add */
+    try{s.getTracks().forEach(function(x){if(x!==t)x.stop()})}catch(e){}
+    if(!t||t.readyState==="ended"){next();return}
+    try{t.enabled=true}catch(e){}
+    t.onended=function(){
+      if(call&&call.localStream&&
+         call.localStream.getTracks().indexOf(t)>=0){
+        if(kind==="audio")call.muted=true;else call.camOff=true;
+        toast(kind==="audio"?"🎤 توقف الميكروفون — اضغط 🎤 لإعادة تشغيله":
+          "📷 توقفت الكاميرا — اضغط 📹 لإعادة تشغيلها",7000);
+        showCall()}};
+    cb(t,null)}
+  function tryDevices(){
+    devicesTried=true;
+    if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices){
+      next();return}
+    var done=false;
+    var timer=setTimeout(function(){if(!done){done=true;next()}},1800);
+    navigator.mediaDevices.enumerateDevices().then(function(devs){
+      if(done)return;done=true;clearTimeout(timer);
+      var want=kind==="audio"?"audioinput":"videoinput";
+      var exact=(devs||[]).filter(function(d){
+        return d.kind===want&&d.deviceId}).map(function(d){
+          var c={};c[kind]={deviceId:{exact:d.deviceId}};return c});
+      if(exact.length){tries=tries.concat(exact);next()}
+      else next();
+    }).catch(function(){if(!done){done=true;clearTimeout(timer);next()}})}
   function next(){
-    if(i>=tries.length){cb(null,lastErr);return}
-    navigator.mediaDevices.getUserMedia(tries[i++]).then(function(s){
-      var t=kind==="audio"?s.getAudioTracks()[0]:s.getVideoTracks()[0];
-      if(t)cb(t,null);else next();
-    }).catch(function(e){lastErr=e;next()})}
+    if(i<tries.length){
+      gumOnce(tries[i++],function(s,e){
+        if(s)finishTrack(s);else{lastErr=e;next()}});
+      return}
+    if(!devicesTried){tryDevices();return}
+    if(!legacyTried){
+      legacyTried=true;
+      var c={};c[kind]=true;
+      legacyGum(c,function(s,e){
+        if(s)finishTrack(s);else{lastErr=e||lastErr;cb(null,lastErr)}});
+      return}
+    cb(null,lastErr)}
   next()}
 function mediaErrText(e,kind){
   var n=e&&e.name||"";
@@ -689,7 +1041,7 @@ function mediaErrText(e,kind){
   return kind==="audio"?"🎤 تعذر فتح الميكروفون — حاول مرة أخرى":"📷 تعذر فتح الكاميرا — المكالمة مستمرة بالصوت"}
 function getLocalMedia(video,cb){
   var stream=null,info={audio:false,video:false};
-  function ensureStream(){if(!stream)stream=new MediaStream();return stream}
+  function ensureStream(){if(!stream)stream=makeStream();return stream}
   gumLadder("audio",function(at,aerr){
     if(at){ensureStream().addTrack(at);info.audio=true}
     else toast(mediaErrText(aerr,"audio"),8000);
@@ -700,7 +1052,7 @@ function getLocalMedia(video,cb){
       cb(stream,info)})})}
 function addLocalTrack(track){
   if(!call)return;
-  if(!call.localStream)call.localStream=new MediaStream();
+  if(!call.localStream)call.localStream=makeStream();
   call.localStream.getTracks().filter(function(t){return t.kind===track.kind})
     .forEach(function(t){try{t.stop()}catch(e){}});
   call.localStream.addTrack(track);
@@ -922,7 +1274,7 @@ function renderHeader(){
 function lastPreview(conv){var list=msgsOf(conv);if(!list.length)return "لا رسائل بعد — ابدأ الكلام 🌸";
   var m=list[list.length-1];
   var who=m.from===me?"أنت: ":(conv==="family"?member(m.from).name+": ":"");
-  return who+(m.kind==="voice"?"🎤 رسالة صوتية":m.text)}
+  return who+msgPreviewText(m)}
 function renderMain(){
   if(view!=="home")return;
   $("main").style.display="block";$("chatWrap").style.display="none";
@@ -944,6 +1296,8 @@ function renderMain(){
 function openConv(conv){curConv=conv;view="chat";
   $("main").style.display="none";$("chatWrap").style.display="flex";
   renderHeader();renderMsgs(true);markRead(conv);
+  msgsOf(conv).forEach(function(m){
+    if(m.kind==="file"&&!m.fileReady&&m.from!==me)requestAttachment(m.id)});
   requestSync()}
 function goHome(){view="home";curConv="";
   $("chatWrap").style.display="none";$("main").style.display="block";
@@ -966,7 +1320,8 @@ function renderMsgs(scroll){
     var day=fmtDay(m.at);
     if(day!==lastDay){h+='<div class="daysep"><span>'+esc(day)+"</span></div>";lastDay=day}
     var mine=m.from===me;
-    h+='<div style="display:flex"><div class="bub '+(mine?"me":"them")+'" '+
+    h+='<div style="display:flex"><div class="bub '+(mine?"me":"them")+
+      (m.kind==="file"||m.kind==="card"?" wide":"")+'" '+
       'oncontextmenu="msgMenu(event,\''+m.id+'\');return false" '+
       'ontouchstart="pressStart(event,\''+m.id+'\')" ontouchend="pressEnd()" ontouchmove="pressEnd()">';
     if(!mine&&curConv==="family")
@@ -977,9 +1332,35 @@ function renderMsgs(scroll){
         (playingId===m.id?"⏸️":"▶️")+'</button><div class="vbar"><i id="vbar-'+m.id+'"></i></div>'+
         "<span>"+fmtDur(m.dur)+"</span></div>"+
         (m.voiceReady?"":'<div style="font-size:12px;color:#888">⏳ جارٍ وصول الصوت...</div>');
+    }else if(m.kind==="card"){
+      var card=readyCard(m.cardId);
+      h+=card?readyCardHtml(card):esc(m.text);
+    }else if(m.kind==="file"){
+      var mime=m.mime||"",pct=attProgress[m.id];
+      if(m.fileReady&&mime.indexOf("image/")===0)
+        h+='<img class="attMedia" id="att-'+m.id+'" alt="'+esc(m.name)+'">';
+      else if(m.fileReady&&mime.indexOf("video/")===0)
+        h+='<video class="attMedia" id="att-'+m.id+'" controls playsinline></video>';
+      else if(m.fileReady&&mime.indexOf("audio/")===0)
+        h+='<audio class="attAudio" id="att-'+m.id+'" controls></audio>';
+      h+='<div class="fileCard"><div class="fileName">'+fileIcon(m)+" "+esc(m.name)+
+        '</div><div class="fileMeta">'+fmtSize(m.size)+
+        (m.fileReady?" — وصل كاملاً ✅":
+          " — ⏳ جارٍ الوصول"+(pct!==undefined?" "+pct+"٪":"..."))+
+        '</div><div class="fileBtns">'+
+        '<button onclick="openAttachment(\''+m.id+'\')">📂 فتح</button>'+
+        '<button class="alt" onclick="saveAttachment(\''+m.id+'\')">⬇️ حفظ</button>'+
+        "</div></div>";
+      if(m.caption)h+="<div>"+esc(m.caption)+"</div>";
     }else h+=esc(m.text);
     h+='<div class="meta">'+fmtTime(m.at)+ticksFor(m)+"</div></div></div>"});
   var el=$("msgs");el.innerHTML=h;
+  list.forEach(function(m){
+    if(m.kind!=="file"||!m.fileReady)return;
+    var t=m.mime||"";
+    if(t.indexOf("image/")!==0&&t.indexOf("video/")!==0&&t.indexOf("audio/")!==0)return;
+    attachmentUrl(m.id,m.mime,function(url){
+      var node=$("att-"+m.id);if(node&&url&&node.src!==url)node.src=url})});
   if(scroll)el.scrollTop=el.scrollHeight}
 var pressTimer=null;
 function pressStart(ev,id){pressTimer=setTimeout(function(){msgMenu(ev,id)},550)}
@@ -1008,36 +1389,92 @@ function showMenu(){
    "<p>أنت على هذا الجهاز: <b>"+esc(member(me).name)+"</b></p>"+
    '<button class="pick" onclick="closeMenu();startCall(\'family\',false)">📞 اتصال صوتي بالعائلة كلها</button>'+
    '<button class="pick" onclick="closeMenu();startCall(\'family\',true)">📹 اتصال فيديو بالعائلة كلها</button>'+
-   '<button class="pick" onclick="showMediaHelp()">🎤📷 اختبار الميكروفون والكاميرا</button>'+
+   '<button class="pick" onclick="showMediaHelp()">🎤📷 إصلاح الميكروفون والكاميرا</button>'+
    '<button class="pick" onclick="closeMenu();showPicker(true)">👤 تغيير من أنا على هذا الجهاز</button>'+
    '<button class="pick" onclick="closeMenu();checkUpdate(true)">🔄 تحديث التطبيق</button>'+
    "<p style='font-size:13px;color:#666'>🔒 غرفة عائلية خاصة: الرسائل مشوّشة بمفتاح الغرفة، والمكالمات مشفرة بين الأجهزة مباشرة، ولا أرقام ولا حسابات. لا ترسل كلمات سر هنا.</p>"+
    '<button class="bigbtn gray" onclick="closeMenu()">إغلاق</button>';
   $("menuCard").innerHTML=h;$("menuModal").style.display="flex"}
+function mediaFallback(kind){
+  if(!curConv&&call)curConv=call.conv;
+  if(!curConv){toast("افتح محادثة العائلة أو محادثة فردية أولاً ثم اضغط 📎",6000);return}
+  if(kind==="audio")pickFiles("audio/*","");
+  else pickFiles("image/*","environment")}
 function showMediaHelp(){
-  var h="<h2>🎤📷 الميكروفون والكاميرا</h2>"+
-   '<p id="mediaTestRes" style="font-size:16px;line-height:1.9">اضغط الزر لاختبار الميكروفون أولاً ثم الكاميرا، كلٌّ وحده.</p>'+
-   '<button class="bigbtn" onclick="runMediaTest()">▶️ ابدأ الاختبار الآن</button>'+
-   "<p style='font-size:14px;line-height:1.9;text-align:right'>إذا ظهر أن الميكروفون أو الكاميرا <b>ممنوع</b> على تابلت البشمهندسة حنين:<br>"+
-   "1️⃣ في متصفح كروم على التابلت اضغط <b>🔒 القفل</b> بجانب الرابط أعلى الصفحة.<br>"+
-   "2️⃣ اضغط <b>الأذونات</b> واجعل <b>الميكروفون: سماح</b> و<b>الكاميرا: سماح</b>.<br>"+
-   "3️⃣ أو من كروم: ⋮ ← الإعدادات ← إعدادات المواقع ← الميكروفون والكاميرا ← السماح لهذا الموقع.<br>"+
-   "4️⃣ أعد فتح الصفحة وابدأ مكالمة صوتية أولاً، فالصوت يعمل حتى لو منعت إدارة التابلت الكاميرا.<br>"+
-   "⚠️ إذا بقيت الكاميرا ممنوعة بعد السماح، فإدارة التابلت نفسها تمنعها ولا يستطيع أي موقع تجاوز منع الإدارة؛ لكن المكالمة الصوتية والرسائل الصوتية تعمل بالميكروفون وحده.</p>"+
+  var secure=(typeof window!=="undefined"&&window.isSecureContext===false)?
+    "<br>⚠️ هذه الصفحة ليست في وضع آمن؛ افتح الرابط الذي يبدأ بـ https://adel-sound.github.io/family/":"";
+  var h="<h2>🎤📷 إصلاح الميكروفون والكاميرا</h2>"+
+   '<p id="mediaTestRes" style="font-size:16px;line-height:1.9">اضغط الاختبار وتكلم بصوت واضح. سنختبر الميكروفون وحده أولاً، ثم الكاميرا وحدها، وبعدة طرق وأجهزة متاحة.'+secure+'</p>'+
+   '<button class="bigbtn" onclick="runMediaTest()">▶️ اختبار وإصلاح الآن</button>'+
+   '<button class="pick" onclick="mediaFallback(\'audio\')">🎙️ بديل فوري: إرسال تسجيل من تطبيق الجهاز</button>'+
+   '<button class="pick" onclick="mediaFallback(\'image\')">📷 بديل فوري: إرسال صورة من كاميرا الجهاز</button>'+
+   "<p style='font-size:14px;line-height:1.95;text-align:right'><b>إذا ظهر «ممنوع» على تابلت البشمهندسة حنين، جرّب بالترتيب:</b><br>"+
+   "1️⃣ افتح الرابط داخل <b>متصفح كروم نفسه</b>، لا من اختصار قديم: <b>https://adel-sound.github.io/family/</b><br>"+
+   "2️⃣ اضغط <b>🔒 القفل</b> بجانب الرابط ← <b>الأذونات</b> ← اجعل <b>الميكروفون: سماح</b> و<b>الكاميرا: سماح</b>، ثم أعد تحميل الصفحة.<br>"+
+   "3️⃣ من كروم: ⋮ ← الإعدادات ← إعدادات المواقع ← الميكروفون/الكاميرا ← السماح لهذا الموقع، وتأكد أن الاختيار العام ليس «حظر».<br>"+
+   "4️⃣ من إعدادات التابلت ← التطبيقات ← Chrome ← الأذونات ← اسمح بالميكروفون والكاميرا لكروم نفسه.<br>"+
+   "5️⃣ أغلق أي تطبيق آخر يستخدم الميكروفون أو الكاميرا، وافصل السماعة إن كانت متصلة، ثم أعد تشغيل كروم؛ وإن بقي المنع أعد تشغيل التابلت وحدّث Chrome وAndroid System WebView إن أمكن.<br>"+
+   "6️⃣ ابدأ <b>مكالمة صوتية</b> أولاً. إذا دخلت بلا صوت اضغط 🎤 داخل المكالمة لإعادة الطلب أثناء المكالمة، ولا تنهِها.<br>"+
+   "⚠️ بصدق: إذا منعت إدارة التابلت الميكروفون أو الكاميرا من نظام الجهاز نفسه، فلا يستطيع أي موقع أو تطبيق تجاوز منع الإدارة. عندها تبقى الرسائل والصور والملفات والصور الجاهزة، وتسمع حنين الطرف الآخر، ويمكنها إرسال تسجيل أو صورة من تطبيق الجهاز بالزرين أعلاه إن سمح النظام بذلك.</p>"+
    '<button class="bigbtn gray" onclick="closeMenu()">إغلاق</button>';
   $("menuCard").innerHTML=h;$("menuModal").style.display="flex"}
+function permissionState(name,cb){
+  try{
+    if(!navigator.permissions||!navigator.permissions.query){cb("");return}
+    navigator.permissions.query({name:name}).then(function(p){
+      cb(p.state==="granted"?"مسموح":p.state==="denied"?"ممنوع في المتصفح":"سيسأل عند الطلب")},
+      function(){cb("")});
+  }catch(e){cb("")}}
+function measureMic(track,cb){
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC){cb(-1);return}
+  try{
+    var stream=makeStream();stream.addTrack(track);
+    var ctx=new AC(),src=ctx.createMediaStreamSource(stream);
+    var proc=ctx.createScriptProcessor(4096,1,1),peak=0;
+    proc.onaudioprocess=function(e){
+      var d=e.inputBuffer.getChannelData(0);
+      for(var i=0;i<d.length;i+=8)peak=Math.max(peak,Math.abs(d[i]))};
+    src.connect(proc);proc.connect(ctx.destination);
+    if(ctx.resume)ctx.resume();
+    setTimeout(function(){
+      try{proc.disconnect();src.disconnect();ctx.close()}catch(e){}
+      cb(peak)},1600);
+  }catch(e){cb(-1)}}
 function runMediaTest(){
   var el=$("mediaTestRes");if(!el)return;
-  el.innerHTML="🎤 جارٍ اختبار الميكروفون... اسمح به إذا ظهر سؤال السماح.";
+  el.innerHTML="🎤 جارٍ فتح الميكروفون بعدة طرق... اسمح به إذا ظهر سؤال السماح، وتكلم الآن.";
+  permissionState("microphone",function(pState){
   gumLadder("audio",function(at,aerr){
-    var aTxt=at?"✅ الميكروفون يعمل — صوتك يصل في المكالمة":"❌ "+mediaErrText(aerr,"audio");
-    if(at)try{at.stop()}catch(e){}
-    el.innerHTML=aTxt+"<br>📷 جارٍ اختبار الكاميرا...";
-    gumLadder("video",function(vt,verr){
-      var vTxt=vt?"✅ الكاميرا تعمل":"❌ "+mediaErrText(verr,"video");
-      if(vt)try{vt.stop()}catch(e){}
-      el.innerHTML=aTxt+"<br>"+vTxt+
-        (at&&!vt?"<br>📞 المكالمة الصوتية تعمل، والفيديو من الطرف الآخر يظهر عندك.":"")})})}
+    function cameraPart(aTxt){
+      el.innerHTML=aTxt+"<br>📷 جارٍ فتح الكاميرا وحدها بعدة طرق...";
+      permissionState("camera",function(cState){
+      gumLadder("video",function(vt,verr){
+        var vTxt=vt?"✅ الكاميرا تعمل":"❌ "+mediaErrText(verr,"video");
+        if(cState)vTxt+=" (إذن المتصفح: "+cState+")";
+        if(vt)try{vt.stop()}catch(e){}
+        el.innerHTML=aTxt+"<br>"+vTxt+
+          (at&&!vt?"<br>📞 المكالمة الصوتية تعمل، والفيديو من الطرف الآخر يظهر عند حنين.":"")+
+          (!at?"<br>🎙️ جرّب الآن زر «إرسال تسجيل من تطبيق الجهاز» أعلاه، ثم خطوات السماح بالترتيب.":"")})})}
+    if(!at){
+      cameraPart("❌ "+mediaErrText(aerr,"audio")+
+        (pState?" (إذن المتصفح: "+pState+")":""));return}
+    el.innerHTML="🎤 فُتح الميكروفون — تكلم الآن لقياس صوتك...";
+    measureMic(at,function(peak){
+      function done(aTxt){try{at.stop()}catch(e){}cameraPart(aTxt)}
+      if(peak<0){done("✅ فُتح الميكروفون، ولم يستطع المتصفح قياس مستواه هنا");return}
+      if(peak>=0.01){done("✅ الميكروفون يعمل وصوتك مسموع (المستوى "+Math.round(peak*100)+"٪)");return}
+      /* Track opened but silent: remove processing and measure again. */
+      var retry=function(){
+        measureMic(at,function(peak2){
+          done(peak2>=0.01?
+            "✅ الميكروفون يعمل بعد إلغاء معالجة الصوت (المستوى "+Math.round(peak2*100)+"٪)":
+            "⚠️ فُتح الميكروفون لكنه لا يلتقط صوتاً — قرّب التابلت وتكلم، وافصل السماعة، ثم أعد الاختبار")})};
+      if(at.applyConstraints){
+        at.applyConstraints({echoCancellation:false,noiseSuppression:false,
+          autoGainControl:false}).then(retry).catch(retry);
+      }else retry();
+    })})})}
 function showPicker(change){
   var h="";
   MEMBERS.forEach(function(m){
@@ -1089,7 +1526,8 @@ function showCall(){
     var tile=$("tile-"+p);if(!tile)return;
     var vid=tile.querySelector("video"),av=tile.querySelector(".tav"),st=tile.querySelector(".tst");
     var stream=p===me?call.localStream:(call.peers[p]?call.peers[p].stream:null);
-    if(stream&&vid.srcObject!==stream)vid.srcObject=stream;
+    if(stream&&vid.srcObject!==stream){vid.srcObject=stream;
+      if(vid.play)vid.play().catch(function(){})}
     var hasVideo=stream&&stream.getVideoTracks().some(function(t){return t.enabled&&!t.muted});
     vid.style.display=hasVideo?"block":"none";
     av.style.display=hasVideo?"none":"block";
@@ -1108,6 +1546,7 @@ function showCall(){
       '<button class="callbtn'+(call.muted?" off":"")+'" onclick="toggleMute()" title="كتم">🎤</button>'+
       '<button class="callbtn'+(call.camOff?" off":"")+'" onclick="toggleCam()" title="كاميرا">📹</button>'+
       '<button class="callbtn" onclick="addToCall()" title="إضافة شخص">➕</button>'+
+      '<button class="callbtn" onclick="showAttachMenu()" title="إرسال ملف أو صورة أو تسجيل">📎</button>'+
       '<button class="callbtn end" onclick="endCall(true)" title="إنهاء">📵</button>';
   }
   if(callTick)clearInterval(callTick);
