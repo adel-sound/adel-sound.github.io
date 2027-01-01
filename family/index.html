@@ -100,22 +100,32 @@ header .sub{font-size:12px;opacity:.9}
 .attAudio{width:100%;margin:4px 0}
 .bub.cardBub{background:transparent!important;box-shadow:none;padding:2px}
 .readyWrap{filter:drop-shadow(0 6px 14px rgba(0,0,0,.28))}
-.readyCard{position:relative;overflow:hidden;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:16% 13%;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);box-shadow:inset 0 0 0 2px rgba(255,255,255,.65),inset 0 18px 34px rgba(255,255,255,.35),inset 0 -22px 34px rgba(0,0,0,.18)}
+.readyCard{position:relative;overflow:hidden;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:15% 14%;box-shadow:inset 0 0 0 3px rgba(255,215,130,.85),inset 0 18px 34px rgba(255,255,255,.28),inset 0 -22px 34px rgba(0,0,0,.22),0 4px 14px rgba(0,0,0,.25)}
 .readyCard:before{content:"✨";position:absolute;top:7%;inset-inline-start:9%;font-size:20px;opacity:.9;animation:readyTwinkle 1.6s ease-in-out infinite alternate}
-.readyCard:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 28% 18%,rgba(255,255,255,.55),rgba(255,255,255,0) 42%),radial-gradient(circle at 82% 88%,rgba(255,255,255,.30),rgba(255,255,255,0) 45%);pointer-events:none}
+.readyCard:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 28% 14%,rgba(255,255,255,.34),rgba(255,255,255,0) 40%);pointer-events:none}
+.readyCard.gold{color:#4a2c00}
+.readyCard.gold .readyTxt{text-shadow:0 1px 0 rgba(255,248,220,.9)}
+.readyCard.gold .readyCat{background:rgba(255,248,220,.75);border-color:rgba(146,96,0,.55);color:#5c3a00;text-shadow:none}
+.f-naskh{font-family:"Traditional Arabic","Amiri","Noto Naskh Arabic","Geeza Pro",serif}
+.f-ruqaa{font-family:"Aref Ruqaa","Traditional Arabic","Noto Naskh Arabic",serif;font-weight:700}
+.f-andalusi{font-family:"Andalus","Traditional Arabic","Amiri","Noto Naskh Arabic",serif;letter-spacing:.2px}
 @keyframes readyTwinkle{from{opacity:.25;transform:scale(.8) rotate(-8deg)}to{opacity:1;transform:scale(1.15) rotate(8deg)}}
-.sh-circle{border-radius:50%}
-.sh-oval{border-radius:50%;aspect-ratio:4/5}
-.sh-square{border-radius:15%}
-.sh-arch{border-radius:999px 999px 18% 18%}
-.sh-blob{border-radius:58% 42% 55% 45%/55% 48% 52% 45%}
-.sh-heart{clip-path:polygon(50% 100%,6% 62%,0% 38%,8% 16%,26% 6%,42% 12%,50% 24%,58% 12%,74% 6%,92% 16%,100% 38%,94% 62%);padding:20% 17% 24%}
-.sh-triangle{clip-path:polygon(50% 0%,100% 100%,0% 100%);padding:34% 17% 9%}
-.sh-diamond{clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%);padding:24% 22%}
-.sh-hex{clip-path:polygon(25% 0%,75% 0%,100% 50%,75% 100%,25% 100%,0% 50%);padding:15% 17%}
-.sh-star{clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);padding:24% 20%}
+.sh-circle{border-radius:50%;padding:17% 16%}
+.sh-oval{border-radius:50%;aspect-ratio:4/5;padding:16% 17%}
+.sh-square{border-radius:15%;padding:13% 12%}
+.sh-arch{border-radius:999px 999px 18% 18%;padding:17% 14% 12%}
+.sh-blob{border-radius:58% 42% 55% 45%/55% 48% 52% 45%;padding:17% 16%}
+.sh-heart{clip-path:polygon(50% 100%,6% 62%,0% 38%,8% 16%,26% 6%,42% 12%,50% 24%,58% 12%,74% 6%,92% 16%,100% 38%,94% 62%);padding:23% 21% 27%}
+.sh-triangle{clip-path:polygon(50% 0%,100% 100%,0% 100%);padding:40% 23% 8%}
+.sh-diamond{clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%);padding:26% 25%}
+.sh-hex{clip-path:polygon(25% 0%,75% 0%,100% 50%,75% 100%,25% 100%,0% 50%);padding:16% 19%}
+.sh-star{clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);padding:27% 23% 20%}
+.readyCard.sh-triangle .readySym,.readyCard.sh-heart .readySym,.readyCard.sh-diamond .readySym,.readyCard.sh-star .readySym{font-size:30px}
+.readyCard.sh-triangle .readyTxt,.readyCard.sh-diamond .readyTxt,.readyCard.sh-star .readyTxt{font-size:14.5px;line-height:1.45}
+.readyCard.sh-heart .readyTxt{font-size:15.5px;line-height:1.45}
+.readyCard.sh-circle .readyTxt,.readyCard.sh-oval .readyTxt,.readyCard.sh-blob .readyTxt{font-size:16.5px}
 .readySym{font-size:52px;line-height:1.05;filter:drop-shadow(0 4px 8px rgba(0,0,0,.30));z-index:1}
-.readyTxt{font-size:21px;font-weight:900;line-height:1.55;margin-top:7px;text-shadow:0 2px 8px rgba(0,0,0,.55),0 0 14px rgba(0,0,0,.25);z-index:1;max-width:100%}
+.readyTxt{font-size:20px;font-weight:900;line-height:1.55;margin-top:6px;text-shadow:0 2px 6px rgba(0,0,0,.5);z-index:1;max-width:100%;overflow-wrap:break-word}
 .readyTxt.long{font-size:16.5px;line-height:1.5}
 .readyTxt.xlong{font-size:14.5px;line-height:1.45}
 .readyCat{font-size:12.5px;font-weight:800;background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.55);border-radius:14px;padding:2px 11px;margin-top:8px;z-index:1;text-shadow:0 1px 4px rgba(0,0,0,.4)}
@@ -205,7 +215,7 @@ header .sub{font-size:12px;opacity:.9}
    with the room key). Calls are WebRTC mesh: media flows directly
    between devices, encrypted by WebRTC (DTLS-SRTP). No phone
    numbers, no accounts; messages live only on the family devices. */
-var APP_VERSION=8;
+var APP_VERSION=9;
 var updNew=false;
 var ROOM="b418e6f3f86433269598700f53771378";
 var MEMBERS=[
@@ -295,7 +305,7 @@ var DUA_CLOSE=["يا أغلى الناس","يا أحباب قلبي","دائما
 var TAH_OPEN=["أتمنى لكم","أهديكم من قلبي","أبعث لكم مع كل محبتي","أرسل لكم","أقول لكم من كل قلبي: لكم","أدعو لكم بـ","أتمنى من الله لكم","أهدي إليكم","أبعث إليكم أطيب","أرسل إليكم أجمل"];
 var TAH_WISH=["يوماً طيباً","حياة سعيدة","صباحاً مشرقاً بالنور","مساءً هادئاً مطمئناً","أسبوعاً موفقاً مباركاً","أياماً مليئة بالفرح","صحة وعافية دائمة","نجاحاً يليق بكم","راحة بال وطمأنينة قلب","سعادة لا تنتهي","خيراً وبركة في كل خطوة","ابتسامة لا تغيب عن وجوهكم","قلوباً مطمئنة راضية","رزقاً واسعاً حلالاً طيباً","توفيقاً في الدراسة والعمل","محبة تجمعنا دائماً","أملاً جديداً كل صباح","نوراً يملأ دروبكم","فرحاً يسكن بيوتكم","عمراً مديداً في طاعة الله"];
 var TAH_CLOSE=["يا أحبابي","يا أغلى الناس","مليئاً بالخير والبركة","تشرق فيه ابتساماتكم","يا نور عيني"];
-var TAH_SPECIAL=["أتمنى لكم يوماً طيباً يا أحبابي","أتمنى لكم حياة سعيدة مليئة بالفرح","شدوا حيلكم، ربنا معاكم دائماً","الله يحفظكم يا أغلى الناس","أنا فخور بكم دائماً، واصلوا التقدم","صباحكم نور وسرور يا أحباب قلبي","مساءكم ورد وياسمين يا أجمل عائلة","ربنا معاكم في كل خطوة، لا تخافوا","ابتسموا، فابتسامتكم أجمل ما في الدنيا","أنتم سندي وفرحتي، حفظكم الله لي"];
+var TAH_SPECIAL=["أتمنى لكم يوماً طيباً مليئاً بالنور والسرور","أتمنى لكم حياة سعيدة مليئة بالفرح","شدوا حيلكم، ربنا معاكم دائماً","الله يحفظكم يا أغلى الناس","أنا فخور بكم دائماً، واصلوا التقدم","صباحكم نور وسرور يا أحباب قلبي","مساءكم ورد وياسمين يا أجمل عائلة","ربنا معاكم في كل خطوة، لا تخافوا","ابتسموا، فابتسامتكم أجمل ما في الدنيا","أنتم سندي وفرحتي، حفظكم الله لي"];
 var MAN_OCC=["عيد الفطر المبارك","عيد الأضحى المبارك","شهر رمضان الكريم","يوم الجمعة المبارك","العام الجديد","النجاح والتفوق","عيد ميلادكم","التخرج","الوظيفة الجديدة","البيت الجديد","الشفاء والعافية","السفر والعودة بالسلامة","الزواج المبارك","المولود الجديد","ليلة القدر","يوم عرفة","المولد النبوي الشريف","بداية العام الدراسي","الإجازة السعيدة","كل مناسبة جميلة"];
 var MAN_TPL=["كل عام وأنتم بخير بمناسبة {o}","أهنئكم من قلبي بمناسبة {o}","مبارك عليكم {o} يا أحبابي","أجمل التهاني لكم بمناسبة {o}","بمناسبة {o} أهديكم أطيب الأمنيات"];
 var MAN_WISH=["أعاده الله عليكم بالخير واليمن والبركات","جعله الله بداية خير وسعادة لكم","بارك الله لكم فيه وحفظكم من كل شر","تقبل الله منكم صالح الأعمال","أتمنى لكم فيه الصحة والعافية وراحة البال","جعله الله عام فرح ونجاح وتوفيق لكم","أسعد الله قلوبكم وحقق لكم ما تتمنون","دامت أفراحكم عامرة وبيوتكم مليئة بالنور","كل عام وأنتم إلى الله أقرب","أطيب الأمنيات لكم ولأهليكم جميعاً"];
@@ -491,46 +501,113 @@ var FAWAZIR=[
 var FAWAZIR_INTRO=["فزورة لكم يا أذكياء:","مين الشاطر اللي يعرف دي؟","فكروا معايا يا أحبابي:","فزورة اليوم لكم:","أهديكم فزورة جميلة:","يلا نشغل مخنا سوا:","مين يقدر يحل دي؟","فزورة مني ليكم:","تحدي الذكاء لكم:","اسمعوا الفزورة دي:"];
 var FAWAZIR_CLOSE=["مين يعرف الحل؟ جاوبوني هنا","الحل عندي، فكروا وخمنوا"];
 function pick3(a,b,c,idx){var i=idx%a.length,j=Math.floor(idx/a.length)%b.length,k=Math.floor(idx/(a.length*b.length))%c.length;return[i,j,k]}
-function readyMakeCard(secKey,idx){
+/* ===== v9: every member has his OWN 8x1000 additions, different
+   from every other member. Cards travel by id "rc9:owner:sec:idx"
+   so the receiver renders the sender's exact model. Baba Adel's
+   dua are for his children (plural + singular named); each child's
+   dua are for his father (and mother) and for his siblings by
+   name/title, plus unnamed dua. Solid and golden backgrounds,
+   clear complete words kept inside the shape, fonts rotate
+   Naskh / Ruqaa / Andalusi. Old rc: and card-N ids still render. */
+var READY_FONTS=["f-naskh","f-ruqaa","f-andalusi"];
+var MEMBER_INTRO={
+ adel:["يا أبنائي الأحباب، من بابا عادل:","من قلب أبيكم بابا عادل:","أبنائي الغاليين، يقول لكم بابا عادل:","يا نور عيني، من بابا عادل:","من أبيكم المحب بابا عادل:"],
+ mohamed:["من البشمهندس محمد إلى عائلتي:","أخوكم البشمهندس محمد يقول لكم:","من قلب البشمهندس محمد:","يا أغلى الناس، من البشمهندس محمد:","أهديكم أنا البشمهندس محمد:"],
+ alaa:["من الدكتورة آلاء إلى عائلتي:","أختكم الدكتورة آلاء تقول لكم:","من قلب الدكتورة آلاء:","يا أغلى الناس، من الدكتورة آلاء:","أهديكم أنا الدكتورة آلاء:"],
+ soliman:["من البشمهندس سليمان إلى عائلتي:","أخوكم البشمهندس سليمان يقول لكم:","من قلب البشمهندس سليمان:","يا أغلى الناس، من البشمهندس سليمان:","أهديكم أنا البشمهندس سليمان:"],
+ hanin:["من البشمهندسة حنين إلى عائلتي:","أختكم البشمهندسة حنين تقول لكم:","من قلب البشمهندسة حنين:","يا أغلى الناس، من البشمهندسة حنين:","أهديكم أنا البشمهندسة حنين:"]};
+var DUA_SING_OPEN=["أسأل الله لك صلاح الحال","أسأل الله لك السعادة الدائمة","أسأل الله لك أن ينير قلبك بالإيمان","ربنا يحفظك ويبارك فيك","أسأل الله لك التوفيق والنجاح","ربنا يشرح صدرك وييسر أمرك","أسأل الله لك الصحة والعافية","ربنا يجعلك من الصالحين المصلحين","أسأل الله لك راحة البال وطمأنينة القلب","ربنا يفتح لك أبواب الخير والرزق","أسأل الله لك أن يحقق حلمك","ربنا يجبر خاطرك ويسعد قلبك","أسأل الله لك نوراً في الدنيا والآخرة","ربنا يثبت خطاك على الخير والطاعة","أسأل الله لك عمراً مديداً في طاعته"];
+var DUA_SING_WISH=["ويحفظك من كل سوء ومكروه","ويبارك في عمرك وصحتك وعافيتك","ويجعلك قرة عين لي في الدنيا والآخرة","ويرزقك من واسع فضله رزقاً حلالاً طيباً","ويوفقك في دراستك وعملك وحياتك كلها","ويملأ أيامك فرحاً ورضاً وسكينة","ويكتب لك الخير حيثما كنت","ويجعل النجاح حليفك في كل خطوة","ويرضى عنك ويرضيك ويرضي عنك والديك","ويجمعنا دائماً على الخير والمحبة"];
+var CHILD_DREAM={mohamed:"إن شاء الله أشوفك يا بشمهندس محمد في أعلى المناصب",
+ alaa:"إن شاء الله أشوفك دكتورة قد الدنيا يا دكتورة آلاء",
+ soliman:"ربنا يكرمك يا بشمهندس سليمان وأشوفك في أعلى مكانة",
+ hanin:"إن شاء الله أشوفك باشمهندسة قد الدنيا يا بشمهندسة حنين"};
+var DUA_FATHER_OPEN=["أطال الله في عمرك يا أبي","حفظك الله يا أبي من كل سوء","أنار الله دربك يا أبي","نور الله حياتك بالإيمان يا أبي","بارك الله في عمرك وصحتك يا أبي","أكرمك الله يا أبي بالجنة أنت ووالدتي","حفظك الله يا أبي أنت ووالدتي","رضي الله عنك يا أبي وأرضاك","جعل الله أيامك سعادة ورضاً يا أبي","أدام الله عليك الصحة والعافية يا أبي","رزقك الله راحة البال يا أبي","جبر الله خاطرك يا أبي كما تجبر خواطرنا","أعزك الله في الدنيا والآخرة يا أبي","كتب الله لك أجر ما ربيتنا وعلمتنا يا أبي","أسعد الله قلبك يا أبي كما أسعدتنا دائماً","حفظ الله ابتسامتك يا أبي ودامت لنا","بارك الله في رزقك وعمرك يا أبي","جعل الله لك من كل هم فرجاً يا أبي","ألبسك الله ثوب الصحة والعافية يا أبي","جمعنا الله بك في الفردوس الأعلى يا أبي أنت ووالدتي"];
+var DUA_FATHER_MID=["وجعلك لنا سنداً ونوراً لا ينطفئ","وبارك لنا في عمرك وصحتك","وجزاك عنا خير الجزاء في الدنيا والآخرة","وأقر عينك بنا وبذريتنا","وملأ بيتك سكينة ومحبة ورضاً","وحفظك من كل شر ومكروه","وكتب لك السعادة في الدارين","وأدام عليك نعمه ظاهرة وباطنة","وجعل أيامك كلها أفراحاً وطمأنينة","ورزقك حسن الخاتمة والفردوس الأعلى"];
+var SIBLING_DUA_OPEN=["ربنا يبارك فيك","ربنا يحفظك من كل سوء","ربنا يطول عمرك في طاعته","ربنا يكرمك ويوفقك","الله يحفظك ويسعد قلبك","أسأل الله لك صلاح الحال","أسأل الله لك السعادة والتوفيق","ربنا يشرح صدرك وييسر أمرك","أسأل الله لك أن ينير قلبك","ربنا يجعلك من الصالحين","أسأل الله لك الصحة والعافية","ربنا يفتح لك أبواب الخير","أسأل الله لك أن يحقق حلمك","ربنا يجبر خاطرك ويرضيك","أسأل الله لك راحة البال"];
+function senderSign(owner){
+  if(owner==="mohamed")return "— أخوك البشمهندس محمد";
+  if(owner==="soliman")return "— أخوك البشمهندس سليمان";
+  if(owner==="alaa")return "— أختك الدكتورة آلاء";
+  if(owner==="hanin")return "— أختك البشمهندسة حنين";
+  return "— بابا عادل"}
+function childSign(owner){
+  if(owner==="mohamed")return "— ابنك البشمهندس محمد";
+  if(owner==="soliman")return "— ابنك البشمهندس سليمان";
+  if(owner==="alaa")return "— ابنتك الدكتورة آلاء";
+  if(owner==="hanin")return "— ابنتك البشمهندسة حنين";
+  return "— بابا عادل"}
+function duaTextFor(owner,idx){
+  if(owner==="adel"){
+    if(idx<400){var p=pick3(DUA_OPEN,DUA_MID,DUA_CLOSE,idx);
+      return "يا أبنائي الأحباب، "+DUA_OPEN[p[0]]+" "+DUA_MID[p[1]]+" "+DUA_CLOSE[p[2]]+" — بابا عادل"}
+    var kids=["mohamed","alaa","soliman","hanin"];
+    var n=idx-400,kid=kids[Math.floor(n/150)],m=n%150;
+    var t="يا "+member(kid).name+"، "+DUA_SING_OPEN[m%15]+" "+DUA_SING_WISH[Math.floor(m/15)%10];
+    if(m%5===0)t+="، "+CHILD_DREAM[kid];
+    return t+" — بابا عادل"}
+  if(idx<400){var q=pick3(DUA_FATHER_OPEN,DUA_FATHER_MID,DUA_CLOSE,idx);
+    return DUA_FATHER_OPEN[q[0]]+"، "+DUA_FATHER_MID[q[1]]+" "+(idx<200?"دائماً وأبداً بإذن الله":"في كل وقت وحين")+" "+childSign(owner)}
+  var sibs=MEMBERS.filter(function(x){return x.id!=="adel"&&x.id!==owner})
+    .map(function(x){return x.id});
+  if(idx<850){var n2=idx-400,sib=sibs[Math.floor(n2/150)],m2=n2%150;
+    return SIBLING_DUA_OPEN[m2%15]+" يا "+member(sib).name+"، "+
+      DUA_SING_WISH[Math.floor(m2/15)%10]+" "+senderSign(owner)}
+  var m3=idx-850;
+  return DUA_SING_OPEN[m3%15]+" "+DUA_SING_WISH[Math.floor(m3/15)%10]+
+    " يا غالي، "+senderSign(owner)}
+function readyMakeCard(secKey,idx,owner){
   var sec=readySection(secKey);if(!sec||idx<0||idx>=1000)return null;
+  owner=isMember(owner)?owner:(isMember(me)?me:"adel");
+  var oi=MEMBERS.map(function(x){return x.id}).indexOf(owner);
+  var bidx=(idx+oi*137)%1000; /* each member cycles the pools differently */
   var text="",answer="",source="",p;
-  if(secKey==="dua"){p=pick3(DUA_OPEN,DUA_MID,DUA_CLOSE,idx);
-    text=DUA_OPEN[p[0]]+" "+DUA_MID[p[1]]+" "+DUA_CLOSE[p[2]]}
-  else if(secKey==="tahnia"){
-    if(idx<TAH_SPECIAL.length)text=TAH_SPECIAL[idx];
-    else{p=pick3(TAH_WISH,TAH_OPEN,TAH_CLOSE,idx-TAH_SPECIAL.length);
-      text=TAH_OPEN[p[1]]+" "+TAH_WISH[p[0]]+" "+TAH_CLOSE[p[2]]}}
-  else if(secKey==="manasabat"){p=pick3(MAN_OCC,MAN_WISH,MAN_TPL,idx);
-    text=MAN_TPL[p[2]].replace("{o}",MAN_OCC[p[0]])+"، "+MAN_WISH[p[1]]}
-  else if(secKey==="hadith"){p=pick3(HADITHS,HADITH_INTRO,HADITH_CLOSE,idx);
-    text=HADITH_INTRO[p[1]]+" «"+HADITHS[p[0]][0]+"» — "+HADITH_CLOSE[p[2]];
-    source=HADITHS[p[0]][1]}
-  else if(secKey==="hikma"){p=pick3(HIKMA,HIKMA_INTRO,HIKMA_CLOSE,idx);
-    text=HIKMA_INTRO[p[1]]+" "+HIKMA[p[0]]+" — "+HIKMA_CLOSE[p[2]]}
-  else if(secKey==="amthal"){p=pick3(AMTHAL,AMTHAL_INTRO,AMTHAL_CLOSE,idx);
-    text=AMTHAL_INTRO[p[1]]+" "+AMTHAL[p[0]]+" — "+AMTHAL_CLOSE[p[2]]}
-  else if(secKey==="fukaha"){p=pick3(FUKAHA,FUKAHA_INTRO,FUKAHA_CLOSE,idx);
-    text=FUKAHA_INTRO[p[1]]+" "+FUKAHA[p[0]]+" "+FUKAHA_CLOSE[p[2]]}
-  else if(secKey==="fawazir"){p=pick3(FAWAZIR,FAWAZIR_INTRO,FAWAZIR_CLOSE,idx);
-    text=FAWAZIR_INTRO[p[1]]+" "+FAWAZIR[p[0]][0]+" "+FAWAZIR_CLOSE[p[2]];
-    answer=FAWAZIR[p[0]][1]}
-  var pal=sec.pals[(idx*7+secKey.length)%sec.pals.length];
-  return{id:"rc:"+secKey+":"+idx,sec:secKey,cat:sec.name,idx:idx,text:text,
-    answer:answer,source:source,sym:sec.syms[idx%sec.syms.length],
-    shape:READY_SHAPES[(idx+secKey.length)%READY_SHAPES.length],
-    rgb1:pal[0],rgb2:pal[1]}}
+  if(secKey==="dua"){text=duaTextFor(owner,idx)}
+  else{
+    if(secKey==="tahnia"){
+      if(bidx<TAH_SPECIAL.length)text=TAH_SPECIAL[bidx];
+      else{p=pick3(TAH_WISH,TAH_OPEN,TAH_CLOSE,bidx-TAH_SPECIAL.length);
+        text=TAH_OPEN[p[1]]+" "+TAH_WISH[p[0]]+" "+TAH_CLOSE[p[2]]}}
+    else if(secKey==="manasabat"){p=pick3(MAN_OCC,MAN_WISH,MAN_TPL,bidx);
+      text=MAN_TPL[p[2]].replace("{o}",MAN_OCC[p[0]])+"، "+MAN_WISH[p[1]]}
+    else if(secKey==="hadith"){p=pick3(HADITHS,HADITH_INTRO,HADITH_CLOSE,bidx);
+      text=HADITH_INTRO[p[1]]+" «"+HADITHS[p[0]][0]+"» — "+HADITH_CLOSE[p[2]];
+      source=HADITHS[p[0]][1]}
+    else if(secKey==="hikma"){p=pick3(HIKMA,HIKMA_INTRO,HIKMA_CLOSE,bidx);
+      text=HIKMA_INTRO[p[1]]+" "+HIKMA[p[0]]+" — "+HIKMA_CLOSE[p[2]]}
+    else if(secKey==="amthal"){p=pick3(AMTHAL,AMTHAL_INTRO,AMTHAL_CLOSE,bidx);
+      text=AMTHAL_INTRO[p[1]]+" "+AMTHAL[p[0]]+" — "+AMTHAL_CLOSE[p[2]]}
+    else if(secKey==="fukaha"){p=pick3(FUKAHA,FUKAHA_INTRO,FUKAHA_CLOSE,bidx);
+      text=FUKAHA_INTRO[p[1]]+" "+FUKAHA[p[0]]+" "+FUKAHA_CLOSE[p[2]]}
+    else if(secKey==="fawazir"){p=pick3(FAWAZIR,FAWAZIR_INTRO,FAWAZIR_CLOSE,bidx);
+      text=FAWAZIR_INTRO[p[1]]+" "+FAWAZIR[p[0]][0]+" "+FAWAZIR_CLOSE[p[2]];
+      answer=FAWAZIR[p[0]][1]}
+    text=MEMBER_INTRO[owner][(idx+oi)%5]+" "+text}
+  var pal=sec.pals[(idx*7+oi*3+secKey.length)%sec.pals.length];
+  var gold=(idx+oi)%4===0;
+  return{id:"rc9:"+owner+":"+secKey+":"+idx,owner:owner,sec:secKey,cat:sec.name,
+    idx:idx,text:text,answer:answer,source:source,gold:gold,
+    font:READY_FONTS[(idx+oi)%3],
+    sym:sec.syms[(idx+oi)%sec.syms.length],
+    shape:READY_SHAPES[(idx+oi*3+secKey.length)%READY_SHAPES.length],
+    rgb1:gold?[255,236,170]:pal[0],rgb2:gold?[212,160,32]:pal[1]}}
 var READY_CACHE={};
-function readySectionCards(secKey){
-  if(READY_CACHE[secKey])return READY_CACHE[secKey];
-  var list=[];for(var i=0;i<1000;i++)list.push(readyMakeCard(secKey,i));
-  READY_CACHE[secKey]=list;return list}
+function readySectionCards(secKey,owner){
+  owner=isMember(owner)?owner:(isMember(me)?me:"adel");
+  var key=owner+":"+secKey;
+  if(READY_CACHE[key])return READY_CACHE[key];
+  var list=[];for(var i=0;i<1000;i++)list.push(readyMakeCard(secKey,i,owner));
+  READY_CACHE[key]=list;return list}
 function readyCardById(id){
   if(!id)return null;
+  if(id.indexOf("rc9:")===0){var p9=id.split(":");
+    return readyMakeCard(p9[2],parseInt(p9[3],10),p9[1])}
   if(id.indexOf("rc:")===0){var parts=id.split(":");
-    return readyMakeCard(parts[1],parseInt(parts[2],10))}
+    var c=readyMakeCard(parts[1],parseInt(parts[2],10),"adel");
+    if(c){c.id=id;c.font=c.font||READY_FONTS[0]}return c}
   var old=readyCard(id);
   if(old&&!old.shape){var n=parseInt(String(id).replace("card-",""),10)||1;
-    old.shape=READY_SHAPES[n%READY_SHAPES.length]}
+    old.shape=READY_SHAPES[n%READY_SHAPES.length];old.font=READY_FONTS[n%3]}
   return old}
 
 function member(id){for(var i=0;i<MEMBERS.length;i++)if(MEMBERS[i].id===id)return MEMBERS[i];return {id:id,name:id,emoji:"👤",color:"#555"}}
@@ -1270,7 +1347,7 @@ function showAttachMenu(){
    '<button class="pick" onclick="pickFiles(\'application/pdf,.epub,.mobi,.doc,.docx,.txt\',\'\')">📚 كتاب أو ملف PDF</button>'+
    '<button class="pick" onclick="pickFiles(\'audio/*\',\'\')">🎵 صوت من الجهاز أو تسجيل خارجي</button>'+
    '<button class="pick" onclick="pickFiles(\'*/*\',\'\')">📁 أي ملف من الجهاز</button>'+
-   '<button class="pick" onclick="showReadyCards(true)">🎁 رسائل جاهزة مبهرة — ٨٠٠٠ نموذج</button>'+
+   '<button class="pick" onclick="showReadyCards(true)">🎁 رسائل جاهزة خاصة بك — ٨٠٠٠ نموذج مختلفة عن باقي العائلة</button>'+
    '<button class="bigbtn gray" onclick="closeMenu()">إلغاء</button>';
   $("menuCard").innerHTML=h;$("menuModal").style.display="flex";
   menuLayer="attach";navPush("attach")}
@@ -1374,16 +1451,17 @@ function closeReadyAll(){closeReadyCards();closeMenu()}
 function setReadyCat(cat){readyCat=cat;renderReadyCards();
   var g=$("readyGrid");if(g)g.scrollTop=0}
 function readyBg(card){
-  if(card.rgb1)return "linear-gradient(145deg,rgba("+card.rgb1.join(",")+
-    ",.58),rgba("+card.rgb2.join(",")+",.34))";
-  return "linear-gradient(145deg,"+card.c1+","+card.c2+")"}
+  if(card.rgb1)return "linear-gradient(150deg,rgba("+card.rgb1.join(",")+
+    ",.98),rgba("+card.rgb2.join(",")+",.94))";
+  return "linear-gradient(150deg,"+card.c1+","+card.c2+")"}
 function readyCardHtml(card,opts){
   opts=opts||{};
   var len=card.text.length;
   var cls="readyTxt"+(len>150?" xlong":len>85?" long":"");
   var h='<div class="readyWrap"><div class="readyCard sh-'+(card.shape||"square")+
-    '" style="background:'+readyBg(card)+'"><div class="readySym">'+card.sym+
-    '</div><div class="'+cls+'">'+esc(card.text)+"</div>";
+    (card.gold?" gold":"")+'" style="background:'+readyBg(card)+
+    '"><div class="readySym">'+card.sym+
+    '</div><div class="'+cls+" "+(card.font||"f-naskh")+'">'+esc(card.text)+"</div>";
   if(card.source)h+='<div class="readyCat">'+esc(card.source)+"</div>";
   else h+='<div class="readyCat">'+esc(card.cat)+"</div>";
   if(card.answer){
@@ -1415,7 +1493,8 @@ function renderReadyCards(){
   readyShown=0;
   $("readyGrid").innerHTML="";
   $("readyCount").textContent=(readyCat==="الكل"?
-    "٨٠٠٠ نموذج — ١٠٠٠ في كل قسم":"١٠٠٠ نموذج في قسم "+readyCat)+
+    "٨٠٠٠ نموذج خاصة بـ"+member(me).name+" — ١٠٠٠ في كل قسم، مختلفة عن باقي العائلة":
+    "١٠٠٠ نموذج في قسم "+readyCat+" خاصة بـ"+member(me).name)+
     (q?" — وجدنا "+readyList.length:"")+" — اضغط أي نموذج فيُرسل فوراً";
   readyMore()}
 function readyMore(){
