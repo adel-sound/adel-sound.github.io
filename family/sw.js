@@ -1,11 +1,11 @@
-/* عائلة عادل service worker v21:
+/* عائلة عادل service worker v22:
    wakes the closed tablet/iPhone page on Web Push, keeps the red
    badge count in a STABLE state cache (v19 kept it in the versioned
    cache, so every update wiped the count), rings calls with a
    persistent notification + answer/decline, re-subscribes when the
    browser rotates the subscription, and reports its state to the
    in-page diagnostics. */
-const C = 'adel-family-v21';
+const C = 'adel-family-v22';
 const STATE = 'adel-family-state';
 async function stateGet(key) {
   try {
@@ -27,12 +27,17 @@ async function badgeCount() {
 async function setBadge(n) {
   n = Math.max(0, n | 0);
   await statePut('badge-count', n);
+  var supported = !!(self.navigator && navigator.setAppBadge);
+  var okBadge = false;
   try {
-    if (self.navigator && navigator.setAppBadge) {
+    if (supported) {
       if (n > 0) await navigator.setAppBadge(n);
       else if (navigator.clearAppBadge) await navigator.clearAppBadge();
+      okBadge = true;
     }
   } catch (_) {}
+  await statePut('badge-state', JSON.stringify(
+    {supported: supported, ok: okBadge, count: n, at: Date.now()}));
   return n;
 }
 self.addEventListener('install', e => {
@@ -79,23 +84,33 @@ self.addEventListener('push', e => {
     const isCall = d.kind === 'call';
     let n = await badgeCount();
     if (d.kind === 'msg' || tickle) { n += 1; await setBadge(n); }
+    else if (isCall && n < 1) { n = 1; await setBadge(n); }
     await statePut('last-push', JSON.stringify({
       at: Date.now(), kind: d.kind || 'tickle',
       title: d.title || '', conv: d.conv || '', callId: d.callId || ''}));
     const body = (d.body || (tickle
       ? '📞 مكالمة أو رسالة من العائلة — افتح عائلة عادل'
       : 'رسالة جديدة')) +
-      (!isCall && n > 0 ? ' — 🔴 عدد الرسائل: ' + n : '');
-    await self.registration.showNotification(
-      d.title || '👨‍👩‍👧‍👦 عائلة عادل', {
+      (n > 0 ? ' — 🔴 ' + n + ' غير مقروءة' : '');
+    /* v22 (Hanin tablet): notification must NOT flash and vanish
+       silently. Always persistent until opened/answered, always
+       renotify + silent:false + strong vibration, a FRESH tag for
+       every ring repeat so Android re-alerts instead of silently
+       replacing, and the unread count in the title itself so the
+       number is visible even if the launcher draws no badge. */
+    const title = (n > 0 && !isCall ? '🔴 ' + n + ' — ' : '') +
+      (d.title || '👨‍👩‍👧‍👦 عائلة عادل');
+    await self.registration.showNotification(title, {
         body: body, icon: 'icon.png', badge: 'icon.png',
-        tag: isCall ? ('adel-family-call-' + (d.callId || ''))
-                    : 'adel-family-msg',
+        tag: isCall ? ('adel-family-call-' + (d.callId || '') + '-' +
+                       Date.now())
+                    : ('adel-family-msg-' + Date.now()),
         renotify: true, silent: false, dir: 'rtl', lang: 'ar',
         timestamp: Date.now(),
-        requireInteraction: isCall || tickle,
-        vibrate: (isCall || tickle) ? [700, 300, 700, 300, 700, 300, 700]
-                        : [120, 70, 120],
+        requireInteraction: true,
+        vibrate: (isCall || tickle)
+          ? [800, 250, 800, 250, 800, 250, 800, 250, 800]
+          : [350, 150, 350, 150, 500],
         actions: isCall ? [{action: 'answer', title: '📞 رد'},
                            {action: 'decline', title: '📵 رفض'}] : [],
         data: {conv: d.conv || '', kind: d.kind || 'msg',
@@ -133,6 +148,11 @@ self.addEventListener('pushsubscriptionchange', e => {
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  if (self.registration.getNotifications) {
+    self.registration.getNotifications().then(ns => ns.forEach(x => {
+      if (x.tag && x.tag.indexOf('adel-family-') === 0) x.close();
+    })).catch(() => {});
+  }
   const d = e.notification.data || {};
   const conv = d.conv || '';
   const action = e.action || '';
@@ -169,18 +189,44 @@ self.addEventListener('message', e => {
   if (d.type === 'badge') e.waitUntil(setBadge(d.count || 0));
   if (d.type === 'SKIP_WAITING') self.skipWaiting();
   if (d.type === 'closeCall' && self.registration.getNotifications) {
-    e.waitUntil(self.registration.getNotifications({tag: d.tag})
-      .then(ns => ns.forEach(n => n.close())).catch(() => {}));
+    e.waitUntil(self.registration.getNotifications()
+      .then(ns => ns.forEach(n => {
+        if (n.tag && n.tag.indexOf('adel-family-call-') === 0) n.close();
+      })).catch(() => {}));
+  }
+  if (d.type === 'testNotify') {
+    /* v22 sound test: a real system notification now, persistent,
+       silent:false, strong vibration, badge 3 — so Adel/Hanin can
+       HEAR whether the tablet notification sound is on. */
+    e.waitUntil((async () => {
+      await setBadge(3);
+      await self.registration.showNotification(
+        '🔴 3 — 🔊 اختبار صوت إشعار عائلة عادل', {
+          body: 'سمعت صوت الإشعار؟ إن لم تسمعه فصوت إشعارات التابلت ' +
+                'صامت — ارفعه من إعدادات التابلت ← الإشعارات',
+          icon: 'icon.png', badge: 'icon.png',
+          tag: 'adel-family-test-' + Date.now(),
+          renotify: true, silent: false, dir: 'rtl', lang: 'ar',
+          timestamp: Date.now(), requireInteraction: true,
+          vibrate: [500, 200, 500, 200, 700],
+          data: {conv: '', kind: 'msg', callId: '', from: ''}
+        });
+    })());
   }
   if (d.type === 'getState') {
     e.waitUntil((async () => {
       let lastPush = null;
       try { lastPush = JSON.parse(await stateGet('last-push') || 'null'); }
       catch (_) {}
+      let badgeState = null;
+      try { badgeState = JSON.parse(
+        await stateGet('badge-state') || 'null'); } catch (_) {}
       const reply = {type: 'state', badge: await badgeCount(),
+        badgeSupported: !!(self.navigator && navigator.setAppBadge),
+        badgeState: badgeState,
         lastPush: lastPush,
         lastError: await stateGet('last-error'),
-        version: '21'};
+        version: '22'};
       if (e.ports && e.ports[0]) e.ports[0].postMessage(reply);
       else if (e.source) e.source.postMessage(reply);
     })());

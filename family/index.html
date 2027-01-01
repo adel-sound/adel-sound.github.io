@@ -272,7 +272,7 @@ header .sub{font-size:12px;opacity:.9}
    with the room key). Calls are WebRTC mesh: media flows directly
    between devices, encrypted by WebRTC (DTLS-SRTP). No phone
    numbers, no accounts; messages live only on the family devices. */
-var APP_VERSION=21;
+var APP_VERSION=22;
 var updNew=false;
 var ROOM="b418e6f3f86433269598700f53771378";
 var MEMBERS=[
@@ -2068,9 +2068,11 @@ function isStandalone(){try{return navigator.standalone===true||
 function showWebNotification(title,body,conv){
   try{
     if(typeof Notification==="undefined"||Notification.permission!=="granted")return;
-    var opts={body:body,icon:"icon.png",badge:"icon.png",tag:"adel-family-"+(conv||"family"),
-      renotify:true,dir:"rtl",lang:"ar",timestamp:Date.now(),
-      vibrate:notifyVibrateOn()?[90,60,90]:undefined,
+    var opts={body:body,icon:"icon.png",badge:"icon.png",
+      tag:"adel-family-"+(conv||"family")+"-"+Date.now(),
+      renotify:true,silent:false,requireInteraction:true,
+      dir:"rtl",lang:"ar",timestamp:Date.now(),
+      vibrate:notifyVibrateOn()?[350,150,350,150,500]:undefined,
       data:{conv:conv||"",url:"./"}};
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
       navigator.serviceWorker.ready.then(function(reg){
@@ -3421,6 +3423,7 @@ function showDiag(keepNav){
    '<button class="pick" onclick="diagResubscribe()">📡 إعادة اشتراك Push وإرساله للعائلة</button>'+
    '<button class="pick" onclick="diagUpdateSW()">♻️ تحديث service worker ومسح الكاش القديم</button>'+
    '<button class="pick" onclick="diagTestAll()">🔔🔴📞 اختبار إشعار وشارة ورنين الآن</button>'+
+   '<button class="pick" onclick="diagTestNotifySound()">🔊 اختبار صوت الإشعار الآن — اسمعه على التابلت</button>'+
    '<button class="pick" onclick="diagTestRingHanin()">📞 إرسال اختبار رنين لحنين الآن</button>'+
    '<button class="pick" onclick="installFamilyApp()">📲 تثبيت عائلة عادل على الشاشة الرئيسية</button>'+
    '<button class="pick" onclick="diagSoundTest()">🎤🔊 اختبار الصوت والميكروفون قبل الاتصال</button>'+
@@ -3434,6 +3437,7 @@ function showDiag(keepNav){
    "4️⃣ من القائمة ⋮ افتحي <b>«🔧 تشخيص الإشعارات والرنين»</b> واضغطي <b>«🛠️ أصلح كل نقص بضغطة واحدة»</b> واسمحي بالإشعارات والميكروفون إذا ظهر سؤال السماح.<br>"+
    "5️⃣ يجب أن ترى ✅ أمام: مثبتة على الشاشة الرئيسية، إذن الإشعارات، اشتراك Push وصل للعائلة. ثم اضغطي «اختبار إشعار وشارة ورنين» وأغلقي الصفحة وانظري إلى الأيقونة: رقم أحمر وإشعار.<br>"+
    "6️⃣ جرّبي «اختبار الصوت والميكروفون» وتكلمي: يجب أن يقول إن صوتك مسموع وبأي نسبة.<br>"+
+   "7️⃣ <b>صوت الرنين والإشعار:</b> اضغطي «🔊 اختبار صوت الإشعار الآن» واسمعيه. إن ظهر الإشعار بلا صوت فصوت إشعارات التابلت صامت ولا يستطيع أي موقع فرضه: من <b>إعدادات التابلت ← الأصوات</b> ارفعي مستوى <b>صوت الإشعارات</b>، وألغي <b>الصامت / عدم الإزعاج</b>، ومن <b>الإعدادات ← الإشعارات ← كروم (وعائلة عادل)</b> فعّلي <b>السماح بالإشعارات + الصوت</b>. ثم أعيدي الاختبار حتى تسمعيه.<br>"+
    "⚠️ <b>بصدق:</b> إذا منعت إدارة التابلت تثبيت التطبيق على الشاشة الرئيسية أو الإشعارات أو الميكروفون من نظام الجهاز نفسه، فلا يستطيع أي موقع تجاوز منع الإدارة. أقصى بديل عندها: إبقاء صفحة عائلة عادل مفتوحة في كروم أثناء الاستعمال فتصل الرسائل والمكالمة وترن داخل الصفحة، وتسمع حنين الطرف الآخر حتى لو مُنع ميكروفونها، وترسل تسجيلاً أو صورة من تطبيق الجهاز بزر 📎؛ وتظهر الرسائل والمكالمة الفائتة عند فتح الصفحة.</p>"+
    '<button class="bigbtn gray" onclick="closeMenu()">إغلاق</button>';
   $("menuCard").innerHTML=h;$("menuModal").style.display="flex";
@@ -3446,6 +3450,18 @@ function showDiag(keepNav){
     if(window.Android){
       out+=diagLine(true,"أنت داخل تطبيق أندرويد — الإشعار والرنين والشارة من التطبيق نفسه");
       out+=diagLine(null,"استثناء البطارية والسماح بالمكالمة على كامل الشاشة من «🔔 الإشعارات ونغمة الرسائل»");
+      var bd="";
+      try{if(Android.getBadgeDiag)bd=Android.getBadgeDiag()||""}catch(e){}
+      if(bd){
+        var bp=bd.split("|");
+        out+=diagLine(bp[2]==="1"&&bp[3]==="1",
+          "🔴 <b>شارة الرقم على أيقونة هاتفك:</b> الجهاز "+esc(bp[0]||"")+
+          "، اللانشر "+esc(bp[1]||"")+
+          "، الإشعارات "+(bp[2]==="1"?"مفعلة ✅":"موقوفة ❌ فعّلها من إعدادات الهاتف ← التطبيقات ← عائلة عادل ← الإشعارات")+
+          "، شارة القناة "+(bp[3]==="1"?"مفعلة ✅":"موقوفة ❌")+
+          "، العدد المحفوظ الآن "+esc(bp[5]||"0")+
+          ". اضغط «🔴 اختبار الشارة» في «🔔 الإشعارات» ثم أغلق التطبيق وانظر الأيقونة: يجب أن ترى رقم ٣. بصدق: بعض اللانشرات (مثل بكسل) ترسم <b>نقطة حمراء فقط بلا رقم</b> ولا يستطيع أي تطبيق فرض الرقم عليها؛ عندها الإشعار الثابت نفسه يحمل 🔴 العدد في عنوانه. وإن لم ترَ حتى النقطة ففعّل «شارات أيقونات التطبيقات» من إعدادات الشاشة الرئيسية/اللانشر في هاتفك");
+      }
     }else{
       out+=diagLine(d.standalone,
         d.standalone?"مثبتة على الشاشة الرئيسية وتعمل من أيقونتها":
@@ -3467,11 +3483,16 @@ function showDiag(keepNav){
           "اشتراكك وصل للعائلة وتأكد — آخر تأكيد "+
             fmtDay(pushDiag.lastAckAt)+" "+fmtTime(pushDiag.lastAckAt):
           "لم يصل تأكيد بعد أن اشتراكك وصل للعائلة — اضغط «أصلح كل نقص» وانتظر ثواني");
+      var bs=d.state&&d.state.badgeState;
       out+=diagLine(d.badgeSupport&&d.standalone,
         d.badgeSupport?
-          (d.standalone?"شارة الرقم على الأيقونة مدعومة هنا":
+          (d.standalone?("شارة الرقم على الأيقونة مدعومة هنا"+
+            (bs?(" — آخر رقم وُضع: "+bs.count+
+              (bs.ok?" ✅":" ⚠️ لم يقبله النظام")):"")):
             "شارة الرقم تحتاج التثبيت على الشاشة الرئيسية أولاً"):
-          "هذا المتصفح/اللانشر قد لا يرسم رقماً على الأيقونة — الإشعار نفسه يحمل عدد الرسائل");
+          "هذا المتصفح/اللانشر لا يرسم رقماً على أيقونة المتصفح — بصدق لا يستطيع الموقع فرضه، لكن الإشعار الثابت نفسه يحمل 🔴 العدد في عنوانه ولا يختفي حتى تفتحه");
+      out+=diagLine(null,
+        "🔊 <b>صوت الإشعار والرنين:</b> الإشعار ثابت لا يختفي وحده وباهتزاز قوي، وصوته من صوت إشعارات التابلت نفسه. اضغط «🔊 اختبار صوت الإشعار الآن» واسمعه؛ إن ظهر بلا صوت فارفع صوت الإشعارات من إعدادات التابلت ← الأصوات، وألغِ الصامت/عدم الإزعاج، وفعّل الصوت لكروم/عائلة عادل من الإعدادات ← الإشعارات");
     }
     out+=diagLine(lastPush?true:null,
       lastPush?("آخر إشعار وصل هذا الجهاز والصفحة مغلقة: "+
@@ -3554,6 +3575,32 @@ function diagTestAll(){
   setTimeout(function(){if(!call)stopRingTone()},3600);
   try{if(navigator.vibrate)navigator.vibrate([300,150,300,150,300])}catch(e){}
   toast("🔔 إشعار اختبار + رقم ٣ على الأيقونة + رنين — أغلق الصفحة الآن وانظر إلى الأيقونة، ثم افتحها فيختفي الرقم",9000)}
+function diagTestNotifySound(){
+  unlockAudio();
+  applyBadgeCount(3);
+  var sent=false;
+  try{
+    if(navigator.serviceWorker){
+      if(navigator.serviceWorker.controller){
+        navigator.serviceWorker.controller.postMessage({type:"testNotify"});
+        sent=true}
+      if(navigator.serviceWorker.ready)
+        navigator.serviceWorker.ready.then(function(reg){
+          if(reg&&reg.active)reg.active.postMessage({type:"testNotify"});
+          else if(reg&&reg.showNotification)
+            reg.showNotification("🔴 3 — 🔊 اختبار صوت إشعار عائلة عادل",
+              {body:"سمعت صوت الإشعار؟ إن لم تسمعه فصوت إشعارات التابلت صامت",
+               icon:"icon.png",badge:"icon.png",
+               tag:"adel-family-test-"+Date.now(),renotify:true,
+               silent:false,requireInteraction:true,dir:"rtl",lang:"ar",
+               vibrate:[500,200,500,200,700],data:{conv:"",kind:"msg"}});
+        }).catch(function(){})}
+  }catch(e){}
+  if(!sent)showWebNotification("🔊 اختبار صوت الإشعار",
+    "سمعت صوت الإشعار؟ إن لم تسمعه فصوت إشعارات التابلت صامت","family");
+  try{if(navigator.vibrate)navigator.vibrate([500,200,500,200,700])}catch(e){}
+  toast("🔊 أرسلت إشعار اختبار ثابتاً برقم ٣ — اسمع صوته وانظر الأيقونة، ثم افتح عائلة عادل فيختفي الرقم",10000);
+  setTimeout(updateAppBadge,30000)}
 function diagFixAll(){
   unlockAudio();
   toast("🛠️ جارٍ إصلاح كل نقص: إذن، اشتراك، تحديث، اختبار...",6000);
