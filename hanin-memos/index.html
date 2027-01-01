@@ -1846,6 +1846,7 @@ function messagesHTML(){
     +'<div class="whoWrap"><div class="who">'+chatRoleName(peer)+'</div>'
     +'<div class="st" id="chatStatus">'+esc(chatStatusText())+'</div></div>'
     +'<button class="callBtn" title="مكالمة صوتية" onclick="startVoiceCall()">📞<small>اتصال</small></button></div>';
+  h+='<button class="vidBtn linkBtn" onclick="testCallMic()">🎤 اختبار الميكروفون قبل الاتصال</button>';
   h+='<div class="roleRow"><span>أنا على هذا الجهاز:</span>'
     +'<button class="roleBtn'+(role==="dad"?" active":"")+'" onclick="setChatRole(\'dad\')">👨 بابا — الهاتف</button>'
     +'<button class="roleBtn'+(role==="hanin"?" active":"")+'" onclick="setChatRole(\'hanin\')">👧 حنين — التابلت</button></div>';
@@ -2534,7 +2535,8 @@ function renderCallOverlay(){
   if(!callState){el.className="";el.innerHTML="";return}
   var peer=callState.peerRole||callPeerRole();
   var status=callState.statusText||"";
-  if(callState.connectedAt)status="🟢 متصل — "+fmtDur((Date.now()-callState.connectedAt)/1000);
+  if(callState.connectedAt)status="🟢 متصل — "+fmtDur((Date.now()-callState.connectedAt)/1000)
+    +(callState.micBlocked?"\n🎤 الميكروفون ممنوع على هذا الجهاز — تسمعين الطرف الآخر، اضغطي 🎤 للمحاولة مرة أخرى":"");
   var h='<div class="callAvatar">'+(peer==="dad"?"👨":"👧")+'</div>'
     +'<div class="callName">'+chatRoleName(peer)+'</div>'
     +'<div class="callStatus" id="callStatus">'+esc(status)+'</div>'
@@ -2544,7 +2546,7 @@ function renderCallOverlay(){
       +'<div><button class="callRound reject" onclick="rejectVoiceCall()">📴</button><div class="callLbl">رفض</div></div>';
   }else{
     h+='<div><button class="callRound muteBtn" onclick="toggleCallMute()">'+(callState.muted?"🔇":"🎤")+'</button>'
-      +'<div class="callLbl">'+(callState.muted?"إلغاء الكتم":"كتم")+'</div></div>'
+      +'<div class="callLbl">'+(callState.micBlocked?"تشغيل الميكروفون":(callState.muted?"إلغاء الكتم":"كتم"))+'</div></div>'
       +'<div><button class="callRound reject" onclick="endVoiceCall()">📴</button><div class="callLbl">إنهاء</div></div>';
   }
   h+='</div>';
@@ -2618,7 +2620,8 @@ function makeCallPeer(st){
       st.timer=setInterval(function(){
         var el=document.getElementById("callStatus");
         if(el&&callState===st&&st.connectedAt)
-          el.textContent="🟢 متصل — "+fmtDur((Date.now()-st.connectedAt)/1000);
+          el.textContent="🟢 متصل — "+fmtDur((Date.now()-st.connectedAt)/1000)
+            +(st.micBlocked?"\n🎤 الميكروفون ممنوع — اضغطي 🎤 للمحاولة":"");
       },1000);
       renderCallOverlay();
     }else if(s==="failed"){
@@ -2630,11 +2633,96 @@ function makeCallPeer(st){
   pc.oniceconnectionstatechange=onState;
   return pc;
 }
+/* Mic ladder: several constraint sets, tried one by one. On
+   Hanin's ministry tablet a combined/strict request can be
+   refused by device policy while a plain audio-only request is
+   allowed (her voice notes record fine), so the call must never
+   die just because the first request was refused. */
+function callMicErrText(err){
+  var n=err&&err.name?err.name:"";
+  if(n==="NotAllowedError"||n==="SecurityError")
+    return "🎤 الميكروفون ممنوع على هذا الجهاز — المكالمة مستمرة وتسمعين الطرف الآخر، اضغطي 🎤 للمحاولة أو اسمحي بالميكروفون من إعدادات المتصفح 🌸";
+  if(n==="NotFoundError"||n==="OverconstrainedError")
+    return "🎤 لا يوجد ميكروفون متاح الآن — المكالمة مستمرة بالسماع فقط 🌸";
+  if(n==="NotReadableError"||n==="AbortError")
+    return "🎤 الميكروفون مشغول بتطبيق آخر — المكالمة مستمرة، أغلقيه واضغطي 🎤 🌸";
+  return "🎤 تعذر فتح الميكروفون — المكالمة مستمرة بالسماع، اضغطي 🎤 للمحاولة 🌸";
+}
 function callGetMic(){
-  return navigator.mediaDevices.getUserMedia({
-    audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}
-  }).catch(function(){
-    return navigator.mediaDevices.getUserMedia({audio:true});
+  var tries=[
+    {audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}},
+    {audio:true},
+    {audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}},
+    {audio:{channelCount:1,sampleRate:16000}}
+  ];
+  var lastErr=null;
+  function attempt(i){
+    if(i>=tries.length){
+      /* last resort: legacy prefixed API on old tablet browsers */
+      var legacy=navigator.getUserMedia||navigator.webkitGetUserMedia||navigator.mozGetUserMedia;
+      if(legacy)return new Promise(function(resolve,reject){
+        try{legacy.call(navigator,{audio:true},resolve,function(e){reject(e||lastErr)})}
+        catch(e){reject(lastErr||e)}
+      });
+      return Promise.reject(lastErr||new Error("mic"));
+    }
+    return navigator.mediaDevices.getUserMedia(tries[i]).then(function(stream){
+      var t=stream&&stream.getAudioTracks?stream.getAudioTracks()[0]:null;
+      if(!t)throw new Error("no-audio-track");
+      return stream;
+    }).catch(function(e){lastErr=e;return attempt(i+1)});
+  }
+  return attempt(0);
+}
+function testCallMic(){
+  if(!callSupported()){toast("🎤 هذا الجهاز لا يدعم الميكروفون من المذكرة 🌸",7000);return}
+  toast("🎤 جارٍ اختبار الميكروفون… اسمحي به إذا ظهر سؤال 🌸",5000);
+  callGetMic().then(function(stream){
+    try{stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
+    toast("✅ الميكروفون يعمل — صوتك سيصل في المكالمة 🌸",7000);
+  }).catch(function(e){toast(callMicErrText(e),9000)});
+}
+/* If the mic is refused the call still connects listen-only
+   (recvonly) instead of being rejected/ended, and the 🎤 button
+   retries the mic during the call and renegotiates. */
+function callSetupPeer(st,stream){
+  var pc=makeCallPeer(st);
+  if(stream){
+    st.stream=stream;st.micBlocked=false;st.muted=false;
+    stream.getTracks().forEach(function(t){pc.addTrack(t,stream)});
+  }else{
+    st.stream=null;st.micBlocked=true;st.muted=true;
+    try{if(pc.addTransceiver)pc.addTransceiver("audio",{direction:"recvonly"})}catch(e){}
+  }
+  return pc;
+}
+function retryCallMic(){
+  var st=callState;
+  if(!st||!st.pc)return;
+  toast("🎤 جارٍ محاولة تشغيل الميكروفون… اسمحي به إذا ظهر سؤال 🌸",5000);
+  callGetMic().then(function(stream){
+    if(callState!==st){try{stream.getTracks().forEach(function(t){t.stop()})}catch(e){}return}
+    st.stream=stream;st.micBlocked=false;st.muted=false;
+    var track=stream.getAudioTracks()[0];
+    var sender=null;
+    try{
+      var trs=st.pc.getTransceivers?st.pc.getTransceivers():[];
+      for(var i=0;i<trs.length;i++){
+        if(trs[i].receiver&&trs[i].receiver.track&&trs[i].receiver.track.kind==="audio"){sender=trs[i].sender;trs[i].direction="sendrecv";break}
+      }
+    }catch(e){}
+    var p;
+    if(sender&&sender.replaceTrack)p=sender.replaceTrack(track);
+    else{st.pc.addTrack(track,stream);p=Promise.resolve()}
+    return p.then(function(){return st.pc.createOffer()})
+      .then(function(offer){return st.pc.setLocalDescription(offer).then(function(){return offer})})
+      .then(function(offer){
+        callPublish("call-renoffer",{sdp:offer.sdp});
+        toast("✅ اشتغل الميكروفون — صوتك يصل الآن 🌸",6000);
+        renderCallOverlay();
+      });
+  }).catch(function(e){
+    if(callState===st){toast(callMicErrText(e),9000);renderCallOverlay()}
   });
 }
 function startVoiceCall(){
@@ -2652,11 +2740,12 @@ function startVoiceCall(){
   callState=st;
   renderCallOverlay();
   callAudioMode(true);
-  callGetMic().then(function(stream){
-    if(callState!==st){try{stream.getTracks().forEach(function(t){t.stop()})}catch(e){}return}
-    st.stream=stream;
-    var pc=makeCallPeer(st);
-    stream.getTracks().forEach(function(t){pc.addTrack(t,stream)});
+  callGetMic().then(function(stream){return stream},function(e){
+    toast(callMicErrText(e),9000);return null;
+  }).then(function(stream){
+    if(callState!==st){try{if(stream)stream.getTracks().forEach(function(t){t.stop()})}catch(e){}return}
+    var pc=callSetupPeer(st,stream);
+    renderCallOverlay();
     return pc.createOffer().then(function(offer){
       return pc.setLocalDescription(offer).then(function(){return offer});
     });
@@ -2684,7 +2773,7 @@ function startVoiceCall(){
     },50000);
   }).catch(function(){
     if(callState===st)
-      finishCall("","🎤 تعذر فتح الميكروفون — اسمحي للمذكرة بالميكروفون ثم اتصلي 🌸");
+      finishCall("","📴 تعذر بدء المكالمة — حاولي مرة أخرى 🌸");
   });
 }
 function acceptVoiceCall(){
@@ -2700,11 +2789,12 @@ function acceptVoiceCall(){
   callStopRing();
   renderCallOverlay();
   callAudioMode(true);
-  callGetMic().then(function(stream){
-    if(callState!==st){try{stream.getTracks().forEach(function(t){t.stop()})}catch(e){}return null}
-    st.stream=stream;
-    var pc=makeCallPeer(st);
-    stream.getTracks().forEach(function(t){pc.addTrack(t,stream)});
+  callGetMic().then(function(stream){return stream},function(e){
+    toast(callMicErrText(e),9000);return null;
+  }).then(function(stream){
+    if(callState!==st){try{if(stream)stream.getTracks().forEach(function(t){t.stop()})}catch(e){}return null}
+    var pc=callSetupPeer(st,stream);
+    renderCallOverlay();
     return pc.setRemoteDescription({type:"offer",sdp:st.offerSdp}).then(function(){
       st.pendingIce.forEach(function(c){
         try{pc.addIceCandidate(c).catch(function(){})}catch(e){}
@@ -2721,8 +2811,8 @@ function acceptVoiceCall(){
     callPublish("call-answer",{sdp:answer.sdp});
   }).catch(function(){
     if(callState===st){
-      callPublish("call-reject",{reason:"mic"});
-      finishCall("","🎤 تعذر فتح الميكروفون — اسمحي للمذكرة بالميكروفون ثم جرّبي الرد 🌸");
+      callPublish("call-reject",{reason:"error"});
+      finishCall("","📴 تعذر الرد على المكالمة — حاولي مرة أخرى 🌸");
     }
   });
 }
@@ -2743,7 +2833,8 @@ function endVoiceCall(){
 }
 function toggleCallMute(){
   var st=callState;
-  if(!st||!st.stream)return;
+  if(!st)return;
+  if(st.micBlocked||!st.stream){retryCallMic();return}
   st.muted=!st.muted;
   st.stream.getAudioTracks().forEach(function(t){t.enabled=!st.muted});
   renderCallOverlay();
@@ -2786,7 +2877,17 @@ function handleCallPayload(obj){
   }
   var st=callState;
   if(!st||st.id!==obj.callId)return;
-  if(obj.type==="call-ring"&&st.dir==="out"&&!st.connectedAt){
+  if(obj.type==="call-renoffer"&&st.pc){
+    st.pc.setRemoteDescription({type:"offer",sdp:obj.sdp}).then(function(){
+      return st.pc.createAnswer();
+    }).then(function(answer){
+      return st.pc.setLocalDescription(answer).then(function(){return answer});
+    }).then(function(answer){
+      publishChatPayload({type:"call-reanswer",callId:st.id,sdp:answer.sdp});
+    }).catch(function(){});
+  }else if(obj.type==="call-reanswer"&&st.pc){
+    st.pc.setRemoteDescription({type:"answer",sdp:obj.sdp}).catch(function(){});
+  }else if(obj.type==="call-ring"&&st.dir==="out"&&!st.connectedAt){
     st.statusText="🔔 يرن عند "+chatRoleName(st.peerRole)+"…";
     renderCallOverlay();
   }else if(obj.type==="call-answer"&&st.dir==="out"&&st.pc){
