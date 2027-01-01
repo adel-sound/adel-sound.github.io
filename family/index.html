@@ -245,7 +245,7 @@ header .sub{font-size:12px;opacity:.9}
   <div class="readyHead">
     <div class="readyHeadRow"><h2>🎁 رسائل جاهزة مبهرة</h2>
       <button class="readyClose" onclick="closeReadyAll()" title="إغلاق">✕</button></div>
-    <input id="readySearch" type="search" placeholder="ابحث: أدعية جميلة، دعاء للعائلة، حديث، فزورة..." oninput="renderReadyCards()">
+    <input id="readySearch" type="search" placeholder="ابحث: تهنئة شفاف، أدعية جميلة، دعاء للعائلة، حديث، فزورة..." oninput="renderReadyCards()">
     <div class="chips" id="readyChips"></div>
     <div id="readyCount"></div>
   </div>
@@ -270,7 +270,7 @@ header .sub{font-size:12px;opacity:.9}
    with the room key). Calls are WebRTC mesh: media flows directly
    between devices, encrypted by WebRTC (DTLS-SRTP). No phone
    numbers, no accounts; messages live only on the family devices. */
-var APP_VERSION=15;
+var APP_VERSION=16;
 var updNew=false;
 var ROOM="b418e6f3f86433269598700f53771378";
 var MEMBERS=[
@@ -460,14 +460,20 @@ var READY_JAMILA_SECTION={key:"duaJamila",name:"أدعية جميلة",icon:"�
   pals:[[[255,248,225],[255,224,178]],[[252,228,236],[248,187,217]],
         [[232,245,233],[200,230,201]],[[227,242,253],[187,222,251]],
         [[243,229,245],[225,190,231]],[[255,243,224],[255,204,128]]]};
-var READY_ALL_SECTIONS=READY_DUA_SECTIONS.concat([READY_JAMILA_SECTION],READY_SECTIONS);
+/* v16: «تهنئة شفاف» — the fully-transparent emoji live in this
+   ONE section alone, section number 3 for everyone (after the two
+   dua sections), 1000 models, nothing behind the words. */
+var READY_SHAFAF_SECTION={key:"tahniaShafaf",name:"تهنئة شفاف",icon:"🫧",
+  syms:["🫧","🌸","🌹","✨","🌼","💚","🕊️","🌺","☀️","🎉"],
+  pals:READY_JAMILA_SECTION.pals};
+var READY_ALL_SECTIONS=READY_DUA_SECTIONS.concat([READY_SHAFAF_SECTION,READY_JAMILA_SECTION],READY_SECTIONS);
 function readySection(key){for(var i=0;i<READY_ALL_SECTIONS.length;i++)if(READY_ALL_SECTIONS[i].key===key)return READY_ALL_SECTIONS[i];return null}
 function readySectionsFor(owner){
   owner=isMember(owner)?owner:(isMember(me)?me:"adel");
   var dua=(owner==="adel"||String(owner).indexOf("fr")===0)
     ?[readySection("duaFamily"),readySection("duaSingle")]
     :[readySection("duaFather"),readySection("duaSiblings")];
-  return dua.concat([READY_JAMILA_SECTION],READY_SECTIONS.slice(1))}
+  return dua.concat([READY_SHAFAF_SECTION,READY_JAMILA_SECTION],READY_SECTIONS.slice(1))}
 var DUA_OPEN=["الله يحفظكم","ربنا يبارك فيكم","الله يرضى عنكم","ربنا يسعدكم","الله يوفقكم","ربنا يحميكم من كل شر","الله يشرح صدوركم","ربنا يرزقكم من واسع فضله","الله يجبر خواطركم","ربنا يطمن قلوبكم","الله ينور دروبكم","ربنا ييسر أموركم","الله يعافيكم ويقويكم","ربنا يفرح قلوبكم","الله يثبت خطاكم على الخير","ربنا يجمعنا دائماً على الخير","الله يبارك في أعماركم","ربنا يحقق لكم ما تتمنون","الله يجعل لكم من كل هم فرجاً","ربنا يفتح لكم أبواب رحمته"];
 var DUA_MID=["ويملأ أيامكم سعادة ورضا","ويبارك في صحتكم وعافيتكم","ويجعل النجاح حليفكم في كل خطوة","ويحفظكم من كل سوء ومكروه","ويرزقكم راحة البال وطمأنينة القلب","ويكتب لكم الخير حيثما كنتم","ويجعل بيوتكم عامرة بالمحبة والسكينة","ويوفقكم في دراستكم وعملكم وحياتكم","ويبارك في ذريتكم وأهليكم","ويجعل لكم نوراً في الدنيا والآخرة"];
 var DUA_CLOSE=["يا أغلى الناس","يا أحباب قلبي","دائماً وأبداً بإذن الله","في كل وقت وحين","اليوم وغداً وكل يوم"];
@@ -896,9 +902,54 @@ function emojiText(secKey,idx,owner,oi,glass){
   return{text:pre+" "+core.text+
     emojiSuffix(secKey,owner,Math.floor(n/10)%10,glass),
     source:core.source||"",answer:core.answer||""}}
+/* ===== v16 «تهنئة شفاف»: 1000 fully-transparent greeting emoji
+   in this section alone. Greeting (morning/evening/Friday/Eid/
+   success/occasions/wishes) + wish + intro + ending, some signed
+   by the sender and some unsigned; baba's are a father's greeting
+   to his children, some signed «أبوكم الغالي/الحبيب», each child's
+   signed with his/her own name. Mixed-radix split of idx*15+owner
+   keeps all 1000 unique and different from every other member. */
+var SHAFAF_GREET=["صباح الخير والسعادة","مساء النور والسرور",
+"طابت جمعتكم بذكر الله","عيدكم مبارك، تقبل الله منا ومنكم",
+"ألف مبروك النجاح والتفوق","كل عام وأنتم بخير",
+"رمضان كريم، تقبل الله صيامكم وقيامكم","جمعة مباركة عليكم",
+"أجمل التهاني وأطيب الأمنيات","مبارك عليكم هذه المناسبة الجميلة",
+"عيد فطر مبارك عليكم","عيد أضحى مبارك عليكم",
+"أتمنى لكم يوماً طيباً سعيداً","أتمنى لكم حياة سعيدة مليئة بالفرح",
+"صباحكم ورد وياسمين"];
+var SHAFAF_WISH=["جعله الله بداية خير وسعادة لكم",
+"أعاده الله عليكم بالخير واليمن والبركات",
+"بارك الله لكم فيه وحفظكم من كل شر",
+"أسعد الله قلوبكم وحقق لكم ما تتمنون",
+"دامت أفراحكم عامرة وبيوتكم مليئة بالنور",
+"كل عام وأنتم إلى الله أقرب","أتمنى لكم الصحة والعافية وراحة البال",
+"وفقكم الله في كل خطوة وجعل النجاح حليفكم",
+"ابتسامتكم أجمل ما في الدنيا، لا تغيب عن وجوهكم",
+"حفظكم الله لي يا أغلى الناس"];
+function tahniaShafafText(owner,idx,oi){
+  var name=member(owner).name;
+  var pre=owner==="adel"
+    ?["تهنئة من أبيكم:","يا أبنائي الأحباب:","من قلب أبيكم إليكم:",
+      "تهنئة شفافة من بابا:","يا نور عيني:","من أبيكم المحب لكم:",
+      "أهديكم أجمل التهاني:","يا أغلى ما في الدنيا:",
+      "تهنئة من القلب لكم:","أبنائي الغاليين:"]
+    :["تهنئة من القلب:","من "+name+" إليكم:","أهديكم أجمل التهاني:",
+      "يا أغلى الناس:","تهنئة شفافة لكم:","من قلبي إليكم:",
+      "أجمل الأمنيات لكم:","يا أحباب قلبي:","أبعث لكم محبتي:",
+      "أطيب التهاني من "+name+":"];
+  var sign=owner==="adel"?"— أبوكم الغالي":senderSign(owner);
+  var sign2=owner==="adel"?"— أبوكم الحبيب":senderSign(owner);
+  var suf=[" 🫧"," "+sign+" 🫧"," بكل محبة 💚"," "+sign2+" 🫧",
+    " يا أحباب قلبي 🌷"," "+sign+" بكل محبة"," دائماً وأبداً ✨",
+    " — "+name+" 🫧"," أسعد الله قلوبكم 🌼"," 🫧✨"];
+  var n=idx*15+(oi%15);
+  var core=Math.floor(n/100);
+  return pre[n%10]+" "+SHAFAF_GREET[core%15]+"، "+
+    SHAFAF_WISH[Math.floor(core/15)%10]+
+    suf[Math.floor(n/10)%10]}
 function readyMakeCard(secKey,idx,owner,legacy){
   var sec=readySection(secKey);
-  if(!sec||idx<0||idx>=4000||(secKey==="dua"&&idx>=1000))return null;
+  if(!sec||idx<0||idx>=4000||((secKey==="dua"||secKey==="tahniaShafaf")&&idx>=1000))return null;
   owner=isMember(owner)?owner:(isMember(me)?me:"adel");
   var oi=MEMBERS.map(function(x){return x.id}).indexOf(owner);
   var bidx=(idx+oi*137)%1000; /* each member cycles the pools differently */
@@ -906,11 +957,17 @@ function readyMakeCard(secKey,idx,owner,legacy){
   /* v14: models 1000..1999 in every picker section (and all of
      «أدعية جميلة») are sticker-style; the first 1000 stay exactly
      as they were so sent cards never change */
-  var sticker=!legacy&&secKey!=="dua"&&idx<2000&&
+  var sticker=!legacy&&secKey!=="dua"&&secKey!=="tahniaShafaf"&&idx<2000&&
     (secKey==="duaJamila"||idx>=1000);
-  var emoji=!legacy&&secKey!=="dua"&&idx>=2000&&idx<3000;
-  var glass=!legacy&&secKey!=="dua"&&idx>=3000;
-  if(emoji||glass){var em=emojiText(secKey,idx,owner,oi,glass);
+  /* v16: transparent emoji only in «تهنئة شفاف» (idx 0..999);
+     idx 2000..2999 in other sections renders ONLY so transparent
+     models already sent from v15 keep their exact look — the
+     picker no longer lists them outside «تهنئة شفاف» */
+  var emoji=!legacy&&secKey!=="dua"&&
+    (secKey==="tahniaShafaf"||(idx>=2000&&idx<3000));
+  var glass=!legacy&&secKey!=="dua"&&secKey!=="tahniaShafaf"&&idx>=3000;
+  if(secKey==="tahniaShafaf"&&!legacy){text=tahniaShafafText(owner,idx,oi)}
+  else if(emoji||glass){var em=emojiText(secKey,idx,owner,oi,glass);
     text=em.text;source=em.source||"";answer=em.answer||""}
   else if(sticker){var st=stickerText(secKey,idx,owner,oi);
     text=st.text;source=st.source||"";answer=st.answer||""}
@@ -944,7 +1001,7 @@ function readyMakeCard(secKey,idx,owner,legacy){
     text=intros[(idx+oi)%intros.length]+" "+text}
   var pal=sec.pals[(idx*7+oi*3+secKey.length)%sec.pals.length];
   var gold=(idx+oi)%4===0;
-  var card={id:(legacy?"rc9:":(emoji||glass)?"rc15:":sticker?"rc14:":"rc13:")+owner+":"+secKey+":"+idx,
+  var card={id:(legacy?"rc9:":secKey==="tahniaShafaf"?"rc16:":(emoji||glass)?"rc15:":sticker?"rc14:":"rc13:")+owner+":"+secKey+":"+idx,
     owner:owner,sec:secKey,cat:sec.name,
     idx:idx,text:text,answer:answer,source:source,gold:gold,
     font:READY_FONTS[(idx+oi)%3],
@@ -977,11 +1034,18 @@ function readySectionCards(secKey,owner){
   owner=isMember(owner)?owner:(isMember(me)?me:"adel");
   var key=owner+":"+secKey;
   if(READY_CACHE[key])return READY_CACHE[key];
-  var count=secKey==="dua"?1000:4000;
-  var list=[];for(var i=0;i<count;i++)list.push(readyMakeCard(secKey,i,owner));
+  /* v16: «تهنئة شفاف» 1000 transparent alone; every other picker
+     section 3000 = 2000 before + 1000 glass (kept at idx 3000..3999
+     so glass models keep their exact text/id); the v15 transparent
+     1000 per section are gone from the picker */
+  var count=(secKey==="dua"||secKey==="tahniaShafaf")?1000:3000;
+  var list=[];for(var i=0;i<count;i++)
+    list.push(readyMakeCard(secKey,secKey!=="dua"&&secKey!=="tahniaShafaf"&&i>=2000?i+1000:i,owner));
   READY_CACHE[key]=list;return list}
 function readyCardById(id){
   if(!id)return null;
+  if(id.indexOf("rc16:")===0){var p16=id.split(":");
+    return readyMakeCard(p16[2],parseInt(p16[3],10),p16[1])}
   if(id.indexOf("rc15:")===0){var p15=id.split(":");
     return readyMakeCard(p15[2],parseInt(p15[3],10),p15[1])}
   if(id.indexOf("rc14:")===0){var p14=id.split(":");
@@ -1992,11 +2056,13 @@ function renderReadyCards(){
   readyShown=0;
   $("readyGrid").innerHTML="";
   $("readyCount").textContent=(readyCat==="الكل"?
-    arDigits(mySecs.length*4000)+" نموذج خاصة بـ"+member(me).name+
-    " — ٤٠٠٠ في كل قسم من "+arDigits(mySecs.length)+
-    " أقسام، منها ١٠٠٠ إيموجي شفاف تماماً و١٠٠٠ زجاجي و١٠٠٠ ملصقات، مختلفة عن باقي العائلة":
-    "٤٠٠٠ نموذج في قسم "+readyCat+" خاصة بـ"+member(me).name+
-    " — منها ١٠٠٠ إيموجي شفاف تماماً و١٠٠٠ زجاجي و١٠٠٠ ملصقات")+
+    arDigits(1000+(mySecs.length-1)*3000)+" نموذج خاصة بـ"+member(me).name+
+    " — قسم «تهنئة شفاف» رقم ٣ فيه ١٠٠٠ إيموجي شفاف تماماً لوحده، و٣٠٠٠ في كل قسم آخر منها ١٠٠٠ زجاجي و١٠٠٠ ملصقات، مختلفة عن باقي العائلة":
+    readyCat==="تهنئة شفاف"?
+    "١٠٠٠ إيموجي شفاف تماماً في قسم «تهنئة شفاف» خاصة بـ"+member(me).name+
+    " — ليس خلفه شيء، والورد بعيد عن الكلام":
+    "٣٠٠٠ نموذج في قسم "+readyCat+" خاصة بـ"+member(me).name+
+    " — منها ١٠٠٠ زجاجي و١٠٠٠ ملصقات")+
     (q?" — وجدنا "+readyList.length:"")+" — اضغط أي نموذج فيُرسل فوراً";
   readyMore()}
 function readyMore(){
