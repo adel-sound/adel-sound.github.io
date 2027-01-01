@@ -107,6 +107,20 @@ header .sub{font-size:12px;opacity:.9}
 .readyCard.gold{color:#4a2c00}
 .readyCard.gold .readyTxt{text-shadow:0 1px 0 rgba(255,248,220,.9)}
 .readyCard.gold .readyCat{background:rgba(255,248,220,.75);border-color:rgba(146,96,0,.55);color:#5c3a00;text-shadow:none}
+/* v14 sticker style (like the dua stickers Adel sent): light cream
+   ground, big decorated script, key words in different colours,
+   flowers/leaves/crescent in the corners, words inside the shape */
+.readyCard.sticker{color:#263238}
+.readyCard.sticker .readyTxt{font-size:21px;line-height:1.6;text-shadow:0 1px 0 rgba(255,255,255,.95)}
+.readyCard.sticker .readyTxt.long{font-size:17.5px;line-height:1.55}
+.readyCard.sticker .readyTxt.xlong{font-size:15px;line-height:1.5}
+.readyCard.sticker.sh-car .readyTxt,.readyCard.sticker.sh-tree .readyTxt,.readyCard.sticker.sh-house .readyTxt,.readyCard.sticker.sh-sea .readyTxt,.readyCard.sticker.sh-mosque .readyTxt,.readyCard.sticker.sh-flower .readyTxt,.readyCard.sticker.sh-book .readyTxt,.readyCard.sticker.sh-sun .readyTxt,.readyCard.sticker.sh-frame .readyTxt,.readyCard.sticker.sh-heart .readyTxt{font-size:16.5px;line-height:1.55}
+.readyCard.sticker.sh-car .readyTxt.long,.readyCard.sticker.sh-tree .readyTxt.long,.readyCard.sticker.sh-house .readyTxt.long,.readyCard.sticker.sh-sea .readyTxt.long,.readyCard.sticker.sh-mosque .readyTxt.long,.readyCard.sticker.sh-flower .readyTxt.long,.readyCard.sticker.sh-book .readyTxt.long,.readyCard.sticker.sh-sun .readyTxt.long,.readyCard.sticker.sh-frame .readyTxt.long,.readyCard.sticker.sh-heart .readyTxt.long{font-size:15px;line-height:1.5}
+.readyCard.sticker.sh-car .readyTxt.xlong,.readyCard.sticker.sh-tree .readyTxt.xlong,.readyCard.sticker.sh-house .readyTxt.xlong,.readyCard.sticker.sh-sea .readyTxt.xlong,.readyCard.sticker.sh-mosque .readyTxt.xlong,.readyCard.sticker.sh-flower .readyTxt.xlong,.readyCard.sticker.sh-book .readyTxt.xlong,.readyCard.sticker.sh-sun .readyTxt.xlong,.readyCard.sticker.sh-frame .readyTxt.xlong,.readyCard.sticker.sh-heart .readyTxt.xlong{font-size:13px;line-height:1.45}
+.readyCard.sticker .readyCat{background:rgba(255,255,255,.8);border-color:rgba(146,96,0,.45);color:#5c3a00;text-shadow:none}
+.readyCard.sticker .readyAns{background:rgba(38,50,56,.85);color:#fff}
+.stickerDeco{position:absolute;inset:0;z-index:0;pointer-events:none}
+.stickerDeco svg{width:100%;height:100%;display:block}
 .f-naskh{font-family:"Traditional Arabic","Amiri","Noto Naskh Arabic","Geeza Pro",serif}
 .f-ruqaa{font-family:"Aref Ruqaa","Traditional Arabic","Noto Naskh Arabic",serif;font-weight:700}
 .f-andalusi{font-family:"Andalus","Traditional Arabic","Amiri","Noto Naskh Arabic",serif;letter-spacing:.2px}
@@ -206,7 +220,7 @@ header .sub{font-size:12px;opacity:.9}
   <div class="readyHead">
     <div class="readyHeadRow"><h2>🎁 رسائل جاهزة مبهرة</h2>
       <button class="readyClose" onclick="closeReadyAll()" title="إغلاق">✕</button></div>
-    <input id="readySearch" type="search" placeholder="ابحث: دعاء للعائلة، دعاء فردي، حديث، فزورة..." oninput="renderReadyCards()">
+    <input id="readySearch" type="search" placeholder="ابحث: أدعية جميلة، دعاء للعائلة، حديث، فزورة..." oninput="renderReadyCards()">
     <div class="chips" id="readyChips"></div>
     <div id="readyCount"></div>
   </div>
@@ -231,7 +245,7 @@ header .sub{font-size:12px;opacity:.9}
    with the room key). Calls are WebRTC mesh: media flows directly
    between devices, encrypted by WebRTC (DTLS-SRTP). No phone
    numbers, no accounts; messages live only on the family devices. */
-var APP_VERSION=13;
+var APP_VERSION=14;
 var updNew=false;
 var ROOM="b418e6f3f86433269598700f53771378";
 var MEMBERS=[
@@ -411,14 +425,24 @@ var READY_DUA_SECTIONS=[
  {key:"duaSiblings",name:"دعاء للإخوة",icon:"💚",
   syms:["💚","🤲","🌸","✨","🌿","🕊️","☀️","🌼","⭐","🌙"],
   pals:[[[20,83,45],[34,197,94]],[[12,74,110],[56,189,248]],[[88,28,135],[192,132,252]],[[154,52,18],[251,146,60]],[[19,78,74],[45,212,191]],[[6,95,70],[16,185,129]]]}];
-var READY_ALL_SECTIONS=READY_DUA_SECTIONS.concat(READY_SECTIONS);
+/* v14: «أدعية جميلة» — short dua like the stickers Adel sent
+   (آمين، جزاك الله خيراً، طابت جمعتكم...), big decorated script,
+   coloured key words, flowers, for everyone. Every picker section
+   now holds 2000 models: the first 1000 as before plus 1000 more
+   in this sticker style, so there is a very large choice. */
+var READY_JAMILA_SECTION={key:"duaJamila",name:"أدعية جميلة",icon:"🌸",
+  syms:["🌸","🌹","🌿","🌙","🤲","✨","🌼","💚","🕊️","🌺"],
+  pals:[[[255,248,225],[255,224,178]],[[252,228,236],[248,187,217]],
+        [[232,245,233],[200,230,201]],[[227,242,253],[187,222,251]],
+        [[243,229,245],[225,190,231]],[[255,243,224],[255,204,128]]]};
+var READY_ALL_SECTIONS=READY_DUA_SECTIONS.concat([READY_JAMILA_SECTION],READY_SECTIONS);
 function readySection(key){for(var i=0;i<READY_ALL_SECTIONS.length;i++)if(READY_ALL_SECTIONS[i].key===key)return READY_ALL_SECTIONS[i];return null}
 function readySectionsFor(owner){
   owner=isMember(owner)?owner:(isMember(me)?me:"adel");
   var dua=(owner==="adel"||String(owner).indexOf("fr")===0)
     ?[readySection("duaFamily"),readySection("duaSingle")]
     :[readySection("duaFather"),readySection("duaSiblings")];
-  return dua.concat(READY_SECTIONS.slice(1))}
+  return dua.concat([READY_JAMILA_SECTION],READY_SECTIONS.slice(1))}
 var DUA_OPEN=["الله يحفظكم","ربنا يبارك فيكم","الله يرضى عنكم","ربنا يسعدكم","الله يوفقكم","ربنا يحميكم من كل شر","الله يشرح صدوركم","ربنا يرزقكم من واسع فضله","الله يجبر خواطركم","ربنا يطمن قلوبكم","الله ينور دروبكم","ربنا ييسر أموركم","الله يعافيكم ويقويكم","ربنا يفرح قلوبكم","الله يثبت خطاكم على الخير","ربنا يجمعنا دائماً على الخير","الله يبارك في أعماركم","ربنا يحقق لكم ما تتمنون","الله يجعل لكم من كل هم فرجاً","ربنا يفتح لكم أبواب رحمته"];
 var DUA_MID=["ويملأ أيامكم سعادة ورضا","ويبارك في صحتكم وعافيتكم","ويجعل النجاح حليفكم في كل خطوة","ويحفظكم من كل سوء ومكروه","ويرزقكم راحة البال وطمأنينة القلب","ويكتب لكم الخير حيثما كنتم","ويجعل بيوتكم عامرة بالمحبة والسكينة","ويوفقكم في دراستكم وعملكم وحياتكم","ويبارك في ذريتكم وأهليكم","ويجعل لكم نوراً في الدنيا والآخرة"];
 var DUA_CLOSE=["يا أغلى الناس","يا أحباب قلبي","دائماً وأبداً بإذن الله","في كل وقت وحين","اليوم وغداً وكل يوم"];
@@ -722,13 +746,123 @@ function duaTextFor(owner,idx){
   var m3=idx-850;
   return DUA_SING_OPEN[m3%15]+" "+DUA_SING_WISH[Math.floor(m3/15)%10]+
     " يا غالي، "+senderSign(owner)}
+/* ===== v14 sticker models: +1000 in EVERY picker section =====
+   Short phrases in the spirit of each section, big decorated
+   script, coloured words, flowers. Text = section intro + core
+   phrase + ending (some signed by the sender, some not). The
+   (intro, ending, core) triple is chosen by a mixed-radix split of
+   idx*15+ownerIndex, so every model is unique for its owner and
+   different from every other member's models. */
+var JAMILA_MAIN=["آمين","اللهم آمين","جزاك الله خيراً","جزاك الله الجنة ووالديك",
+"اللهم إنك عفو تحب العفو فاعف عنا","جعلكم الله من سعداء الدنيا والآخرة",
+"نور الله قلوبكم وأسعدكم في الدنيا والآخرة","جعل الله يومكم مليئاً بالرحمة والمغفرة",
+"طابت جمعتكم","عيدكم مبارك، تقبل الله منا ومنكم صالح الأعمال",
+"أسأل الله في هذه الجمعة أن يجعل لنا من كل هم فرجاً ومن كل ضيق مخرجاً",
+"ربي يحفظكم","بالصحة والعافية","صباحكم نور وسرور","مساءكم ورد وياسمين",
+"جمعة مباركة عليكم","رمضان كريم، تقبل الله صيامكم وقيامكم","شفاك الله وعافاك",
+"حفظكم الله من كل سوء","رزقكم الله من واسع فضله","وفقكم الله لما يحب ويرضى",
+"رحمة الله تغشاكم","غفر الله لكم ولوالديكم","أسعد الله قلوبكم",
+"بارك الله فيكم وفي أهليكم","جعل الله لكم من كل ضيق مخرجاً",
+"شرح الله صدوركم ويسر أموركم","أدام الله عليكم نعمه","كتب الله لكم السعادة في الدارين",
+"أطال الله أعماركم في طاعته","جبر الله خواطركم","رضي الله عنكم وأرضاكم",
+"فتح الله لكم أبواب رحمته","ألبسكم الله ثوب العافية","جمعنا الله دائماً على الخير",
+"تقبل الله دعاءكم وصلاتكم","صلّوا على النبي ﷺ","سبحان الله وبحمده",
+"الحمد لله على كل حال","لا إله إلا الله وحده لا شريك له","استغفر الله العظيم وأتوب إليه",
+"يا رب احفظ أحبابي","اللهم اجعل أيامهم كلها أفراحاً","اللهم ارزقهم راحة البال",
+"اللهم حقق لهم ما يتمنون","اللهم اجمعنا في الفردوس الأعلى","سلامٌ على قلوبكم الطيبة",
+"كل عام وأنتم بخير","كل عام وأنتم إلى الله أقرب","مبارك عليكم الشهر الفضيل",
+"ليلة مباركة ودعاء مستجاب","يومكم مبارك بإذن الله","أتمنى لكم يوماً طيباً",
+"أتمنى لكم حياة سعيدة","شدوا حيلكم، ربنا معاكم","الله يحفظكم يا أغلى الناس",
+"بارك الله في أعماركم وأعمالكم","جعل الله بيوتكم عامرة بالسكينة",
+"نور الله دروبكم بالإيمان","أكرمكم الله بجنات النعيم"];
+var JAMILA_WISH=["وحفظكم من كل شر","وبارك في أعماركم","وأسعد قلوبكم دائماً",
+"ورزقكم الصحة والعافية","وفتح لكم أبواب الخير","وجبر خواطركم","وشرح صدوركم",
+"ويسر أموركم","ورضي عنكم وأرضاكم","وكتب لكم الأجر العظيم",
+"وجعل أيامكم نوراً وسروراً","وحقق لكم ما تتمنون","وأدام عليكم نعمه",
+"وجمعنا دائماً على الخير","ونور قلوبكم بالإيمان","وبارك في أهليكم وذريتكم",
+"وجعل لكم من كل هم فرجاً","وألبسكم ثوب العافية","وغفر لكم ولوالديكم",
+"وجعلكم من أهل الجنة","وملأ بيوتكم سكينة ومحبة","ووفقكم في كل خطوة",
+"وأطال أعماركم في طاعته","وجعل خاتمتكم حسنة","وأكرمكم بجنات النعيم"];
+var STICKER_PRE={
+ duaFamily:["دعاء من القلب:","من قلبي إليكم:","أدعو لكم اليوم:","يا أغلى الناس:","دعائي لكم:","من القلب إلى القلب:","أهديكم هذا الدعاء:","يا أحباب قلبي:","دعاء جميل لكم:","من محب لكم:"],
+ duaSingle:["دعاء من القلب لك:","من قلبي إليك:","أدعو لك اليوم:","يا غالي:","دعائي لك:","من القلب إلى قلبك:","أهديك هذا الدعاء:","يا نور عيني:","دعاء جميل لك:","من محب لك:"],
+ duaFather:["دعاء لأبي الغالي:","من قلبي إلى أبي:","يا أبي الحبيب:","دعائي لك يا أبي:","إلى أغلى أب في الدنيا:","يا سندي ونوري:","دعاء من القلب لأبي:","يا أبي يا نور عيني:","أهديك هذا الدعاء يا أبي:","حفظك الله لنا يا أبي:"],
+ duaSiblings:["دعاء من القلب لك:","من قلبي إليك:","أدعو لك اليوم:","يا غالي على قلبي:","دعائي لك دائماً:","من القلب إلى قلبك:","أهديك هذا الدعاء:","يا أغلى الناس:","دعاء جميل لك:","من محب لك دائماً:"],
+ duaJamila:["🌸 دعاء جميل:","من القلب:","أهديكم هذا الدعاء:","دعاء اليوم:","يا أغلى الناس:","من قلبي إليكم:","🌿 دعاء من القلب:","أدعو لكم:","يا أحباب قلبي:","🌹 دعاء جميل لكم:"],
+ tahnia:["تهنئة من القلب:","أهديكم أجمل التهاني:","من قلبي إليكم:","يا أغلى الناس:","أجمل الأمنيات لكم:","من محب لكم:","تهنئة جميلة لكم:","يا أحباب قلبي:","أبعث لكم محبتي:","أطيب التهاني:"],
+ hadith:["قال رسول الله ﷺ:","من هدي النبي ﷺ:","حديث نبوي شريف:","أهديكم هذا الحديث:","من أحاديث النبي ﷺ:","تأملوا حديث النبي ﷺ:","حديث اليوم:","اسمعوا حديث النبي ﷺ:","من سنة نبينا ﷺ:","حديث جميل لكم:"],
+ hikma:["حكمة جميلة:","من أجمل الحكم:","حكمة اليوم:","تأملوا هذه الحكمة:","أهديكم هذه الحكمة:","كلمة من القلب:","خذوا هذه الحكمة:","حكمة أهديها إليكم:","فكروا في هذه الحكمة:","من حكم الأجداد:"],
+ amthal:["مثل جميل:","من أمثال أجدادنا:","قالوا في الأمثال:","مثل اليوم:","أهديكم هذا المثل:","اسمعوا هذا المثل:","من تراثنا الجميل:","مثل من القلب:","خذوا هذا المثل:","حكمة من مثل:"],
+ fukaha:["ابتسموا معي:","ضحكة من القلب:","نكتة خفيفة لكم:","أهديكم ضحكة:","فكاهة اليوم:","يلا نضحك سوا:","ابتسامة جميلة لكم:","من القلب ضحكة:","اسمعوا دي وابتسموا:","ضحكتكم بالدنيا:"],
+ fawazir:["فزورة جميلة:","مين الشاطر؟","فزورة اليوم:","فكروا معي:","أهديكم فزورة:","تحدي الذكاء:","مين يقدر يحل دي؟","فزورة من القلب:","يلا نشغل مخنا:","اسمعوا الفزورة:"],
+ manasabat:["مناسبة جميلة:","أجمل التهاني:","من قلبي إليكم:","يا أغلى الناس:","تهنئة من القلب:","أهديكم أطيب الأمنيات:","من محب لكم:","يا أحباب قلبي:","أبعث لكم محبتي:","أطيب الأمنيات لكم:"]};
+var STICKER_PRE2=["🌺 دعاء من القلب:","أدعية جميلة لكم:","من قلبي إلى قلوبكم:",
+"دعاء يشرح الصدر:","يا نور عيني:","🌼 من القلب:","أهديكم دعاءً جميلاً:",
+"دعاء لكم اليوم:","يا أجمل عائلة:","💚 دعاء من القلب:"];
+function stickerSign(secKey,owner){
+  if(secKey==="duaFather")return childSign(owner);
+  if(secKey==="duaFamily"&&owner==="adel")return "— أبوكم الغالي";
+  if(secKey==="duaSingle"&&owner==="adel")return "— أبوك الغالي";
+  return senderSign(owner)}
+function stickerSuffix(secKey,owner,j,variant){
+  var sign=stickerSign(secKey,owner),name=member(owner).name;
+  var list=variant?[" 🌺"," "+sign+" 🌸"," بكل محبة 💚"," "+sign+" بكل محبة",
+      " يا أحباب قلبي 🌷"," تقبل الله منا ومنكم 🤲"," — "+name,
+      " دائماً وأبداً 🌼"," أسعد الله قلوبكم ✨"," — محبكم دائماً "+name]
+    :[""," 🌸"," "+sign," دائماً 🌿"," "+sign+" دائماً"," يا أغلى الناس 🌹",
+      " حفظكم الله 🤲"," — محبكم "+name," في كل وقت وحين ✨",
+      " آمين يا رب العالمين 🤲"];
+  return list[j%list.length]}
+function stickerCore(secKey,k){
+  var a,b;
+  if(secKey==="duaFamily")return{text:DUA_FAM_OPEN[k%20]+"، "+DUA_FAM_MID[Math.floor(k/20)%10]};
+  if(secKey==="duaSingle")return{text:DUA_SINGLE_OPEN[k%20]+"، "+DUA_SING_WISH[Math.floor(k/20)%10]};
+  if(secKey==="duaFather")return{text:DUA_FATHER_OPEN[k%20]+"، "+DUA_FATHER_MID[Math.floor(k/20)%10]};
+  if(secKey==="duaSiblings")return{text:SIBLING_OPEN[k%20]+"، "+DUA_SING_WISH[Math.floor(k/20)%10]};
+  if(secKey==="duaJamila")return{text:JAMILA_MAIN[k%60]+"، "+JAMILA_WISH[Math.floor(k/60)%25]};
+  if(secKey==="tahnia")return{text:TAH_OPEN[k%10]+" "+TAH_WISH[Math.floor(k/10)%20]};
+  if(secKey==="hadith"){a=HADITHS[k%50];
+    return{text:"«"+a[0]+"» — "+["بارك الله فيكم جميعاً",
+      "جعله الله في ميزان حسناتكم","نفعنا الله وإياكم به"][Math.floor(k/50)%3],
+      source:a[1]}}
+  if(secKey==="hikma")return{text:HIKMA[k%50]+" — "+["خلوها نصب أعينكم يا أحبابي",
+    "وفقكم الله لكل خير","شدوا حيلكم وربنا معاكم"][Math.floor(k/50)%3]};
+  if(secKey==="amthal")return{text:AMTHAL[k%50]+" — "+["والحكمة لمن يعمل بها",
+    "خلوه في بالكم دائماً","ربنا يوفقكم في كل خطوة"][Math.floor(k/50)%3]};
+  if(secKey==="fukaha")return{text:FUKAHA[k%50]+" "+["ربنا يفرح قلوبكم دائماً",
+    "ابتسموا فالدنيا جميلة","ضحكتكم نور البيت"][Math.floor(k/50)%3]};
+  if(secKey==="fawazir"){a=FAWAZIR[k%50];
+    return{text:a[0]+" "+["مين يعرف الحل؟","الحل عندي، خمنوا",
+      "جاوبوني هنا يا أذكياء"][Math.floor(k/50)%3],answer:a[1]}}
+  if(secKey==="manasabat")return{text:MAN_TPL[k%5].replace("{o}",
+    MAN_OCC[Math.floor(k/5)%20])+"، "+MAN_WISH[Math.floor(k/100)%10]};
+  return{text:JAMILA_MAIN[k%60]}}
+function stickerText(secKey,idx,owner,oi){
+  /* the picture phrases themselves first, signed by the sender */
+  if(secKey==="duaJamila"&&idx<13)
+    return{text:JAMILA_MAIN[idx]+" "+stickerSign(secKey,owner)};
+  var variant=(secKey==="duaJamila"&&idx>=1000)?1:0;
+  var idx2=idx>=1000?idx-1000:idx;
+  var n=idx2*15+(oi%15);
+  var pre=(variant?STICKER_PRE2:(STICKER_PRE[secKey]||STICKER_PRE.duaJamila))[n%10];
+  var core=stickerCore(secKey,Math.floor(n/100));
+  return{text:pre+" "+core.text+
+    stickerSuffix(secKey,owner,Math.floor(n/10)%10,variant),
+    source:core.source||"",answer:core.answer||""}}
 function readyMakeCard(secKey,idx,owner,legacy){
-  var sec=readySection(secKey);if(!sec||idx<0||idx>=1000)return null;
+  var sec=readySection(secKey);
+  if(!sec||idx<0||idx>=2000||(secKey==="dua"&&idx>=1000))return null;
   owner=isMember(owner)?owner:(isMember(me)?me:"adel");
   var oi=MEMBERS.map(function(x){return x.id}).indexOf(owner);
   var bidx=(idx+oi*137)%1000; /* each member cycles the pools differently */
   var text="",answer="",source="",p;
-  if(secKey==="dua"){text=duaTextFor(owner,idx)}
+  /* v14: models 1000..1999 in every picker section (and all of
+     «أدعية جميلة») are sticker-style; the first 1000 stay exactly
+     as they were so sent cards never change */
+  var sticker=!legacy&&secKey!=="dua"&&(secKey==="duaJamila"||idx>=1000);
+  if(sticker){var st=stickerText(secKey,idx,owner,oi);
+    text=st.text;source=st.source||"";answer=st.answer||""}
+  else if(secKey==="dua"){text=duaTextFor(owner,idx)}
   else if(secKey==="duaFamily"){text=duaFamilyText(owner,idx)}
   else if(secKey==="duaSingle"){text=duaSingleText(owner,idx)}
   else if(secKey==="duaFather"){text=duaFatherText(owner,idx)}
@@ -758,22 +892,37 @@ function readyMakeCard(secKey,idx,owner,legacy){
     text=intros[(idx+oi)%intros.length]+" "+text}
   var pal=sec.pals[(idx*7+oi*3+secKey.length)%sec.pals.length];
   var gold=(idx+oi)%4===0;
-  return{id:(legacy?"rc9:":"rc13:")+owner+":"+secKey+":"+idx,owner:owner,sec:secKey,cat:sec.name,
+  var card={id:(legacy?"rc9:":sticker?"rc14:":"rc13:")+owner+":"+secKey+":"+idx,
+    owner:owner,sec:secKey,cat:sec.name,
     idx:idx,text:text,answer:answer,source:source,gold:gold,
     font:READY_FONTS[(idx+oi)%3],
     sym:sec.syms[(idx+oi)%sec.syms.length],
     shape:(legacy?READY_SHAPES_OLD:READY_SHAPES)
       [(idx+oi*3+secKey.length)%(legacy?READY_SHAPES_OLD:READY_SHAPES).length],
-    rgb1:gold?[255,236,170]:pal[0],rgb2:gold?[212,160,32]:pal[1]}}
+    rgb1:gold?[255,236,170]:pal[0],rgb2:gold?[212,160,32]:pal[1]};
+  if(sticker){
+    card.style="sticker";
+    card.deco=(idx+oi)%4; /* flower / leaves / crescent / rose */
+    card.tint=(idx*3+oi)%6;
+    var light=[[255,248,225],[255,224,178]];
+    var tints=[[[255,248,225],[255,224,178]],[[252,228,236],[248,187,217]],
+      [[232,245,233],[200,230,201]],[[227,242,253],[187,222,251]],
+      [[243,229,245],[225,190,231]],[[255,243,224],[255,204,128]]];
+    light=gold?[[255,248,225],[255,213,79]]:tints[card.tint];
+    card.rgb1=light[0];card.rgb2=light[1]}
+  return card}
 var READY_CACHE={};
 function readySectionCards(secKey,owner){
   owner=isMember(owner)?owner:(isMember(me)?me:"adel");
   var key=owner+":"+secKey;
   if(READY_CACHE[key])return READY_CACHE[key];
-  var list=[];for(var i=0;i<1000;i++)list.push(readyMakeCard(secKey,i,owner));
+  var count=secKey==="dua"?1000:2000;
+  var list=[];for(var i=0;i<count;i++)list.push(readyMakeCard(secKey,i,owner));
   READY_CACHE[key]=list;return list}
 function readyCardById(id){
   if(!id)return null;
+  if(id.indexOf("rc14:")===0){var p14=id.split(":");
+    return readyMakeCard(p14[2],parseInt(p14[3],10),p14[1])}
   if(id.indexOf("rc13:")===0){var p13=id.split(":");
     return readyMakeCard(p13[2],parseInt(p13[3],10),p13[1])}
   if(id.indexOf("rc9:")===0){var p9=id.split(":");
@@ -1665,14 +1814,50 @@ function readyDecoHtml(shape){
   else if(shape==="sun")inner='<g stroke="'+G+'" stroke-width="4" stroke-linecap="round"><path d="M50 3 v9 M50 88 v9 M3 50 h9 M88 50 h9 M16 16 l7 7 M77 77 l7 7 M84 16 l-7 7 M23 77 l-7 7"/></g>';
   else return "";
   return '<div class="readyDeco"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+inner+'</svg></div>'}
+function stickerDecoHtml(deco){
+  var pink="rgba(236,64,122,.85)",rose="rgba(216,27,96,.9)",
+      leaf="rgba(46,125,50,.85)",gold="rgba(212,160,32,.95)",
+      soft="rgba(244,143,177,.75)";
+  function flower(cx,cy,r,c1,c2){var s="";
+    for(var a=0;a<6;a++){var t=a*Math.PI/3;
+      s+='<circle cx="'+(cx+Math.cos(t)*r).toFixed(1)+'" cy="'+
+        (cy+Math.sin(t)*r).toFixed(1)+'" r="'+(r*.72).toFixed(1)+
+        '" fill="'+c1+'"/>'}
+    return s+'<circle cx="'+cx+'" cy="'+cy+'" r="'+(r*.55).toFixed(1)+
+      '" fill="'+c2+'"/>'}
+  function leaves(x,y,flip){return '<path d="M'+x+' '+y+' q'+(10*flip)+
+    ' -12 '+(20*flip)+' -13 q-2 12 -12 16 q-6 2 -8 -3" fill="'+leaf+'"/>'+
+    '<path d="M'+x+' '+(y+7)+' q'+(12*flip)+' -6 '+(20*flip)+' -4 q-5 10 -14 11 q-6 0 -6 -7" fill="'+leaf+'" opacity=".75"/>'}
+  var inner="";
+  if(deco===1)inner=leaves(4,16,1)+leaves(96,16,-1)+leaves(4,92,1)+leaves(96,92,-1)+
+    flower(50,7,4.5,soft,gold);
+  else if(deco===2)inner='<path d="M88 4 a11 11 0 1 0 8 17 a13 13 0 1 1 -8 -17" fill="'+gold+'"/>'+
+    flower(10,10,5,soft,gold)+flower(10,90,5,pink,gold)+flower(90,90,5,soft,gold);
+  else if(deco===3)inner=flower(11,11,6,rose,gold)+flower(89,11,6,pink,gold)+
+    flower(11,89,6,pink,gold)+flower(89,89,6,rose,gold)+leaves(24,95,1)+leaves(76,95,-1);
+  else inner=flower(10,10,6,pink,gold)+flower(90,10,6,soft,gold)+
+    flower(10,90,6,soft,gold)+flower(90,90,6,pink,gold)+leaves(22,96,1)+leaves(78,96,-1);
+  return '<div class="stickerDeco"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+inner+'</svg></div>'}
+var STICKER_WORD_COLORS=["#c62828","#1565c0","#2e7d32","#ef6c00",
+  "#6a1b9a","#00838f","#ad1457","#4527a0"];
+function stickerTextHtml(card){
+  var off=card.tint||0;
+  return card.text.split(" ").map(function(w,i){
+    return '<span style="color:'+
+      STICKER_WORD_COLORS[(i+off)%STICKER_WORD_COLORS.length]+'">'+
+      esc(w)+"</span>"}).join(" ")}
 function readyCardHtml(card,opts){
   opts=opts||{};
   var len=card.text.length;
   var cls="readyTxt"+(len>150?" xlong":len>85?" long":"");
+  var sticker=card.style==="sticker";
   var h='<div class="readyWrap"><div class="readyCard sh-'+(card.shape||"square")+
-    (card.gold?" gold":"")+'" style="background:'+readyBg(card)+
-    '">'+readyDecoHtml(card.shape)+'<div class="readySym">'+card.sym+
-    '</div><div class="'+cls+" "+(card.font||"f-naskh")+'">'+esc(card.text)+"</div>";
+    (card.gold?" gold":"")+(sticker?" sticker":"")+
+    '" style="background:'+readyBg(card)+
+    '">'+readyDecoHtml(card.shape)+(sticker?stickerDecoHtml(card.deco):"")+
+    '<div class="readySym">'+card.sym+
+    '</div><div class="'+cls+" "+(card.font||"f-naskh")+'">'+
+    (sticker?stickerTextHtml(card):esc(card.text))+"</div>";
   if(card.source)h+='<div class="readyCat">'+esc(card.source)+"</div>";
   else h+='<div class="readyCat">'+esc(card.cat)+"</div>";
   if(card.answer){
@@ -1707,10 +1892,11 @@ function renderReadyCards(){
   readyShown=0;
   $("readyGrid").innerHTML="";
   $("readyCount").textContent=(readyCat==="الكل"?
-    arDigits(mySecs.length*1000)+" نموذج خاصة بـ"+member(me).name+
-    " — ١٠٠٠ في كل قسم من "+arDigits(mySecs.length)+
-    " أقسام، مختلفة عن باقي العائلة":
-    "١٠٠٠ نموذج في قسم "+readyCat+" خاصة بـ"+member(me).name)+
+    arDigits(mySecs.length*2000)+" نموذج خاصة بـ"+member(me).name+
+    " — ٢٠٠٠ في كل قسم من "+arDigits(mySecs.length)+
+    " أقسام، منها ١٠٠٠ بأسلوب الملصقات المزخرف، مختلفة عن باقي العائلة":
+    "٢٠٠٠ نموذج في قسم "+readyCat+" خاصة بـ"+member(me).name+
+    " — منها ١٠٠٠ بأسلوب الملصقات المزخرف")+
     (q?" — وجدنا "+readyList.length:"")+" — اضغط أي نموذج فيُرسل فوراً";
   readyMore()}
 function readyMore(){
