@@ -147,7 +147,16 @@ iframe.vidPlayer{width:100%;aspect-ratio:16/9;border:0;border-radius:8px;backgro
 
 .chatThread{display:flex;flex-direction:column;gap:8px;padding:14px 10px;background:#ece5dd;border:3px solid #128c7e;border-radius:16px;margin:10px 0;min-height:320px}
 .chatDay{align-self:center;background:#fff;color:#546e7a;font-size:13px;font-weight:bold;padding:4px 14px;border-radius:999px;box-shadow:0 1px 2px rgba(0,0,0,.15)}
-.bubble{max-width:84%;padding:9px 12px 6px;border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.bubble{position:relative;max-width:84%;padding:9px 34px 6px 12px;border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.bubbleOpts{position:absolute;top:3px;right:5px;width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:#546e7a;font-size:21px;font-weight:bold;line-height:1;cursor:pointer}
+.chatOptionsOverlay{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:18px}
+.chatOptionsBox{width:min(430px,100%);background:#fff;border:3px solid #128c7e;border-radius:18px;padding:16px;box-shadow:0 8px 30px rgba(0,0,0,.3);text-align:center}
+.chatOptionsBox h3{margin:0 0 8px;color:#075e54;font-size:22px}
+.chatOptionsPreview{max-height:110px;overflow:auto;background:#ece5dd;border-radius:12px;padding:10px;margin-bottom:12px;font-size:17px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.chatOptionsBox button{display:block;width:100%;padding:14px 8px;margin-top:9px;border-radius:13px;border:2px solid #ffd700;font-size:17px;font-weight:bold;cursor:pointer}
+.chatDeleteEveryone{background:linear-gradient(135deg,#c62828,#e53935);color:#fff}
+.chatDeleteMine{background:#fff;color:#c62828;border-color:#c62828!important}
+.chatOptionsCancel{background:#eceff1;color:#37474f}
 .bubble.mine{align-self:flex-end;background:#dcf8c6;border-top-left-radius:2px}
 .bubble.theirs{align-self:flex-start;background:#fff;border-top-right-radius:2px}
 .bubble.newMsg{outline:2px solid #c62828}
@@ -173,6 +182,20 @@ iframe.vidPlayer{width:100%;aspect-ratio:16/9;border:0;border-radius:8px;backgro
 @keyframes recPulse{50%{opacity:.25}}
 .recTime{font-size:20px;font-weight:bold;color:#c62828;direction:ltr}
 .recBar button{flex:1;padding:14px 4px;font-size:17px;font-weight:bold;border-radius:12px;border:2px solid #ffd700;color:#fff;cursor:pointer}
+.callBtn{margin-inline-start:auto;flex:none;width:74px;height:64px;border-radius:16px;border:3px solid #ffd700;background:linear-gradient(135deg,#1b7a43,#25d366);color:#fff;font-size:27px;cursor:pointer;line-height:1.1}
+.callBtn small{display:block;font-size:14px;font-weight:bold}
+.chatHead .whoWrap{flex:1;min-width:0}
+#callOverlay{position:fixed;inset:0;z-index:999;background:linear-gradient(160deg,#075e54,#128c7e 55%,#0b3d36);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+#callOverlay.show{display:flex}
+#callOverlay .callAvatar{font-size:96px;background:rgba(255,255,255,.16);border:4px solid #ffd700;border-radius:50%;width:170px;height:170px;display:flex;align-items:center;justify-content:center}
+#callOverlay .callName{font-size:34px;font-weight:bold}
+#callOverlay .callStatus{font-size:21px;opacity:.95;direction:rtl}
+#callOverlay .callBtns{display:flex;gap:26px;margin-top:22px;align-items:flex-start}
+#callOverlay .callRound{width:84px;height:84px;border-radius:50%;border:3px solid #ffd700;color:#fff;font-size:36px;cursor:pointer}
+#callOverlay .callLbl{font-size:15px;font-weight:bold;margin-top:6px}
+#callOverlay .accept{background:linear-gradient(135deg,#1b7a43,#25d366);animation:recPulse 1s infinite}
+#callOverlay .reject{background:linear-gradient(135deg,#b71c1c,#e53935)}
+#callOverlay .muteBtn{background:rgba(255,255,255,.22)}
 </style>
 </head>
 <body>
@@ -1455,6 +1478,7 @@ var chatPeerPresence=null;
 var chatLastSyncAt=0;
 var chatLastPresenceAt=0;
 var chatReadAckKey="";
+var chatDeleteTargetId="";
 var chatListenersAdded=false;
 var chatDeviceIdCache="";
 var chatRoleCache="";
@@ -1624,8 +1648,54 @@ function messagesOf(){
   try{
     var list=JSON.parse(chatStorageGet("haninMessages")||"[]");
     list.forEach(function(m){if(!m.mine&&!m.senderId)m.from="المذكرة الأخرى"});
-    return list;
+    var deleted={};
+    deletedMessagesOf().forEach(function(x){deleted[x.id]=true});
+    return list.filter(function(m){return !deleted[m.id]});
   }catch(e){return []}
+}
+function deletedMessagesOf(){
+  try{
+    var list=JSON.parse(chatStorageGet("haninDeletedMessages")||"[]");
+    return Array.isArray(list)?list.filter(function(x){return x&&x.id}):[];
+  }catch(e){return []}
+}
+function saveDeletedMessages(list){
+  chatStorageSet("haninDeletedMessages",JSON.stringify(list.slice(0,500)));
+}
+function isMessageDeleted(id){
+  return !!id&&deletedMessagesOf().some(function(x){return x.id===id});
+}
+function isMessageDeletedForEveryone(id){
+  return !!id&&deletedMessagesOf().some(function(x){return x.id===id&&x.scope!=="me"});
+}
+function rememberDeletedMessage(id,at,by,scope){
+  if(!id)return false;
+  var list=deletedMessagesOf(),found=false;
+  list.forEach(function(x){if(x.id===id)found=true});
+  if(!found){
+    list.unshift({id:id,at:at||Date.now(),by:by||"",scope:scope||"everyone"});
+    saveDeletedMessages(list);
+  }
+  return !found;
+}
+function pendingDeletesOf(){
+  try{
+    var list=JSON.parse(chatStorageGet("haninPendingDeletes")||"[]");
+    return Array.isArray(list)?list.filter(function(x){return x&&x.id}):[];
+  }catch(e){return []}
+}
+function savePendingDeletes(list){
+  chatStorageSet("haninPendingDeletes",JSON.stringify(list.slice(0,200)));
+}
+function queuePendingDelete(id,at){
+  var list=pendingDeletesOf();
+  if(!list.some(function(x){return x.id===id})){
+    list.unshift({id:id,at:at||Date.now(),publishedAt:0});
+    savePendingDeletes(list);
+  }
+}
+function clearPendingDelete(id){
+  savePendingDeletes(pendingDeletesOf().filter(function(x){return x.id!==id}));
 }
 function saveMessages(list){
   chatStorageSet("haninMessages",JSON.stringify(list.slice(0,200)));
@@ -1668,6 +1738,7 @@ function receiveMessage(text,from,opts){
   text=String(text||"").trim();
   if(!text)return false;
   opts=opts||{};
+  if(opts.id&&isMessageDeleted(opts.id))return false;
   var list=messagesOf();
   if(opts.id&&list.some(function(m){return m.id===opts.id}))return false;
   if(!opts.id&&list.length&&list[0].text===text&&(Date.now()-list[0].at)<60000)return false;
@@ -1711,7 +1782,7 @@ function messagesHomeHTML(){
   var h="";
   if(un>0)h+='<div class="msgBanner" onclick="nav({v:\'messages\'})">🔔 وصلتك '+un+' رسالة جديدة — اضغطي هنا لفتح الرسائل 📩</div>';
   h+='<button class="msgCard" onclick="nav({v:\'messages\'})">📩 الرسائل'+(un>0?'<span class="msgBadge">'+un+' جديدة</span>':"")
-    +'<small>'+(total?("فيها "+total+" رسالة — "):"")+'رسائل فقط بين تطبيق الهاتف ومذكرة التابلت — شات نصي وصوتي: اكتبي أو سجّلي هنا فتظهر هناك، ويرد عليك في نفس الصفحة</small></button>';
+    +'<small>'+(total?("فيها "+total+" رسالة — "):"")+'رسائل فقط بين تطبيق الهاتف ومذكرة التابلت — شات نصي وصوتي ومكالمة صوتية 📞: اكتبي أو سجّلي أو اتصلي هنا فتظهر هناك، ويرد عليك في نفس الصفحة</small></button>';
   return h;
 }
 function fmtMsgDate(at){
@@ -1750,6 +1821,7 @@ function fmtDur(sec){
 function chatBubbleHTML(m,i,role){
   var link=m.kind==="voice"?"":extractLink(m.text);
   var h='<div class="bubble '+(m.mine?"mine":"theirs")+(!m.mine&&!m.read?" newMsg":"")+'">';
+  h+='<button class="bubbleOpts" title="خيارات الرسالة" aria-label="خيارات الرسالة" onclick="openMessageOptions(\''+esc(m.id)+'\')">⋮</button>';
   if(!m.mine)h+='<div class="bName">'+esc(m.from||chatRoleName(role==="dad"?"hanin":"dad"))+'</div>';
   if(m.kind==="voice"){
     h+='<div class="voiceRow"><button class="voicePlay" id="vplay-'+m.id+'" onclick="playVoiceMessage(\''+m.id+'\')">▶️</button>'
@@ -1771,13 +1843,23 @@ function messagesHTML(){
   var peer=role==="dad"?"hanin":"dad";
   var h='<div class="head">💬 الرسائل</div>';
   h+='<div class="chatHead"><div style="font-size:34px">'+(peer==="dad"?"👨":"👧")+'</div>'
-    +'<div><div class="who">'+chatRoleName(peer)+'</div>'
-    +'<div class="st" id="chatStatus">'+esc(chatStatusText())+'</div></div></div>';
+    +'<div class="whoWrap"><div class="who">'+chatRoleName(peer)+'</div>'
+    +'<div class="st" id="chatStatus">'+esc(chatStatusText())+'</div></div>'
+    +'<button class="callBtn" title="مكالمة صوتية" onclick="startVoiceCall()">📞<small>اتصال</small></button></div>';
   h+='<div class="roleRow"><span>أنا على هذا الجهاز:</span>'
     +'<button class="roleBtn'+(role==="dad"?" active":"")+'" onclick="setChatRole(\'dad\')">👨 بابا — الهاتف</button>'
     +'<button class="roleBtn'+(role==="hanin"?" active":"")+'" onclick="setChatRole(\'hanin\')">👧 حنين — التابلت</button></div>';
   if(typeof Notification!=="undefined"&&Notification.permission==="default"){
     h+='<button class="vidBtn linkBtn" onclick="enableChatNotifications()">🔔 تفعيل إشعار الرسائل</button>';
+  }
+  var deleteTarget=null;
+  list.forEach(function(m){if(m.id===chatDeleteTargetId)deleteTarget=m});
+  if(deleteTarget){
+    h+='<div class="chatOptionsOverlay"><div class="chatOptionsBox"><h3>خيارات الرسالة</h3>'
+      +'<div class="chatOptionsPreview">'+esc(deleteTarget.kind==="voice"?"🎤 رسالة صوتية":deleteTarget.text)+'</div>'
+      +'<button class="chatDeleteEveryone" onclick="deleteMessageForEveryone(\''+esc(deleteTarget.id)+'\')">🗑️ حذف من عندي وعند الطرف الآخر</button>'
+      +'<button class="chatDeleteMine" onclick="deleteMessageForMe(\''+esc(deleteTarget.id)+'\')">حذف من عندي فقط</button>'
+      +'<button class="chatOptionsCancel" onclick="closeMessageOptions()">إلغاء</button></div></div>';
   }
   h+='<div class="chatThread" id="chatThread">';
   if(!list.length)h+='<div class="chatDay">لا توجد رسائل بعد — اكتبي أول رسالة أو سجّلي رسالة صوتية أسفل الصفحة 🌸</div>';
@@ -1843,9 +1925,50 @@ function copyTextAny(text,doneMsg){
 function copyMessage(i){
   var m=messagesOf()[i];if(m)copyTextAny(m.text);
 }
+function openMessageOptions(id){
+  chatDeleteTargetId=id;
+  render();
+}
+function closeMessageOptions(){
+  chatDeleteTargetId="";
+  render();
+}
+function removeMessageLocally(id){
+  var before=messagesOf();
+  var list=before.filter(function(m){return m.id!==id});
+  saveMessages(list);
+  if(typeof voiceDelete==="function")voiceDelete(id);
+  if(chatDeleteTargetId===id)chatDeleteTargetId="";
+  return before.length!==list.length;
+}
+function applyDeletedMessage(id,at,by){
+  var isNew=rememberDeletedMessage(id,at,by);
+  var removed=removeMessageLocally(id);
+  if(removed||isNew){
+    var view=chatCurrentView();
+    if(view==="home"||view==="messages")render();
+  }
+  return removed;
+}
+function deleteMessageForMe(id){
+  rememberDeletedMessage(id,Date.now(),chatDeviceId(),"me");
+  removeMessageLocally(id);
+  toast("تم حذف الرسالة من عندي فقط",3500);
+  render();
+}
+function deleteMessageForEveryone(id){
+  var at=Date.now();
+  rememberDeletedMessage(id,at,chatDeviceId(),"everyone");
+  queuePendingDelete(id,at);
+  removeMessageLocally(id);
+  var sent=publishDeleteMessage(id,at);
+  toast(sent>0?"🗑️ حُذفت الرسالة من عندي، ويصل الحذف إلى الطرف الآخر":
+    "🗑️ حُذفت الرسالة من عندي، وسيصل الحذف إلى الطرف الآخر عند عودة الاتصال",6000);
+  render();
+}
 function deleteMessage(i){
-  var list=messagesOf();list.splice(i,1);saveMessages(list);
-  toast("تم حذف الرسالة من هذا الجهاز",3000);render();
+  var m=messagesOf()[i];
+  if(m)deleteMessageForMe(m.id);
 }
 function pasteMessageToVideos(i){
   var m=messagesOf()[i];if(!m)return;
@@ -1917,6 +2040,21 @@ function publishChatPresence(online){
   if(sent)chatLastPresenceAt=Date.now();
   return sent;
 }
+function publishDeleteMessage(id,at){
+  return publishChatPayload({type:"delete",id:id,deletedAt:at||Date.now()},null,true);
+}
+function flushPendingDeletes(force){
+  var now=Date.now(),list=pendingDeletesOf(),changed=false;
+  list.forEach(function(item){
+    if(force||!item.publishedAt||now-item.publishedAt>30000){
+      if(publishDeleteMessage(item.id,item.at)>0){
+        item.publishedAt=now;
+        changed=true;
+      }
+    }
+  });
+  if(changed)savePendingDeletes(list);
+}
 function publishChatMessage(m){
   var sent=publishChatPayload({
     type:"msg",id:m.id,text:m.text,subject:m.subject||"",sentAt:m.at,
@@ -1926,6 +2064,7 @@ function publishChatMessage(m){
   return sent;
 }
 function flushChatOutbox(force){
+  flushPendingDeletes(force);
   var now=Date.now(),changed=false;
   messagesOf().forEach(function(m){
     if(!m.mine||m.status==="delivered"||m.readByPeer)return;
@@ -1958,7 +2097,8 @@ function requestChatSync(){
   chatLastSyncAt=Date.now();
   publishChatPayload({
     type:"syncReq",
-    known:messagesOf().map(function(m){return m.id}).slice(0,200)
+    known:messagesOf().map(function(m){return m.id}).slice(0,200),
+    deleted:deletedMessagesOf().map(function(x){return x.id}).slice(0,500)
   });
 }
 function sendChatMessage(){
@@ -2022,6 +2162,13 @@ function handleChatPayload(obj){
     return;
   }
   if(obj.type==="msg"){
+    if(isMessageDeleted(obj.id)){
+      if(obj.deviceId!==chatDeviceId()){
+        if(isMessageDeletedForEveryone(obj.id))publishDeleteMessage(obj.id,Date.now());
+        publishChatPayload({type:"deleteAck",id:obj.id});
+      }
+      return;
+    }
     var mine=obj.deviceId===chatDeviceId();
     var existed=messagesOf().some(function(m){return m.id===obj.id});
     if(!existed){
@@ -2042,11 +2189,40 @@ function handleChatPayload(obj){
     }
     return;
   }
+  if(obj.type==="delete"){
+    var existed=messagesOf().some(function(m){return m.id===obj.id});
+    applyDeletedMessage(obj.id,obj.deletedAt||obj.at,obj.deviceId);
+    if(obj.deviceId!==chatDeviceId()){
+      publishChatPayload({type:"deleteAck",id:obj.id});
+      if(existed)toast("🗑️ حُذفت رسالة من الشات",4500);
+    }
+    return;
+  }
+  if(obj.type==="deleteAck"){
+    clearPendingDelete(obj.id);
+    return;
+  }
+  if(obj.type==="deleteBatch"&&Array.isArray(obj.deletes)){
+    var removedAny=false;
+    obj.deletes.forEach(function(item){
+      if(item&&item.id){
+        if(applyDeletedMessage(item.id,item.at,obj.deviceId))removedAny=true;
+        if(obj.deviceId!==chatDeviceId())publishChatPayload({type:"deleteAck",id:item.id});
+      }
+    });
+    if(removedAny)toast("🗑️ حُذفت رسائل من الشات",4500);
+    return;
+  }
   if(obj.type==="vchunk"){
+    if(isMessageDeleted(obj.id))return;
     if(obj.deviceId!==chatDeviceId())handleVoiceChunk(obj);
     return;
   }
   if(obj.type==="vreq"){
+    if(isMessageDeleted(obj.id)){
+      if(isMessageDeletedForEveryone(obj.id))publishDeleteMessage(obj.id,Date.now());
+      return;
+    }
     if(obj.deviceId===chatDeviceId())return;
     var vm=null;
     messagesOf().forEach(function(m){if(m.id===obj.id&&m.mine&&m.kind==="voice")vm=m});
@@ -2065,6 +2241,12 @@ function handleChatPayload(obj){
     if(obj.deviceId===chatDeviceId())return;
     var known={};
     (obj.known||[]).forEach(function(id){known[id]=true});
+    var knownDeleted={};
+    (obj.deleted||[]).forEach(function(id){knownDeleted[id]=true});
+    var missingDeletes=deletedMessagesOf().filter(function(x){return x.scope!=="me"&&!knownDeleted[x.id]}).slice(0,100);
+    if(missingDeletes.length){
+      publishChatPayload({type:"deleteBatch",deletes:missingDeletes});
+    }
     var missing=messagesOf().filter(function(m){
       return m.mine&&m.senderId===chatDeviceId()&&!known[m.id];
     }).slice(0,30);
@@ -2079,8 +2261,13 @@ function handleChatPayload(obj){
     flushChatOutbox(true);
     return;
   }
+  if(obj.type&&obj.type.indexOf("call-")===0){handleCallPayload(obj);return;}
   if(obj.type==="syncBatch"&&Array.isArray(obj.messages)){
+    (obj.deletes||[]).forEach(function(item){
+      if(item&&item.id)applyDeletedMessage(item.id,item.at,obj.deviceId);
+    });
     obj.messages.forEach(function(m){
+      if(isMessageDeleted(m.id))return;
       var mine=m.senderId===chatDeviceId();
       var existed=messagesOf().some(function(x){return x.id===m.id});
       if(!existed){
@@ -2263,6 +2450,378 @@ function restartChat(){
 }
 
 
+
+/* ===== المكالمة الصوتية بين الهاتف والتابلت =====
+   A live voice call between the two memo copies only: Adel calls
+   from the phone app, Hanin answers on the tablet browser memo,
+   and she can call him the same way. Signaling (offer / answer /
+   ICE / end) travels over the same scrambled chat room as the
+   messages; the voice itself is WebRTC peer-to-peer (STUN, with
+   a public TURN relay only as a fallback) and encrypted by
+   WebRTC. No external calling app is involved. The other memo
+   must be open and online to ring; if it is closed the caller
+   is told there was no answer. */
+var callState=null;
+var callSeen={};
+var callRingCtx=null;
+var callRingTimer=null;
+function callPeerRole(){return chatRole()==="dad"?"hanin":"dad"}
+function callSupported(){
+  return typeof RTCPeerConnection!=="undefined"&&typeof navigator!=="undefined"
+    &&navigator.mediaDevices&&!!navigator.mediaDevices.getUserMedia;
+}
+function callIceServers(){
+  return [
+    {urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302","stun:stun.cloudflare.com:3478"]},
+    {urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp"],
+     username:"openrelayproject",credential:"openrelayproject"}
+  ];
+}
+function callHash(s){
+  var h=0;s=String(s||"");
+  for(var i=0;i<s.length;i++){h=(Math.imul(h,31)+s.charCodeAt(i))|0}
+  return h;
+}
+function callPublish(type,extra){
+  var obj={type:type,callId:callState?callState.id:""};
+  if(extra)Object.keys(extra).forEach(function(k){obj[k]=extra[k]});
+  return publishChatPayload(obj);
+}
+function callAudioMode(on){
+  try{if(window.Android&&Android.setCallAudio)Android.setCallAudio(!!on)}catch(e){}
+}
+function callBeep(freq,dur,delay,gainVal){
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return;
+    if(!callRingCtx)callRingCtx=new AC();
+    if(callRingCtx.resume)callRingCtx.resume();
+    var t0=callRingCtx.currentTime+(delay||0);
+    var osc=callRingCtx.createOscillator(),g=callRingCtx.createGain();
+    osc.type="sine";osc.frequency.value=freq;
+    g.gain.setValueAtTime(gainVal||0.12,t0);
+    g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
+    osc.connect(g);g.connect(callRingCtx.destination);
+    osc.start(t0);osc.stop(t0+dur+0.05);
+  }catch(e){}
+}
+function callStartRing(incoming){
+  callStopRing();
+  function ringOnce(){
+    if(incoming){callBeep(880,0.35,0,0.16);callBeep(660,0.35,0.42,0.16);
+      try{if(navigator.vibrate)navigator.vibrate([350,180,350])}catch(e){}
+    }else{callBeep(440,0.7,0,0.05)}
+  }
+  ringOnce();
+  callRingTimer=setInterval(ringOnce,incoming?1800:3200);
+}
+function callStopRing(){
+  if(callRingTimer){clearInterval(callRingTimer);callRingTimer=null}
+  try{if(navigator.vibrate)navigator.vibrate(0)}catch(e){}
+}
+function callOverlayEl(){
+  var el=document.getElementById("callOverlay");
+  if(!el&&document.body&&document.createElement){
+    el=document.createElement("div");
+    el.id="callOverlay";
+    document.body.appendChild(el);
+  }
+  return el;
+}
+function renderCallOverlay(){
+  var el=callOverlayEl();
+  if(!el)return;
+  if(!callState){el.className="";el.innerHTML="";return}
+  var peer=callState.peerRole||callPeerRole();
+  var status=callState.statusText||"";
+  if(callState.connectedAt)status="🟢 متصل — "+fmtDur((Date.now()-callState.connectedAt)/1000);
+  var h='<div class="callAvatar">'+(peer==="dad"?"👨":"👧")+'</div>'
+    +'<div class="callName">'+chatRoleName(peer)+'</div>'
+    +'<div class="callStatus" id="callStatus">'+esc(status)+'</div>'
+    +'<div class="callBtns">';
+  if(callState.dir==="in"&&!callState.accepted){
+    h+='<div><button class="callRound accept" onclick="acceptVoiceCall()">📞</button><div class="callLbl">رد</div></div>'
+      +'<div><button class="callRound reject" onclick="rejectVoiceCall()">📴</button><div class="callLbl">رفض</div></div>';
+  }else{
+    h+='<div><button class="callRound muteBtn" onclick="toggleCallMute()">'+(callState.muted?"🔇":"🎤")+'</button>'
+      +'<div class="callLbl">'+(callState.muted?"إلغاء الكتم":"كتم")+'</div></div>'
+      +'<div><button class="callRound reject" onclick="endVoiceCall()">📴</button><div class="callLbl">إنهاء</div></div>';
+  }
+  h+='</div>';
+  el.innerHTML=h;
+  el.className="show";
+}
+function logCallBubble(id,mine,text,role){
+  var list=messagesOf();
+  if(list.some(function(m){return m.id===id}))return;
+  list.unshift({
+    id:id,text:text,from:chatRoleName(role||callPeerRole()),role:role||callPeerRole(),
+    senderId:mine?chatDeviceId():"",subject:"",at:Date.now(),read:true,mine:!!mine,
+    kind:"call",dur:0,mime:"",voiceReady:false,status:"delivered",readByPeer:true
+  });
+  list.sort(function(a,b){return b.at-a.at});
+  saveMessages(list);
+  var view=chatCurrentView();
+  if(view==="home"||view==="messages")render();
+}
+function cleanupCall(){
+  if(!callState)return;
+  var st=callState;callState=null;
+  callStopRing();
+  if(st.timer)clearInterval(st.timer);
+  if(st.offerTimer)clearInterval(st.offerTimer);
+  if(st.timeoutTimer)clearTimeout(st.timeoutTimer);
+  try{if(st.stream)st.stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
+  try{if(st.pc)st.pc.close()}catch(e){}
+  try{
+    if(st.remoteAudio){st.remoteAudio.pause();st.remoteAudio.srcObject=null;
+      if(st.remoteAudio.parentNode)st.remoteAudio.parentNode.removeChild(st.remoteAudio)}
+  }catch(e){}
+  callAudioMode(false);
+  renderCallOverlay();
+}
+function finishCall(logText,toastText){
+  var st=callState;
+  if(st&&logText)logCallBubble(st.id,st.dir==="out",logText,st.peerRole);
+  cleanupCall();
+  if(toastText)toast(toastText,6000);
+}
+function makeCallPeer(st){
+  var pc=new RTCPeerConnection({iceServers:callIceServers()});
+  st.pc=pc;
+  pc.onicecandidate=function(e){
+    if(e.candidate&&callState===st){
+      callPublish("call-ice",{candidate:JSON.stringify(e.candidate)});
+    }
+  };
+  pc.ontrack=function(e){
+    try{
+      if(!st.remoteAudio){
+        st.remoteAudio=document.createElement("audio");
+        st.remoteAudio.autoplay=true;
+        st.remoteAudio.setAttribute("playsinline","");
+        document.body.appendChild(st.remoteAudio);
+      }
+      st.remoteAudio.srcObject=e.streams&&e.streams[0]?e.streams[0]:null;
+      var p=st.remoteAudio.play();
+      if(p&&p.catch)p.catch(function(){});
+    }catch(err){}
+  };
+  function onState(){
+    if(callState!==st)return;
+    var s=pc.connectionState||pc.iceConnectionState||"";
+    if((s==="connected"||s==="completed")&&!st.connectedAt){
+      st.connectedAt=Date.now();
+      callStopRing();
+      if(st.offerTimer){clearInterval(st.offerTimer);st.offerTimer=null}
+      if(st.timeoutTimer){clearTimeout(st.timeoutTimer);st.timeoutTimer=null}
+      st.timer=setInterval(function(){
+        var el=document.getElementById("callStatus");
+        if(el&&callState===st&&st.connectedAt)
+          el.textContent="🟢 متصل — "+fmtDur((Date.now()-st.connectedAt)/1000);
+      },1000);
+      renderCallOverlay();
+    }else if(s==="failed"){
+      finishCall(st.connectedAt?"📞 مكالمة صوتية — "+fmtDur((Date.now()-st.connectedAt)/1000):"",
+        "📴 انقطع الاتصال — حاولي مرة أخرى 🌸");
+    }
+  }
+  pc.onconnectionstatechange=onState;
+  pc.oniceconnectionstatechange=onState;
+  return pc;
+}
+function callGetMic(){
+  return navigator.mediaDevices.getUserMedia({
+    audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}
+  }).catch(function(){
+    return navigator.mediaDevices.getUserMedia({audio:true});
+  });
+}
+function startVoiceCall(){
+  if(callState){toast("📞 توجد مكالمة جارية الآن",5000);return}
+  if(chatRecording){toast("🎤 أوقفي تسجيل الرسالة الصوتية أولاً ثم اتصلي",6000);return}
+  if(!callSupported()){
+    toast("📞 هذا الجهاز لا يدعم المكالمات الصوتية من المذكرة 🌸",7000);return;
+  }
+  startChat();
+  var st={
+    id:"call-"+chatDeviceId()+"-"+Date.now().toString(36)+"-"+chatRandomId(6),
+    dir:"out",peerRole:callPeerRole(),statusText:"📞 جارٍ الاتصال بـ"+chatRoleName(callPeerRole())+"…",
+    pendingIce:[],muted:false,accepted:true,startedAt:Date.now()
+  };
+  callState=st;
+  renderCallOverlay();
+  callAudioMode(true);
+  callGetMic().then(function(stream){
+    if(callState!==st){try{stream.getTracks().forEach(function(t){t.stop()})}catch(e){}return}
+    st.stream=stream;
+    var pc=makeCallPeer(st);
+    stream.getTracks().forEach(function(t){pc.addTrack(t,stream)});
+    return pc.createOffer().then(function(offer){
+      return pc.setLocalDescription(offer).then(function(){return offer});
+    });
+  }).then(function(offer){
+    if(!offer||callState!==st)return;
+    st.offerSdp=offer.sdp;
+    var sent=callPublish("call-offer",{sdp:offer.sdp});
+    if(!sent){
+      finishCall("","🟡 لا يوجد اتصال بالإنترنت الآن — تأكدي من الإنترنت ثم اتصلي 🌸");
+      return;
+    }
+    callStartRing(false);
+    /* Repeat the offer while ringing: if the other memo opens a
+       few seconds later it still rings, and a dropped packet on
+       one broker does not lose the call. */
+    st.offerTimer=setInterval(function(){
+      if(callState===st&&!st.connectedAt)callPublish("call-offer",{sdp:st.offerSdp});
+    },8000);
+    st.timeoutTimer=setTimeout(function(){
+      if(callState===st&&!st.connectedAt){
+        callPublish("call-end",{reason:"timeout"});
+        finishCall("📞 اتصلت بـ"+chatRoleName(st.peerRole)+" — لا رد",
+          "📴 لا رد من "+chatRoleName(st.peerRole)+" — تأكدي أن المذكرة مفتوحة عندها ومتصلة بالإنترنت 🌸");
+      }
+    },50000);
+  }).catch(function(){
+    if(callState===st)
+      finishCall("","🎤 تعذر فتح الميكروفون — اسمحي للمذكرة بالميكروفون ثم اتصلي 🌸");
+  });
+}
+function acceptVoiceCall(){
+  var st=callState;
+  if(!st||st.dir!=="in"||st.accepted)return;
+  if(!callSupported()){
+    callPublish("call-reject",{reason:"unsupported"});
+    finishCall("","📞 هذا الجهاز لا يدعم المكالمات الصوتية من المذكرة 🌸");
+    return;
+  }
+  st.accepted=true;
+  st.statusText="📞 جارٍ الرد على "+chatRoleName(st.peerRole)+"…";
+  callStopRing();
+  renderCallOverlay();
+  callAudioMode(true);
+  callGetMic().then(function(stream){
+    if(callState!==st){try{stream.getTracks().forEach(function(t){t.stop()})}catch(e){}return null}
+    st.stream=stream;
+    var pc=makeCallPeer(st);
+    stream.getTracks().forEach(function(t){pc.addTrack(t,stream)});
+    return pc.setRemoteDescription({type:"offer",sdp:st.offerSdp}).then(function(){
+      st.pendingIce.forEach(function(c){
+        try{pc.addIceCandidate(c).catch(function(){})}catch(e){}
+      });
+      st.pendingIce=[];
+      return pc.createAnswer();
+    }).then(function(answer){
+      return pc.setLocalDescription(answer).then(function(){return answer});
+    });
+  }).then(function(answer){
+    if(!answer||callState!==st)return;
+    st.statusText="📞 جارٍ توصيل المكالمة…";
+    renderCallOverlay();
+    callPublish("call-answer",{sdp:answer.sdp});
+  }).catch(function(){
+    if(callState===st){
+      callPublish("call-reject",{reason:"mic"});
+      finishCall("","🎤 تعذر فتح الميكروفون — اسمحي للمذكرة بالميكروفون ثم جرّبي الرد 🌸");
+    }
+  });
+}
+function rejectVoiceCall(){
+  var st=callState;
+  if(!st)return;
+  callPublish("call-reject",{reason:"rejected"});
+  finishCall("📞 رفضت مكالمة "+chatRoleName(st.peerRole),"📴 رُفضت المكالمة");
+}
+function endVoiceCall(){
+  var st=callState;
+  if(!st)return;
+  callPublish("call-end",{reason:"hangup"});
+  var text=st.connectedAt
+    ?"📞 مكالمة صوتية مع "+chatRoleName(st.peerRole)+" — "+fmtDur((Date.now()-st.connectedAt)/1000)
+    :(st.dir==="out"?"📞 اتصلت بـ"+chatRoleName(st.peerRole)+" — أُنهيت قبل الرد":"");
+  finishCall(text,"📴 انتهت المكالمة");
+}
+function toggleCallMute(){
+  var st=callState;
+  if(!st||!st.stream)return;
+  st.muted=!st.muted;
+  st.stream.getAudioTracks().forEach(function(t){t.enabled=!st.muted});
+  renderCallOverlay();
+}
+function handleCallPayload(obj){
+  if(!obj||obj.deviceId===chatDeviceId()||!obj.callId)return;
+  var key=obj.type+"|"+obj.callId+"|"+callHash(obj.sdp||obj.candidate||obj.reason||"");
+  if(obj.type!=="call-offer"){
+    if(callSeen[key])return;
+    callSeen[key]=true;
+  }
+  if(obj.type==="call-offer"){
+    if(callState){
+      if(callState.id!==obj.callId)
+        publishChatPayload({type:"call-reject",callId:obj.callId,reason:"busy"});
+      return;
+    }
+    if(Date.now()-(obj.at||0)>60000)return;
+    callState={
+      id:obj.callId,dir:"in",peerRole:obj.role||callPeerRole(),
+      statusText:"📞 مكالمة واردة من "+chatRoleName(obj.role||callPeerRole()),
+      offerSdp:obj.sdp,pendingIce:[],muted:false,accepted:false,startedAt:Date.now()
+    };
+    renderCallOverlay();
+    callStartRing(true);
+    publishChatPayload({type:"call-ring",callId:obj.callId});
+    try{if(window.Android&&Android.notifyMessage)
+      Android.notifyMessage("📞 مكالمة واردة من "+chatRoleName(obj.role||callPeerRole())+" — افتحي المذكرة للرد")}catch(e){}
+    try{
+      if(typeof Notification!=="undefined"&&Notification.permission==="granted"&&document.hidden)
+        new Notification("📞 مكالمة واردة في مذكرات حنين",
+          {body:chatRoleName(obj.role||callPeerRole())+" يتصل بك الآن"});
+    }catch(e){}
+    callState.timeoutTimer=setTimeout(function(){
+      if(callState&&callState.id===obj.callId&&!callState.accepted)
+        finishCall("📞 مكالمة فائتة من "+chatRoleName(obj.role||callPeerRole()),
+          "📞 مكالمة فائتة من "+chatRoleName(obj.role||callPeerRole()));
+    },55000);
+    return;
+  }
+  var st=callState;
+  if(!st||st.id!==obj.callId)return;
+  if(obj.type==="call-ring"&&st.dir==="out"&&!st.connectedAt){
+    st.statusText="🔔 يرن عند "+chatRoleName(st.peerRole)+"…";
+    renderCallOverlay();
+  }else if(obj.type==="call-answer"&&st.dir==="out"&&st.pc){
+    st.statusText="📞 جارٍ توصيل المكالمة…";
+    renderCallOverlay();
+    st.pc.setRemoteDescription({type:"answer",sdp:obj.sdp}).then(function(){
+      st.pendingIce.forEach(function(c){
+        try{st.pc.addIceCandidate(c).catch(function(){})}catch(e){}
+      });
+      st.pendingIce=[];
+    }).catch(function(){});
+  }else if(obj.type==="call-ice"&&obj.candidate){
+    var cand=null;
+    try{cand=JSON.parse(obj.candidate)}catch(e){}
+    if(!cand)return;
+    if(st.pc&&st.pc.remoteDescription){
+      try{st.pc.addIceCandidate(cand).catch(function(){})}catch(e){}
+    }else st.pendingIce.push(cand);
+  }else if(obj.type==="call-reject"){
+    var busy=obj.reason==="busy";
+    finishCall(st.dir==="out"?"📞 اتصلت بـ"+chatRoleName(st.peerRole)+(busy?" — مشغول":" — رُفضت المكالمة"):"",
+      busy?"📴 "+chatRoleName(st.peerRole)+" في مكالمة أخرى الآن"
+          :"📴 رفض "+chatRoleName(st.peerRole)+" المكالمة");
+  }else if(obj.type==="call-end"){
+    if(st.dir==="in"&&!st.accepted){
+      finishCall("📞 مكالمة فائتة من "+chatRoleName(st.peerRole),
+        "📞 مكالمة فائتة من "+chatRoleName(st.peerRole));
+    }else{
+      finishCall(st.connectedAt
+        ?"📞 مكالمة صوتية مع "+chatRoleName(st.peerRole)+" — "+fmtDur((Date.now()-st.connectedAt)/1000):"",
+        "📴 انتهت المكالمة");
+    }
+  }
+}
+
 /* ===== الرسائل الصوتية داخل الشات =====
    A voice note is recorded on the device (native recorder in the
    phone app, MediaRecorder in the tablet browser), stored on the
@@ -2278,6 +2837,9 @@ var voiceMemStore={};
 var voiceChunksIn={};
 var voiceAudioEl=null;
 var voicePlayingId="";
+var voiceBufferState=null;
+var voicePlayCtx=null;
+var voiceProgressTimer=null;
 var VOICE_CHUNK=12000;
 var VOICE_MAX_SEC=120;
 function voiceDbOpen(cb){
@@ -2318,6 +2880,25 @@ function voiceGet(id,cb){
     }catch(e){cb(null)}
   });
 }
+function voiceDelete(id){
+  delete voiceMemStore[id];
+  delete voiceChunksIn[id];
+  if(voicePlayingId===id){
+    try{if(voiceAudioEl)voiceAudioEl.pause()}catch(e){}
+    try{if(typeof stopVoiceBuffer==="function")stopVoiceBuffer()}catch(e){}
+    voiceBufferState=null;
+    voicePlayingId="";
+  }
+  voiceDbOpen(function(db){
+    if(!db)return;
+    try{
+      var tx=db.transaction("audio","readwrite");
+      tx.objectStore("audio").delete(id);
+      tx.oncomplete=function(){try{db.close()}catch(e){}};
+      tx.onerror=function(){try{db.close()}catch(e){}};
+    }catch(e){try{db.close()}catch(err){}}
+  });
+}
 function blobToB64(blob,cb){
   function fromBuffer(buf){
     var bytes=new Uint8Array(buf),bin="";
@@ -2336,10 +2917,51 @@ function blobToB64(blob,cb){
     fr.readAsDataURL(blob);
   }catch(e){cb("")}
 }
+function sniffVoiceMime(bytes,fallback){
+  function has(off,text){for(var i=0;i<text.length;i++)if(bytes[off+i]!==text.charCodeAt(i))return false;return true}
+  if(bytes.length>12&&has(0,"RIFF")&&has(8,"WAVE"))return "audio/wav";
+  if(bytes.length>=4&&bytes[0]===0x1a&&bytes[1]===0x45&&bytes[2]===0xdf&&bytes[3]===0xa3)return "audio/webm";
+  if(bytes.length>=4&&has(0,"OggS"))return "audio/ogg";
+  if(bytes.length>12&&has(4,"ftyp"))return "audio/mp4";
+  if(bytes.length>=3&&has(0,"ID3"))return "audio/mpeg";
+  return fallback||"audio/mp4";
+}
 function b64ToBlob(b64,mime){
   var bin=atob(b64||""),bytes=new Uint8Array(bin.length);
   for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
-  return new Blob([bytes],{type:mime||"audio/mp4"});
+  return new Blob([bytes],{type:sniffVoiceMime(bytes,mime)});
+}
+function downsamplePcm(chunks,inputRate,outputRate){
+  var total=0,i;for(i=0;i<chunks.length;i++)total+=chunks[i].length;
+  var input=new Float32Array(total),pos=0;
+  for(i=0;i<chunks.length;i++){input.set(chunks[i],pos);pos+=chunks[i].length}
+  if(!inputRate||inputRate<=outputRate)return input;
+  var ratio=inputRate/outputRate,outLen=Math.max(1,Math.floor(input.length/ratio));
+  var out=new Float32Array(outLen);
+  for(i=0;i<outLen;i++){
+    var start=Math.floor(i*ratio),end=Math.max(start+1,Math.floor((i+1)*ratio)),sum=0;
+    for(var j=start;j<end&&j<input.length;j++)sum+=input[j];
+    out[i]=sum/Math.max(1,Math.min(end,input.length)-start);
+  }
+  return out;
+}
+function encodeWavPcm(samples,sampleRate){
+  var peak=0,i;
+  for(i=0;i<samples.length;i++)peak=Math.max(peak,Math.abs(samples[i]));
+  var gain=peak>0?Math.min(64,0.92/peak):1;
+  if(gain<1)gain=1;
+  var bytes=new Uint8Array(44+samples.length*2),view=new DataView(bytes.buffer);
+  function text(off,str){for(var k=0;k<str.length;k++)bytes[off+k]=str.charCodeAt(k)}
+  text(0,"RIFF");view.setUint32(4,36+samples.length*2,true);text(8,"WAVE");
+  text(12,"fmt ");view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);
+  view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*2,true);
+  view.setUint16(32,2,true);view.setUint16(34,16,true);text(36,"data");
+  view.setUint32(40,samples.length*2,true);
+  for(i=0;i<samples.length;i++){
+    var v=Math.max(-1,Math.min(1,samples[i]*gain));
+    view.setInt16(44+i*2,Math.round(v<0?v*32768:v*32767),true);
+  }
+  return {blob:new Blob([bytes],{type:"audio/wav"}),peak:peak,gain:gain,bytes:bytes};
 }
 function publishVoiceChunks(m){
   voiceGet(m.id,function(blob){
@@ -2360,14 +2982,14 @@ function publishVoiceChunks(m){
 }
 function requestMissingVoice(){
   messagesOf().forEach(function(m){
-    if(m.kind!=="voice"||m.mine)return;
+    if(m.kind!=="voice"||m.mine||isMessageDeleted(m.id))return;
     voiceGet(m.id,function(blob){
       if(!blob)publishChatPayload({type:"vreq",id:m.id});
     });
   });
 }
 function handleVoiceChunk(obj){
-  if(!obj.id||typeof obj.seq!=="number"||!obj.total)return;
+  if(!obj.id||typeof obj.seq!=="number"||!obj.total||isMessageDeleted(obj.id))return;
   var entry=voiceChunksIn[obj.id]||(voiceChunksIn[obj.id]={total:obj.total,parts:{},got:0});
   if(entry.parts[obj.seq]===undefined){entry.parts[obj.seq]=obj.data||"";entry.got++}
   if(entry.got<entry.total)return;
@@ -2416,7 +3038,7 @@ function startRecTimer(){
     if(!chatRecording){stopRecTimer();return}
     var sec=(Date.now()-chatRecording.startedAt)/1000;
     var el=document.getElementById("recTime");
-    if(el)el.textContent=fmtDur(sec);
+    if(el)el.textContent=fmtDur(sec)+(chatRecording.peak!==undefined?(chatRecording.peak>0.02?" 🔊":" 🔇"):"");
     if(sec>=VOICE_MAX_SEC)stopVoiceRecord(true);
   },400);
 }
@@ -2425,6 +3047,7 @@ function stopRecTimer(){
 }
 function startVoiceRecord(){
   if(chatRecording)return;
+  if(typeof callState!=="undefined"&&callState){toast("📞 أنهي المكالمة أولاً ثم سجّلي الرسالة الصوتية",6000);return}
   if(typeof window!=="undefined"&&window.Android&&Android.recordVoiceStart){
     chatRecording={native:true,startedAt:Date.now(),send:false};
     render();startRecTimer();
@@ -2440,9 +3063,37 @@ function startVoiceRecord(){
     toast("🎤 هذا الجهاز لا يدعم التسجيل الصوتي من المتصفح — جرّبي الرسالة الصوتية من تطبيق الهاتف 🌸",8000);
     return;
   }
-  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+  var audioConstraints={audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true,channelCount:1}};
+  navigator.mediaDevices.getUserMedia(audioConstraints).catch(function(){
+    return navigator.mediaDevices.getUserMedia({audio:true});
+  }).then(function(stream){
+    /* Record raw PCM and send WAV: the tablet browser used to send
+       WebM/Opus, which arrived on the phone but played silently in
+       its WebView. WAV plays on both copies, and encodeWavPcm also
+       raises a quiet tablet microphone to a clear level. */
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(AC){
+      try{
+        var ctx=new AC(),source=ctx.createMediaStreamSource(stream);
+        var processor=ctx.createScriptProcessor(4096,1,1);
+        var mute=ctx.createGain();mute.gain.value=0;
+        var pcmChunks=[],peak=0;
+        processor.onaudioprocess=function(e){
+          var data=e.inputBuffer.getChannelData(0),copy=new Float32Array(data.length);
+          copy.set(data);pcmChunks.push(copy);
+          for(var i=0;i<data.length;i++)peak=Math.max(peak,Math.abs(data[i]));
+          if(chatRecording)chatRecording.peak=peak;
+        };
+        source.connect(processor);processor.connect(mute);mute.connect(ctx.destination);
+        if(ctx.resume)ctx.resume();
+        chatRecording={pcm:true,stream:stream,ctx:ctx,source:source,processor:processor,mute:mute,
+          pcmChunks:pcmChunks,sampleRate:ctx.sampleRate,peak:0,startedAt:Date.now(),send:false};
+        render();startRecTimer();
+        return;
+      }catch(e){}
+    }
     var mime="";
-    ["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus","audio/webm"].forEach(function(t){
+    ["audio/mp4","audio/aac","audio/webm;codecs=opus","audio/ogg;codecs=opus","audio/webm"].forEach(function(t){
       if(!mime&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))mime=t;
     });
     var rec;
@@ -2480,6 +3131,27 @@ function stopVoiceRecord(send){
     }catch(e){chatRecording=null;render()}
     return;
   }
+  if(chatRecording.pcm){
+    var wasPcm=chatRecording;chatRecording=null;stopRecTimer();
+    try{wasPcm.processor.disconnect()}catch(e){}
+    try{wasPcm.source.disconnect()}catch(e){}
+    try{wasPcm.mute.disconnect()}catch(e){}
+    try{wasPcm.stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
+    try{if(wasPcm.ctx.close)wasPcm.ctx.close()}catch(e){}
+    var durPcm=(Date.now()-wasPcm.startedAt)/1000;
+    if(send&&durPcm>=0.7){
+      var samples=downsamplePcm(wasPcm.pcmChunks,wasPcm.sampleRate,16000);
+      var encoded=encodeWavPcm(samples,16000);
+      if(encoded.peak<0.0015){
+        render();
+        toast("🎤 الميكروفون لم يلتقط صوتاً — قرّبي التابلت وتكلمي بصوت واضح ثم سجّلي مرة أخرى",8000);
+      }else sendVoiceMessage(encoded.blob,"audio/wav",durPcm);
+    }else{
+      render();
+      if(send)toast("الرسالة الصوتية قصيرة جداً — سجّلي مرة أخرى 🌸",5000);
+    }
+    return;
+  }
   chatRecording.send=send;
   try{chatRecording.rec.stop()}
   catch(e){chatRecording=null;stopRecTimer();render()}
@@ -2504,10 +3176,71 @@ function setVoiceBtn(id,icon){
   var b=document.getElementById("vplay-"+id);
   if(b)b.textContent=icon;
 }
+function stopVoiceBuffer(){
+  if(voiceProgressTimer){clearInterval(voiceProgressTimer);voiceProgressTimer=null}
+  if(voiceBufferState&&voiceBufferState.source){
+    try{voiceBufferState.source.onended=null;voiceBufferState.source.stop()}catch(e){}
+    voiceBufferState.source=null;
+  }
+}
+function updateVoiceProgress(id,current,duration){
+  var bar=document.getElementById("vbar-"+id);
+  if(bar&&duration)bar.style.width=Math.min(100,current/duration*100)+"%";
+  var d=document.getElementById("vdur-"+id);
+  if(d&&duration)d.textContent="🎤 "+fmtDur(current)+" / "+fmtDur(duration);
+}
+function startVoiceBuffer(id){
+  var st=voiceBufferState;if(!st||!st.buffer||!voicePlayCtx)return false;
+  stopVoiceBuffer();
+  var source=voicePlayCtx.createBufferSource(),gain=voicePlayCtx.createGain();
+  source.buffer=st.buffer;gain.gain.value=1.6;
+  source.connect(gain);gain.connect(voicePlayCtx.destination);
+  st.source=source;st.startedAt=voicePlayCtx.currentTime-st.offset;st.playing=true;
+  source.onended=function(){
+    if(voiceBufferState!==st||!st.playing)return;
+    st.playing=false;st.offset=0;st.source=null;voicePlayingId="";
+    setVoiceBtn(id,"▶️");updateVoiceProgress(id,0,st.buffer.duration);
+    if(voiceProgressTimer){clearInterval(voiceProgressTimer);voiceProgressTimer=null}
+  };
+  try{source.start(0,st.offset)}catch(e){return false}
+  setVoiceBtn(id,"⏸️");
+  voiceProgressTimer=setInterval(function(){
+    if(voiceBufferState!==st||!st.playing)return;
+    var cur=Math.min(st.buffer.duration,voicePlayCtx.currentTime-st.startedAt);
+    updateVoiceProgress(id,cur,st.buffer.duration);
+  },200);
+  return true;
+}
+function playVoiceViaWebAudio(id,blob,fallback){
+  var AC=typeof window!=="undefined"?(window.AudioContext||window.webkitAudioContext):null;
+  if(!AC||!blob||!blob.arrayBuffer){if(fallback)fallback();return}
+  try{
+    if(!voicePlayCtx)voicePlayCtx=new AC();
+    if(voicePlayCtx.resume)voicePlayCtx.resume();
+    blob.arrayBuffer().then(function(buf){
+      return voicePlayCtx.decodeAudioData(buf.slice(0));
+    }).then(function(buffer){
+      voiceBufferState={id:id,buffer:buffer,source:null,offset:0,startedAt:0,playing:false};
+      voicePlayingId=id;
+      if(!startVoiceBuffer(id)&&fallback)fallback();
+    }).catch(function(){if(fallback)fallback()});
+  }catch(e){if(fallback)fallback()}
+}
 function playVoiceMessage(id){
+  if(voiceBufferState&&voiceBufferState.id===id&&voicePlayingId===id){
+    if(voiceBufferState.playing){
+      voiceBufferState.offset=Math.min(voiceBufferState.buffer.duration,
+        voicePlayCtx.currentTime-voiceBufferState.startedAt);
+      voiceBufferState.playing=false;stopVoiceBuffer();setVoiceBtn(id,"▶️");
+    }else startVoiceBuffer(id);
+    return;
+  }
   if(voiceAudioEl&&voicePlayingId===id){
-    if(voiceAudioEl.paused){voiceAudioEl.play();setVoiceBtn(id,"⏸️")}
-    else{voiceAudioEl.pause();setVoiceBtn(id,"▶️")}
+    if(voiceAudioEl.paused){
+      var resumed=voiceAudioEl.play();
+      if(resumed&&resumed.catch)resumed.catch(function(){});
+      setVoiceBtn(id,"⏸️");
+    }else{voiceAudioEl.pause();setVoiceBtn(id,"▶️")}
     return;
   }
   voiceGet(id,function(blob){
@@ -2520,24 +3253,33 @@ function playVoiceMessage(id){
       try{voiceAudioEl.pause()}catch(e){}
       setVoiceBtn(voicePlayingId,"▶️");
     }
-    voiceAudioEl=new Audio(URL.createObjectURL(blob));
-    voicePlayingId=id;
-    voiceAudioEl.ontimeupdate=function(){
-      var bar=document.getElementById("vbar-"+id);
-      if(bar&&voiceAudioEl.duration)
-        bar.style.width=Math.min(100,voiceAudioEl.currentTime/voiceAudioEl.duration*100)+"%";
-      var d=document.getElementById("vdur-"+id);
-      if(d&&voiceAudioEl.duration)
-        d.textContent="🎤 "+fmtDur(voiceAudioEl.currentTime)+" / "+fmtDur(voiceAudioEl.duration);
+    stopVoiceBuffer();voiceBufferState=null;
+    var type=String(blob.type||"").toLowerCase();
+    var playElement=function(){
+      voiceAudioEl=new Audio(URL.createObjectURL(blob));
+      voicePlayingId=id;
+      voiceAudioEl.ontimeupdate=function(){
+        updateVoiceProgress(id,voiceAudioEl.currentTime,voiceAudioEl.duration);
+      };
+      voiceAudioEl.onended=function(){
+        setVoiceBtn(id,"▶️");updateVoiceProgress(id,0,voiceAudioEl.duration);voicePlayingId="";
+      };
+      voiceAudioEl.onerror=function(){
+        if(voicePlayingId===id)playVoiceViaWebAudio(id,blob,null);
+      };
+      var started=voiceAudioEl.play();
+      if(started&&started.catch)started.catch(function(){
+        if(voicePlayingId===id)playVoiceViaWebAudio(id,blob,null);
+      });
+      setVoiceBtn(id,"⏸️");
     };
-    voiceAudioEl.onended=function(){
-      setVoiceBtn(id,"▶️");
-      var bar=document.getElementById("vbar-"+id);
-      if(bar)bar.style.width="0";
-      voicePlayingId="";
-    };
-    voiceAudioEl.play();
-    setVoiceBtn(id,"⏸️");
+    /* Old tablet notes are WebM/Opus and can be silent through the
+       phone WebView audio element; decode those directly. New notes
+       are WAV and use the normal element on both copies. */
+    if((type.indexOf("webm")>=0||type.indexOf("ogg")>=0)&&
+       typeof window!=="undefined"&&(window.AudioContext||window.webkitAudioContext)){
+      playVoiceViaWebAudio(id,blob,playElement);
+    }else playElement();
   });
 }
 
