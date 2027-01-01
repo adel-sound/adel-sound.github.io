@@ -194,7 +194,9 @@ header .sub{font-size:12px;opacity:.9}
 .readyClose{flex:0 0 auto;width:42px;height:42px;border:0;border-radius:50%;background:#e53935;color:#fff;font-size:19px;font-weight:900;cursor:pointer}
 #readyCount{text-align:center;color:#075e54;font-weight:800;font-size:13.5px;margin-top:5px}
 .readyGrid{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:16px;padding:18px 16px 26px;align-content:start}
-.readyPick{border:0;padding:0;background:none;cursor:pointer;font-family:inherit;min-width:0}
+.readyPick{border:0;padding:0;background:none;cursor:pointer;font-family:inherit;min-width:0;width:100%}
+.readyPickWrap{position:relative;min-width:0}
+.readyShare{position:absolute;bottom:8px;inset-inline-end:8px;z-index:5;border:0;border-radius:999px;background:#25d366;color:#fff;font-family:inherit;font-size:13px;font-weight:900;padding:6px 12px;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.35)}
 .readyPick:active{transform:scale(.96)}
 .readyPick .readySym{font-size:44px}.readyPick .readyTxt{font-size:18px}
 .readyPick .readyTxt.long{font-size:15px}.readyPick .readyTxt.xlong{font-size:13.5px}
@@ -245,7 +247,7 @@ header .sub{font-size:12px;opacity:.9}
   <div class="readyHead">
     <div class="readyHeadRow"><h2>🎁 رسائل جاهزة مبهرة</h2>
       <button class="readyClose" onclick="closeReadyAll()" title="إغلاق">✕</button></div>
-    <input id="readySearch" type="search" placeholder="ابحث: تهنئة شفاف، أدعية جميلة، دعاء للعائلة، حديث، فزورة..." oninput="renderReadyCards()">
+    <input id="readySearch" type="search" placeholder="ابحث: تهنئة شفاف، رسائل لأصدقائي، أدعية جميلة، حديث، فزورة..." oninput="renderReadyCards()">
     <div class="chips" id="readyChips"></div>
     <div id="readyCount"></div>
   </div>
@@ -270,7 +272,7 @@ header .sub{font-size:12px;opacity:.9}
    with the room key). Calls are WebRTC mesh: media flows directly
    between devices, encrypted by WebRTC (DTLS-SRTP). No phone
    numbers, no accounts; messages live only on the family devices. */
-var APP_VERSION=16;
+var APP_VERSION=17;
 var updNew=false;
 var ROOM="b418e6f3f86433269598700f53771378";
 var MEMBERS=[
@@ -466,13 +468,22 @@ var READY_JAMILA_SECTION={key:"duaJamila",name:"أدعية جميلة",icon:"�
 var READY_SHAFAF_SECTION={key:"tahniaShafaf",name:"تهنئة شفاف",icon:"🫧",
   syms:["🫧","🌸","🌹","✨","🌼","💚","🕊️","🌺","☀️","🎉"],
   pals:READY_JAMILA_SECTION.pals};
-var READY_ALL_SECTIONS=READY_DUA_SECTIONS.concat([READY_SHAFAF_SECTION,READY_JAMILA_SECTION],READY_SECTIONS);
+/* v17: «رسائل لأصدقائي» — Adel alone, section number 4 (after
+   dua family, dua single, tahnia shafaf), 1000 messages for his
+   friends, never signed, mixed designs. Children never see it. */
+var READY_FRIENDS_SECTION={key:"friends",name:"رسائل لأصدقائي",icon:"🤝",
+  syms:["🤝","🕊️","🌸","💚","✨","🌹","☀️","🌿","🎉","🌼"],
+  pals:READY_JAMILA_SECTION.pals};
+var READY_ALL_SECTIONS=READY_DUA_SECTIONS.concat([READY_SHAFAF_SECTION,READY_FRIENDS_SECTION,READY_JAMILA_SECTION],READY_SECTIONS);
 function readySection(key){for(var i=0;i<READY_ALL_SECTIONS.length;i++)if(READY_ALL_SECTIONS[i].key===key)return READY_ALL_SECTIONS[i];return null}
 function readySectionsFor(owner){
   owner=isMember(owner)?owner:(isMember(me)?me:"adel");
   var dua=(owner==="adel"||String(owner).indexOf("fr")===0)
     ?[readySection("duaFamily"),readySection("duaSingle")]
     :[readySection("duaFather"),readySection("duaSiblings")];
+  if(owner==="adel")
+    return dua.concat([READY_SHAFAF_SECTION,READY_FRIENDS_SECTION,
+      READY_JAMILA_SECTION],READY_SECTIONS.slice(1));
   return dua.concat([READY_SHAFAF_SECTION,READY_JAMILA_SECTION],READY_SECTIONS.slice(1))}
 var DUA_OPEN=["الله يحفظكم","ربنا يبارك فيكم","الله يرضى عنكم","ربنا يسعدكم","الله يوفقكم","ربنا يحميكم من كل شر","الله يشرح صدوركم","ربنا يرزقكم من واسع فضله","الله يجبر خواطركم","ربنا يطمن قلوبكم","الله ينور دروبكم","ربنا ييسر أموركم","الله يعافيكم ويقويكم","ربنا يفرح قلوبكم","الله يثبت خطاكم على الخير","ربنا يجمعنا دائماً على الخير","الله يبارك في أعماركم","ربنا يحقق لكم ما تتمنون","الله يجعل لكم من كل هم فرجاً","ربنا يفتح لكم أبواب رحمته"];
 var DUA_MID=["ويملأ أيامكم سعادة ورضا","ويبارك في صحتكم وعافيتكم","ويجعل النجاح حليفكم في كل خطوة","ويحفظكم من كل سوء ومكروه","ويرزقكم راحة البال وطمأنينة القلب","ويكتب لكم الخير حيثما كنتم","ويجعل بيوتكم عامرة بالمحبة والسكينة","ويوفقكم في دراستكم وعملكم وحياتكم","ويبارك في ذريتكم وأهليكم","ويجعل لكم نوراً في الدنيا والآخرة"];
@@ -685,12 +696,33 @@ function pick3(a,b,c,idx){var i=idx%a.length,j=Math.floor(idx/a.length)%b.length
    clear complete words kept inside the shape, fonts rotate
    Naskh / Ruqaa / Andalusi. Old rc: and card-N ids still render. */
 var READY_FONTS=["f-naskh","f-ruqaa","f-andalusi"];
-var MEMBER_INTRO={
- adel:["يا أبنائي الأحباب، من بابا عادل:","من قلب أبيكم بابا عادل:","أبنائي الغاليين، يقول لكم بابا عادل:","يا نور عيني، من بابا عادل:","من أبيكم المحب بابا عادل:"],
- mohamed:["من البشمهندس محمد إلى عائلتي:","أخوكم البشمهندس محمد يقول لكم:","من قلب البشمهندس محمد:","يا أغلى الناس، من البشمهندس محمد:","أهديكم أنا البشمهندس محمد:"],
- alaa:["من الدكتورة آلاء إلى عائلتي:","أختكم الدكتورة آلاء تقول لكم:","من قلب الدكتورة آلاء:","يا أغلى الناس، من الدكتورة آلاء:","أهديكم أنا الدكتورة آلاء:"],
- soliman:["من البشمهندس سليمان إلى عائلتي:","أخوكم البشمهندس سليمان يقول لكم:","من قلب البشمهندس سليمان:","يا أغلى الناس، من البشمهندس سليمان:","أهديكم أنا البشمهندس سليمان:"],
- hanin:["من البشمهندسة حنين إلى عائلتي:","أختكم البشمهندسة حنين تقول لكم:","من قلب البشمهندسة حنين:","يا أغلى الناس، من البشمهندسة حنين:","أهديكم أنا البشمهندسة حنين:"]};
+/* v17 (Adel): NO title/intro at the start of any ready message and
+   NO section name or other sentence at its end. The message starts
+   directly with its own words; at the very bottom SOME models carry
+   only the sender signature (baba: أبيكم الغالي/المحب/الحبيب/عادل;
+   hanin: حنين/البشمهندسة حنين; alaa: الدكتورة آلاء; soliman:
+   البشمهندس سليمان; mohamed: البشمهندس محمد) and the rest carry
+   nothing at all. Section names stay only in the picker chips. */
+var SIGN_OPTIONS={adel:["أبيكم الغالي","أبيكم المحب","أبيكم الحبيب","أبيكم عادل"],
+ mohamed:["البشمهندس محمد"],alaa:["الدكتورة آلاء"],
+ soliman:["البشمهندس سليمان"],hanin:["حنين","البشمهندسة حنين"]};
+function signOptions(owner){return SIGN_OPTIONS[owner]||[member(owner).name]}
+function bottomSign(owner,seed){
+  var r=((seed%5)+5)%5;if(r<2)return ""; /* 40% unsigned */
+  var opts=signOptions(owner);
+  return "\n— "+opts[Math.abs(Math.floor(seed/5))%opts.length]}
+/* owner-specific closing words (part of the message itself, never a
+   title or a section name); distinct per member so no model is
+   shared between any two of the five */
+var OWNER_CLOSE={
+ adel:["يا أغلى الناس","يا أحباب قلبي","دائماً وأبداً بإذن الله","في كل وقت وحين","حفظكم الله لي","بارك الله فيكم يا أبنائي","أسعد الله قلوبكم يا أحبابي","رزقكم الله الصحة والعافية","فتح الله لكم أبواب الخير","جمعنا الله دائماً على الخير"],
+ mohamed:["يا أغلى عائلة","يا أحباب القلب","دائماً بإذن الله","في كل وقت","حفظكم الله جميعاً","بارك الله فيكم يا أهلي","أسعد الله قلوبكم جميعاً","رزقكم الله العافية الدائمة","فتح الله لكم أبواب رحمته","جمعنا الله على المحبة دائماً"],
+ alaa:["يا أجمل عائلة","يا أحباب الروح","أبداً بإذن الله","في كل حين","حفظكم الله لي دائماً","بارك الله فيكم يا أحبابي","أسعد الله أيامكم كلها","رزقكم الله راحة البال","فتح الله لكم أبواب فضله","جمعنا الله في بيوت عامرة بالمحبة"],
+ soliman:["يا أعز الناس","يا أحباب العمر","دوماً بإذن الله","في كل يوم","حفظكم الله يا أهلي","بارك الله في أعماركم جميعاً","أسعد الله قلوبكم يا أهلي","رزقكم الله الصحة والسلامة","فتح الله لكم أبواب الخير والرزق","جمعنا الله دائماً على الطاعة"],
+ hanin:["يا أغلى أهل","يا أحبابي الغاليين","دائماً يا رب","في كل لحظة","حفظكم الله لي يا أهلي","بارك الله فيكم يا عائلتي","أسعد الله قلوبكم يا عائلتي","رزقكم الله العافية وراحة القلب","فتح الله لكم أبواب النور","جمعنا الله دائماً في خير"]};
+function ownerClose(owner,i){
+  var a=OWNER_CLOSE[owner]||OWNER_CLOSE.adel;
+  return a[((i%a.length)+a.length)%a.length]}
 var DUA_SING_OPEN=["أسأل الله لك صلاح الحال","أسأل الله لك السعادة الدائمة","أسأل الله لك أن ينير قلبك بالإيمان","ربنا يحفظك ويبارك فيك","أسأل الله لك التوفيق والنجاح","ربنا يشرح صدرك وييسر أمرك","أسأل الله لك الصحة والعافية","ربنا يجعلك من الصالحين المصلحين","أسأل الله لك راحة البال وطمأنينة القلب","ربنا يفتح لك أبواب الخير والرزق","أسأل الله لك أن يحقق حلمك","ربنا يجبر خاطرك ويسعد قلبك","أسأل الله لك نوراً في الدنيا والآخرة","ربنا يثبت خطاك على الخير والطاعة","أسأل الله لك عمراً مديداً في طاعته"];
 var DUA_SING_WISH=["ويحفظك من كل سوء ومكروه","ويبارك في عمرك وصحتك وعافيتك","ويجعلك قرة عين لي في الدنيا والآخرة","ويرزقك من واسع فضله رزقاً حلالاً طيباً","ويوفقك في دراستك وعملك وحياتك كلها","ويملأ أيامك فرحاً ورضاً وسكينة","ويكتب لك الخير حيثما كنت","ويجعل النجاح حليفك في كل خطوة","ويرضى عنك ويرضيك ويرضي عنك والديك","ويجمعنا دائماً على الخير والمحبة"];
 var CHILD_DREAM={mohamed:"إن شاء الله أشوفك يا بشمهندس محمد في أعلى المناصب",
@@ -700,19 +732,6 @@ var CHILD_DREAM={mohamed:"إن شاء الله أشوفك يا بشمهندس م
 var DUA_FATHER_OPEN=["أطال الله في عمرك يا أبي","حفظك الله يا أبي من كل سوء","أنار الله دربك يا أبي","نور الله حياتك بالإيمان يا أبي","بارك الله في عمرك وصحتك يا أبي","أكرمك الله يا أبي بالجنة أنت ووالدتي","حفظك الله يا أبي أنت ووالدتي","رضي الله عنك يا أبي وأرضاك","جعل الله أيامك سعادة ورضاً يا أبي","أدام الله عليك الصحة والعافية يا أبي","رزقك الله راحة البال يا أبي","جبر الله خاطرك يا أبي كما تجبر خواطرنا","أعزك الله في الدنيا والآخرة يا أبي","كتب الله لك أجر ما ربيتنا وعلمتنا يا أبي","أسعد الله قلبك يا أبي كما أسعدتنا دائماً","حفظ الله ابتسامتك يا أبي ودامت لنا","بارك الله في رزقك وعمرك يا أبي","جعل الله لك من كل هم فرجاً يا أبي","ألبسك الله ثوب الصحة والعافية يا أبي","جمعنا الله بك في الفردوس الأعلى يا أبي أنت ووالدتي"];
 var DUA_FATHER_MID=["وجعلك لنا سنداً ونوراً لا ينطفئ","وبارك لنا في عمرك وصحتك","وجزاك عنا خير الجزاء في الدنيا والآخرة","وأقر عينك بنا وبذريتنا","وملأ بيتك سكينة ومحبة ورضاً","وحفظك من كل شر ومكروه","وكتب لك السعادة في الدارين","وأدام عليك نعمه ظاهرة وباطنة","وجعل أيامك كلها أفراحاً وطمأنينة","ورزقك حسن الخاتمة والفردوس الأعلى"];
 var SIBLING_DUA_OPEN=["ربنا يبارك فيك","ربنا يحفظك من كل سوء","ربنا يطول عمرك في طاعته","ربنا يكرمك ويوفقك","الله يحفظك ويسعد قلبك","أسأل الله لك صلاح الحال","أسأل الله لك السعادة والتوفيق","ربنا يشرح صدرك وييسر أمرك","أسأل الله لك أن ينير قلبك","ربنا يجعلك من الصالحين","أسأل الله لك الصحة والعافية","ربنا يفتح لك أبواب الخير","أسأل الله لك أن يحقق حلمك","ربنا يجبر خاطرك ويرضيك","أسأل الله لك راحة البال"];
-function senderSign(owner){
-  if(String(owner).indexOf("fr")===0)return "— "+member(owner).name;
-  if(owner==="mohamed")return "— أخوك البشمهندس محمد";
-  if(owner==="soliman")return "— أخوك البشمهندس سليمان";
-  if(owner==="alaa")return "— أختك الدكتورة آلاء";
-  if(owner==="hanin")return "— أختك البشمهندسة حنين";
-  return "— بابا عادل"}
-function childSign(owner){
-  if(owner==="mohamed")return "— ابنك البشمهندس محمد";
-  if(owner==="soliman")return "— ابنك البشمهندس سليمان";
-  if(owner==="alaa")return "— ابنتك الدكتورة آلاء";
-  if(owner==="hanin")return "— ابنتك البشمهندسة حنين";
-  return "— بابا عادل"}
 /* ===== v13 dua: family / single / father / siblings ===== */
 var DUA_FAM_OPEN=["أسأل الله لكم يوماً طيباً","أسأل الله لكم يوماً سعيداً","أسأل الله لكم حياة سعيدة","أسأل الله لكم صلاح الحال","أسأل الله لكم الصحة والعافية","أسأل الله لكم أن يجعلكم من الصالحين","أسأل الله لكم أن يبارك فيكم وفي أعماركم","أسأل الله لكم أن يحفظكم من كل شر","أسأل الله لكم راحة البال وطمأنينة القلب","أسأل الله لكم التوفيق والنجاح","أسأل الله لكم نوراً في قلوبكم ودروبكم","أسأل الله لكم بركة في أرزاقكم وأعمالكم","أسأل الله لكم سعادة لا تنتهي","أسأل الله لكم أن يشرح صدوركم","أسأل الله لكم أن ييسر أموركم","أسأل الله لكم أن يجبر خواطركم","أسأل الله لكم أن يرضى عنكم ويرضيكم","أسأل الله لكم عمراً مديداً في طاعته","أسأل الله لكم أن يحقق أحلامكم","أسأل الله لكم أن يجمعنا دائماً على الخير"];
 var DUA_FAM_MID=["وربنا يحفظكم ويبارك فيكم","وربنا يجعلكم من الصالحين المصلحين","وربنا يملأ أيامكم سعادة ورضا","وربنا يرزقكم من واسع فضله","وربنا يحميكم من كل سوء ومكروه","وربنا يوفقكم في دراستكم وعملكم وحياتكم","وربنا يجعل بيوتكم عامرة بالمحبة والسكينة","وربنا يكتب لكم الخير حيثما كنتم","وربنا يجعل لكم نوراً في الدنيا والآخرة","وربنا يفرح قلوبكم ويطمنها دائماً"];
@@ -722,61 +741,43 @@ function pickDua(open,mid,close,idx){
   return open[Math.floor(idx/close.length)%open.length]+"، "+
     mid[Math.floor(idx/(close.length*open.length))%mid.length]+
     close[idx%close.length]}
+function duaCloseList(owner){
+  var a=[];for(var i=0;i<5;i++)a.push(" "+ownerClose(owner,i));return a}
 function duaFamilyText(owner,idx){
-  var close;
-  if(owner==="adel")close=[" — أبوكم الغالي"," — أبوكم الحبيب",
-    " — أبوكم بابا عادل"," — أبوكم المحب لكم",""];
-  else if(String(owner).indexOf("fr")===0)close=[" — "+member(owner).name,
-    " — صديقكم "+member(owner).name," — محبكم "+member(owner).name,
-    " — "+member(owner).name+" دائماً"," — أخوكم "+member(owner).name];
-  else close=[" "+senderSign(owner)," دائماً "+senderSign(owner),
-    " في كل وقت "+senderSign(owner)," يا أغلى الناس "+senderSign(owner),
-    " حفظكم الله "+senderSign(owner)];
-  return pickDua(DUA_FAM_OPEN,DUA_FAM_MID,close,idx)}
+  return pickDua(DUA_FAM_OPEN,DUA_FAM_MID,duaCloseList(owner),idx)+
+    bottomSign(owner,idx)}
 function duaSingleText(owner,idx){
-  var close;
-  if(owner==="adel")close=[" — أبوك الغالي"," — أبوك الحبيب",
-    " — بابا عادل"," — والدك المحب",""];
-  else if(String(owner).indexOf("fr")===0)close=[" — "+member(owner).name,
-    " — صديقك "+member(owner).name," — محبك "+member(owner).name,
-    " — "+member(owner).name+" دائماً"," — أخوك "+member(owner).name];
-  else close=[" "+senderSign(owner)," دائماً "+senderSign(owner),
-    " في كل وقت "+senderSign(owner)," يا غالي "+senderSign(owner),
-    " حفظك الله "+senderSign(owner)];
-  return pickDua(DUA_SINGLE_OPEN,DUA_SING_WISH,close,idx)}
+  return pickDua(DUA_SINGLE_OPEN,DUA_SING_WISH,duaCloseList(owner),idx)+
+    bottomSign(owner,idx)}
 function duaFatherText(owner,idx){
-  var sign=childSign(owner);
-  var close=[" "+sign," دائماً وأبداً "+sign," في كل وقت وحين "+sign,
-    " يا أغلى أب في الدنيا "+sign," حفظك الله لنا "+sign];
-  return pickDua(DUA_FATHER_OPEN,DUA_FATHER_MID,close,idx)}
+  return pickDua(DUA_FATHER_OPEN,DUA_FATHER_MID,duaCloseList(owner),idx)+
+    bottomSign(owner,idx)}
 function duaSiblingsText(owner,idx){
-  var sign=senderSign(owner);
-  var close=[" "+sign," دائماً وأبداً "+sign," في كل وقت وحين "+sign,
-    " يا أغلى الناس "+sign," حفظك الله لنا "+sign];
-  return pickDua(SIBLING_OPEN,DUA_SING_WISH,close,idx)}
+  return pickDua(SIBLING_OPEN,DUA_SING_WISH,duaCloseList(owner),idx)+
+    bottomSign(owner,idx)}
 function duaTextFor(owner,idx){
   if(String(owner).indexOf("fr")===0){
     var fp=pick3(DUA_SING_OPEN,DUA_SING_WISH,DUA_CLOSE,idx);
     return DUA_SING_OPEN[fp[0]]+"، "+DUA_SING_WISH[fp[1]]+
-      " يا غالي، "+DUA_CLOSE[fp[2]]+" — "+member(owner).name}
+      " يا غالي، "+DUA_CLOSE[fp[2]]+"، "+ownerClose(owner,idx%10)+bottomSign(owner,idx)}
   if(owner==="adel"){
     if(idx<400){var p=pick3(DUA_OPEN,DUA_MID,DUA_CLOSE,idx);
-      return "يا أبنائي الأحباب، "+DUA_OPEN[p[0]]+" "+DUA_MID[p[1]]+" "+DUA_CLOSE[p[2]]+" — بابا عادل"}
+      return DUA_OPEN[p[0]]+" "+DUA_MID[p[1]]+" "+DUA_CLOSE[p[2]]+"، "+ownerClose(owner,idx%10)+bottomSign(owner,idx)}
     var kids=["mohamed","alaa","soliman","hanin"];
     var n=idx-400,kid=kids[Math.floor(n/150)],m=n%150;
     var t="يا "+member(kid).name+"، "+DUA_SING_OPEN[m%15]+" "+DUA_SING_WISH[Math.floor(m/15)%10];
     if(m%5===0)t+="، "+CHILD_DREAM[kid];
-    return t+" — بابا عادل"}
+    return t+"، "+ownerClose(owner,idx%10)+bottomSign(owner,idx)}
   if(idx<400){var q=pick3(DUA_FATHER_OPEN,DUA_FATHER_MID,DUA_CLOSE,idx);
-    return DUA_FATHER_OPEN[q[0]]+"، "+DUA_FATHER_MID[q[1]]+" "+(idx<200?"دائماً وأبداً بإذن الله":"في كل وقت وحين")+" "+childSign(owner)}
+    return DUA_FATHER_OPEN[q[0]]+"، "+DUA_FATHER_MID[q[1]]+" "+(idx<200?"دائماً وأبداً بإذن الله":"في كل وقت وحين")+"، "+ownerClose(owner,idx%10)+bottomSign(owner,idx)}
   var sibs=BASE_MEMBERS.filter(function(x){return x.id!=="adel"&&x.id!==owner})
     .map(function(x){return x.id});
   if(idx<850){var n2=idx-400,sib=sibs[Math.floor(n2/150)],m2=n2%150;
     return SIBLING_DUA_OPEN[m2%15]+" يا "+member(sib).name+"، "+
-      DUA_SING_WISH[Math.floor(m2/15)%10]+" "+senderSign(owner)}
+      DUA_SING_WISH[Math.floor(m2/15)%10]+"، "+ownerClose(owner,idx%10)+bottomSign(owner,idx)}
   var m3=idx-850;
   return DUA_SING_OPEN[m3%15]+" "+DUA_SING_WISH[Math.floor(m3/15)%10]+
-    " يا غالي، "+senderSign(owner)}
+    " يا غالي، "+ownerClose(owner,idx%10)+bottomSign(owner,idx)}
 /* ===== v14 sticker models: +1000 in EVERY picker section =====
    Short phrases in the spirit of each section, big decorated
    script, coloured words, flowers. Text = section intro + core
@@ -814,34 +815,29 @@ var JAMILA_WISH=["وحفظكم من كل شر","وبارك في أعماركم",
 "وجعل لكم من كل هم فرجاً","وألبسكم ثوب العافية","وغفر لكم ولوالديكم",
 "وجعلكم من أهل الجنة","وملأ بيوتكم سكينة ومحبة","ووفقكم في كل خطوة",
 "وأطال أعماركم في طاعته","وجعل خاتمتكم حسنة","وأكرمكم بجنات النعيم"];
-var STICKER_PRE={
- duaFamily:["دعاء من القلب:","من قلبي إليكم:","أدعو لكم اليوم:","يا أغلى الناس:","دعائي لكم:","من القلب إلى القلب:","أهديكم هذا الدعاء:","يا أحباب قلبي:","دعاء جميل لكم:","من محب لكم:"],
- duaSingle:["دعاء من القلب لك:","من قلبي إليك:","أدعو لك اليوم:","يا غالي:","دعائي لك:","من القلب إلى قلبك:","أهديك هذا الدعاء:","يا نور عيني:","دعاء جميل لك:","من محب لك:"],
- duaFather:["دعاء لأبي الغالي:","من قلبي إلى أبي:","يا أبي الحبيب:","دعائي لك يا أبي:","إلى أغلى أب في الدنيا:","يا سندي ونوري:","دعاء من القلب لأبي:","يا أبي يا نور عيني:","أهديك هذا الدعاء يا أبي:","حفظك الله لنا يا أبي:"],
- duaSiblings:["دعاء من القلب لك:","من قلبي إليك:","أدعو لك اليوم:","يا غالي على قلبي:","دعائي لك دائماً:","من القلب إلى قلبك:","أهديك هذا الدعاء:","يا أغلى الناس:","دعاء جميل لك:","من محب لك دائماً:"],
- duaJamila:["🌸 دعاء جميل:","من القلب:","أهديكم هذا الدعاء:","دعاء اليوم:","يا أغلى الناس:","من قلبي إليكم:","🌿 دعاء من القلب:","أدعو لكم:","يا أحباب قلبي:","🌹 دعاء جميل لكم:"],
- tahnia:["تهنئة من القلب:","أهديكم أجمل التهاني:","من قلبي إليكم:","يا أغلى الناس:","أجمل الأمنيات لكم:","من محب لكم:","تهنئة جميلة لكم:","يا أحباب قلبي:","أبعث لكم محبتي:","أطيب التهاني:"],
- hadith:["قال رسول الله ﷺ:","من هدي النبي ﷺ:","حديث نبوي شريف:","أهديكم هذا الحديث:","من أحاديث النبي ﷺ:","تأملوا حديث النبي ﷺ:","حديث اليوم:","اسمعوا حديث النبي ﷺ:","من سنة نبينا ﷺ:","حديث جميل لكم:"],
- hikma:["حكمة جميلة:","من أجمل الحكم:","حكمة اليوم:","تأملوا هذه الحكمة:","أهديكم هذه الحكمة:","كلمة من القلب:","خذوا هذه الحكمة:","حكمة أهديها إليكم:","فكروا في هذه الحكمة:","من حكم الأجداد:"],
- amthal:["مثل جميل:","من أمثال أجدادنا:","قالوا في الأمثال:","مثل اليوم:","أهديكم هذا المثل:","اسمعوا هذا المثل:","من تراثنا الجميل:","مثل من القلب:","خذوا هذا المثل:","حكمة من مثل:"],
- fukaha:["ابتسموا معي:","ضحكة من القلب:","نكتة خفيفة لكم:","أهديكم ضحكة:","فكاهة اليوم:","يلا نضحك سوا:","ابتسامة جميلة لكم:","من القلب ضحكة:","اسمعوا دي وابتسموا:","ضحكتكم بالدنيا:"],
- fawazir:["فزورة جميلة:","مين الشاطر؟","فزورة اليوم:","فكروا معي:","أهديكم فزورة:","تحدي الذكاء:","مين يقدر يحل دي؟","فزورة من القلب:","يلا نشغل مخنا:","اسمعوا الفزورة:"],
- manasabat:["مناسبة جميلة:","أجمل التهاني:","من قلبي إليكم:","يا أغلى الناس:","تهنئة من القلب:","أهديكم أطيب الأمنيات:","من محب لكم:","يا أحباب قلبي:","أبعث لكم محبتي:","أطيب الأمنيات لكم:"]};
-var STICKER_PRE2=["🌺 دعاء من القلب:","أدعية جميلة لكم:","من قلبي إلى قلوبكم:",
-"دعاء يشرح الصدر:","يا نور عيني:","🌼 من القلب:","أهديكم دعاءً جميلاً:",
-"دعاء لكم اليوم:","يا أجمل عائلة:","💚 دعاء من القلب:"];
-function stickerSign(secKey,owner){
-  if(secKey==="duaFather")return childSign(owner);
-  if(secKey==="duaFamily"&&owner==="adel")return "— أبوكم الغالي";
-  if(secKey==="duaSingle"&&owner==="adel")return "— أبوك الغالي";
-  return senderSign(owner)}
+/* v17: what used to be an intro/title before the words is now a
+   closing phrase of the message itself, after its own words, so
+   the message starts directly and every model stays unique */
+var STICKER_CLOSE={
+ duaFamily:["حفظكم الله من كل شر","بارك الله في أعماركم","أسعد الله قلوبكم دائماً","رزقكم الله الصحة والعافية","فتح الله لكم أبواب الخير","جبر الله خواطركم","شرح الله صدوركم","يسّر الله أموركم","رضي الله عنكم وأرضاكم","كتب الله لكم الأجر العظيم"],
+ duaSingle:["حفظك الله من كل شر","بارك الله في عمرك","أسعد الله قلبك دائماً","رزقك الله الصحة والعافية","فتح الله لك أبواب الخير","جبر الله خاطرك","شرح الله صدرك","يسّر الله أمورك","رضي الله عنك وأرضاك","كتب الله لك الأجر العظيم"],
+ duaFather:["حفظك الله لنا يا أبي","بارك الله في عمرك يا أبي","أسعد الله قلبك يا أبي","رزقك الله الصحة والعافية يا أبي","فتح الله لك أبواب الخير يا أبي","جبر الله خاطرك يا أبي","شرح الله صدرك يا أبي","يسّر الله أمورك يا أبي","رضي الله عنك يا أبي","كتب الله لك الأجر العظيم يا أبي"],
+ duaSiblings:["حفظك الله من كل سوء","بارك الله في أيامك","أسعد الله قلبك دائماً","رزقك الله العافية الدائمة","فتح الله لك أبواب الرزق","جبر الله خاطرك ورضّاك","شرح الله صدرك ونوّر دربك","يسّر الله لك كل عسير","رضي الله عنك في الدارين","كتب الله لك السعادة في الدارين"],
+ duaJamila:["حفظكم الله من كل سوء","بارك الله في أيامكم","أسعد الله قلوبكم في الدارين","رزقكم الله العافية الدائمة","فتح الله لكم أبواب الرزق","جبر الله خواطركم ورضّاكم","شرح الله صدوركم ونوّر دروبكم","يسّر الله لكم كل عسير","رضي الله عنكم في الدارين","كتب الله لكم السعادة في الدارين"],
+ tahnia:["دامت أفراحكم عامرة","أسعد الله قلوبكم","بارك الله لكم في أيامكم","جعله الله بداية خير لكم","أعاده الله عليكم بالخير","حفظكم الله من كل شر","أتمنى لكم الصحة والعافية","وفقكم الله في كل خطوة","ابتسامتكم أجمل ما في الدنيا","كل عام وأنتم إلى الله أقرب"],
+ hadith:["بارك الله فيكم جميعاً","جعله الله في ميزان حسناتكم","نفعنا الله وإياكم به","حفظكم الله من كل شر","أسعد الله قلوبكم","رزقكم الله الصحة والعافية","فتح الله لكم أبواب الخير","شرح الله صدوركم","رضي الله عنكم وأرضاكم","جمعنا الله دائماً على الخير"],
+ hikma:["خلوها نصب أعينكم يا أحبابي","وفقكم الله لكل خير","شدوا حيلكم وربنا معاكم","حفظكم الله من كل شر","أسعد الله قلوبكم","بارك الله في أعماركم","فتح الله لكم أبواب الخير","شرح الله صدوركم","رضي الله عنكم وأرضاكم","جمعنا الله دائماً على الخير"],
+ amthal:["والحكمة لمن يعمل بها","خلوه في بالكم دائماً","ربنا يوفقكم في كل خطوة","حفظكم الله من كل شر","أسعد الله قلوبكم","بارك الله في أعماركم","فتح الله لكم أبواب الخير","شرح الله صدوركم","رضي الله عنكم وأرضاكم","جمعنا الله دائماً على الخير"],
+ fukaha:["ربنا يفرح قلوبكم دائماً","ابتسموا فالدنيا جميلة","ضحكتكم نور البيت","حفظكم الله من كل شر","أسعد الله قلوبكم","بارك الله في أعماركم","فتح الله لكم أبواب الخير","شرح الله صدوركم","رضي الله عنكم وأرضاكم","جمعنا الله دائماً على الخير"],
+ fawazir:["مين يعرف الحل؟","الحل عندي، خمنوا","جاوبوني هنا يا أذكياء","فكروا وخمنوا يا أحبابي","مين الشاطر اللي يعرف؟","يلا نشغل مخنا سوا","تحدي الذكاء لكم","اسمعوا الفزورة وفكروا","مين يقدر يحل دي؟","خمنوا وجاوبوني هنا"],
+ manasabat:["أعاده الله عليكم بالخير واليمن والبركات","جعله الله بداية خير وسعادة لكم","بارك الله لكم فيه وحفظكم من كل شر","تقبل الله منكم صالح الأعمال","أتمنى لكم فيه الصحة والعافية وراحة البال","جعله الله عام فرح ونجاح وتوفيق لكم","أسعد الله قلوبكم وحقق لكم ما تتمنون","دامت أفراحكم عامرة وبيوتكم مليئة بالنور","كل عام وأنتم إلى الله أقرب","أطيب الأمنيات لكم ولأهليكم جميعاً"]};
+var STICKER_CLOSE2=["حفظكم الله لي يا أحبابي","بارك الله فيكم وفي أهليكم","أسعد الله أيامكم كلها","رزقكم الله راحة البال","فتح الله لكم أبواب فضله","جبر الله خواطركم دائماً","شرح الله صدوركم بالإيمان","يسّر الله أموركم كلها","رضي الله عنكم وأرضاكم دائماً","كتب الله لكم جنات النعيم"];
 function stickerSuffix(secKey,owner,j,variant){
-  var sign=stickerSign(secKey,owner),name=member(owner).name;
-  var list=variant?[" 🌺"," "+sign+" 🌸"," بكل محبة 💚"," "+sign+" بكل محبة",
-      " يا أحباب قلبي 🌷"," تقبل الله منا ومنكم 🤲"," — "+name,
-      " دائماً وأبداً 🌼"," أسعد الله قلوبكم ✨"," — محبكم دائماً "+name]
-    :[""," 🌸"," "+sign," دائماً 🌿"," "+sign+" دائماً"," يا أغلى الناس 🌹",
-      " حفظكم الله 🤲"," — محبكم "+name," في كل وقت وحين ✨",
+  var list=variant?[" 🌺"," 🌸"," بكل محبة 💚"," بكل محبة",
+      " يا أحباب قلبي 🌷"," تقبل الله منا ومنكم 🤲"," 🌷",
+      " دائماً وأبداً 🌼"," أسعد الله قلوبكم ✨"," دائماً 🌼"]
+    :[""," 🌸"," 🌹"," دائماً 🌿"," دائماً"," يا أغلى الناس 🌹",
+      " حفظكم الله 🤲"," 🌼"," في كل وقت وحين ✨",
       " آمين يا رب العالمين 🤲"];
   return list[j%list.length]}
 function stickerCore(secKey,k){
@@ -853,7 +849,7 @@ function stickerCore(secKey,k){
   if(secKey==="duaJamila")return{text:JAMILA_MAIN[k%60]+"، "+JAMILA_WISH[Math.floor(k/60)%25]};
   if(secKey==="tahnia")return{text:TAH_OPEN[k%10]+" "+TAH_WISH[Math.floor(k/10)%20]};
   if(secKey==="hadith"){a=HADITHS[k%50];
-    return{text:"«"+a[0]+"» — "+["بارك الله فيكم جميعاً",
+    return{text:"«"+a[0]+"» ﷺ — "+["بارك الله فيكم جميعاً",
       "جعله الله في ميزان حسناتكم","نفعنا الله وإياكم به"][Math.floor(k/50)%3],
       source:a[1]}}
   if(secKey==="hikma")return{text:HIKMA[k%50]+" — "+["خلوها نصب أعينكم يا أحبابي",
@@ -869,16 +865,20 @@ function stickerCore(secKey,k){
     MAN_OCC[Math.floor(k/5)%20])+"، "+MAN_WISH[Math.floor(k/100)%10]};
   return{text:JAMILA_MAIN[k%60]}}
 function stickerText(secKey,idx,owner,oi){
-  /* the picture phrases themselves first, signed by the sender */
+  /* the picture phrases themselves first, some signed some not */
   if(secKey==="duaJamila"&&idx<13)
-    return{text:JAMILA_MAIN[idx]+" "+stickerSign(secKey,owner)};
+    return{text:JAMILA_MAIN[idx]+"، "+ownerClose(owner,idx%10)+
+      bottomSign(owner,idx)};
   var variant=(secKey==="duaJamila"&&idx>=1000)?1:0;
   var idx2=idx>=1000?idx-1000:idx;
   var n=idx2*15+(oi%15);
-  var pre=(variant?STICKER_PRE2:(STICKER_PRE[secKey]||STICKER_PRE.duaJamila))[n%10];
+  var close=(variant?STICKER_CLOSE2:(STICKER_CLOSE[secKey]||STICKER_CLOSE.duaJamila))[n%10]+
+    "، "+ownerClose(owner,n%10);
   var core=stickerCore(secKey,Math.floor(n/100));
-  return{text:pre+" "+core.text+
-    stickerSuffix(secKey,owner,Math.floor(n/10)%10,variant),
+  var sep=/[؟?]$/.test(core.text)?" ":"، ";
+  return{text:core.text+sep+close+
+    stickerSuffix(secKey,owner,Math.floor(n/10)%10,variant)+
+    bottomSign(owner,idx),
     source:core.source||"",answer:core.answer||""}}
 /* ===== v15: +1000 fully-transparent emoji +1000 glass models in
    EVERY picker section (idx 2000..2999 transparent, 3000..3999
@@ -888,19 +888,21 @@ function stickerText(secKey,idx,owner,oi){
    mark (🫧 transparent / 💎 glass) keeps every new text different
    from every older model and from the other design. */
 function emojiSuffix(secKey,owner,j,glass){
-  var sign=stickerSign(secKey,owner),name=member(owner).name;
   var mark=glass?" 💎":" 🫧";
-  var list=[""," "+sign," دائماً"," "+sign+" دائماً"," يا أغلى الناس",
-    " حفظكم الله"," — محبكم "+name," في كل وقت وحين",
+  var list=[""," 🌸"," دائماً"," 🌹"," يا أغلى الناس",
+    " حفظكم الله"," 🌼"," في كل وقت وحين",
     " آمين يا رب العالمين"," بكل محبة"];
   return list[j%list.length]+mark}
 function emojiText(secKey,idx,owner,oi,glass){
   var local=idx-(glass?3000:2000);
   var n=local*15+(oi%15);
-  var pre=(STICKER_PRE[secKey]||STICKER_PRE.duaJamila)[n%10];
+  var close=(STICKER_CLOSE[secKey]||STICKER_CLOSE.duaJamila)[n%10]+
+    "، "+ownerClose(owner,n%10);
   var core=stickerCore(secKey,Math.floor(n/100));
-  return{text:pre+" "+core.text+
-    emojiSuffix(secKey,owner,Math.floor(n/10)%10,glass),
+  var sep=/[؟?]$/.test(core.text)?" ":"، ";
+  return{text:core.text+sep+close+
+    emojiSuffix(secKey,owner,Math.floor(n/10)%10,glass)+
+    bottomSign(owner,idx),
     source:core.source||"",answer:core.answer||""}}
 /* ===== v16 «تهنئة شفاف»: 1000 fully-transparent greeting emoji
    in this section alone. Greeting (morning/evening/Friday/Eid/
@@ -926,30 +928,41 @@ var SHAFAF_WISH=["جعله الله بداية خير وسعادة لكم",
 "وفقكم الله في كل خطوة وجعل النجاح حليفكم",
 "ابتسامتكم أجمل ما في الدنيا، لا تغيب عن وجوهكم",
 "حفظكم الله لي يا أغلى الناس"];
+var SHAFAF_CLOSE=["دامت أفراحكم عامرة","أسعد الله قلوبكم دائماً",
+"بارك الله لكم في أيامكم","جعله الله بداية خير وسعادة لكم",
+"أعاده الله عليكم بالخير واليمن والبركات","حفظكم الله من كل شر",
+"أتمنى لكم الصحة والعافية وراحة البال","وفقكم الله في كل خطوة",
+"ابتسامتكم أجمل ما في الدنيا","كل عام وأنتم إلى الله أقرب"];
 function tahniaShafafText(owner,idx,oi){
-  var name=member(owner).name;
-  var pre=owner==="adel"
-    ?["تهنئة من أبيكم:","يا أبنائي الأحباب:","من قلب أبيكم إليكم:",
-      "تهنئة شفافة من بابا:","يا نور عيني:","من أبيكم المحب لكم:",
-      "أهديكم أجمل التهاني:","يا أغلى ما في الدنيا:",
-      "تهنئة من القلب لكم:","أبنائي الغاليين:"]
-    :["تهنئة من القلب:","من "+name+" إليكم:","أهديكم أجمل التهاني:",
-      "يا أغلى الناس:","تهنئة شفافة لكم:","من قلبي إليكم:",
-      "أجمل الأمنيات لكم:","يا أحباب قلبي:","أبعث لكم محبتي:",
-      "أطيب التهاني من "+name+":"];
-  var sign=owner==="adel"?"— أبوكم الغالي":senderSign(owner);
-  var sign2=owner==="adel"?"— أبوكم الحبيب":senderSign(owner);
-  var suf=[" 🫧"," "+sign+" 🫧"," بكل محبة 💚"," "+sign2+" 🫧",
-    " يا أحباب قلبي 🌷"," "+sign+" بكل محبة"," دائماً وأبداً ✨",
-    " — "+name+" 🫧"," أسعد الله قلوبكم 🌼"," 🫧✨"];
+  var suf=[" 🫧"," 🌸"," بكل محبة 💚"," 🌹",
+    " يا أحباب قلبي 🌷"," بكل محبة"," دائماً وأبداً ✨",
+    " 🌼"," أسعد الله قلوبكم 🌼"," 🫧✨"];
   var n=idx*15+(oi%15);
   var core=Math.floor(n/100);
-  return pre[n%10]+" "+SHAFAF_GREET[core%15]+"، "+
-    SHAFAF_WISH[Math.floor(core/15)%10]+
-    suf[Math.floor(n/10)%10]}
+  return SHAFAF_GREET[core%15]+"، "+
+    SHAFAF_WISH[Math.floor(core/15)%10]+"، "+SHAFAF_CLOSE[n%10]+
+    suf[Math.floor(n/10)%10]+bottomSign(owner,idx)}
+var FRIEND_GREET=["السلام عليكم ورحمة الله وبركاته","صباح الخير والسعادة يا صديقي",
+"مساء النور والسرور يا صديقي","طابت جمعتكم بذكر الله","جمعة مباركة عليك يا صديقي",
+"كل عام وأنت بخير يا صديقي","عيدك مبارك، تقبل الله منا ومنك","أتمنى لك يوماً طيباً سعيداً",
+"أتمنى لك حياة سعيدة مليئة بالفرح","حفظك الله يا صديقي من كل شر",
+"بارك الله فيك وفي أهلك","أسعد الله قلبك دائماً","رزقك الله الصحة والعافية",
+"وفقك الله في كل خطوة","جزاك الله خيراً على صحبتك الطيبة","أدام الله مودتنا في الخير",
+"نور الله قلبك ودربك","شرح الله صدرك ويسّر أمرك","جبر الله خاطرك ورضّاك",
+"ألف مبروك، تستحق كل خير يا صديقي"];
+var FRIEND_WISH=["وجعله الله بداية خير وسعادة لك","وأعاده الله عليك بالخير واليمن والبركات",
+"وبارك الله لك فيه وحفظك من كل سوء","وأسعد الله قلبك وحقق لك ما تتمنى",
+"ودامت أيامك عامرة بالنور والسرور","وكل عام وأنت إلى الله أقرب",
+"ورزقك الله راحة البال وطمأنينة القلب","وجعل الله النجاح حليفك في كل خطوة",
+"وابتسامتك لا تغيب عن وجهك أبداً","وحفظك الله لي صديقاً وفياً"];
+var FRIEND_CLOSE=["يا أغلى صديق","يا صديقي العزيز","دائماً وأبداً بإذن الله",
+"في كل وقت وحين","حفظك الله ورعاك"];
+function friendsText(idx){
+  return FRIEND_GREET[idx%20]+"، "+FRIEND_WISH[Math.floor(idx/20)%10]+
+    "، "+FRIEND_CLOSE[Math.floor(idx/200)%5]}
 function readyMakeCard(secKey,idx,owner,legacy){
   var sec=readySection(secKey);
-  if(!sec||idx<0||idx>=4000||((secKey==="dua"||secKey==="tahniaShafaf")&&idx>=1000))return null;
+  if(!sec||idx<0||idx>=4000||((secKey==="dua"||secKey==="tahniaShafaf"||secKey==="friends")&&idx>=1000))return null;
   owner=isMember(owner)?owner:(isMember(me)?me:"adel");
   var oi=MEMBERS.map(function(x){return x.id}).indexOf(owner);
   var bidx=(idx+oi*137)%1000; /* each member cycles the pools differently */
@@ -958,15 +971,18 @@ function readyMakeCard(secKey,idx,owner,legacy){
      «أدعية جميلة») are sticker-style; the first 1000 stay exactly
      as they were so sent cards never change */
   var sticker=!legacy&&secKey!=="dua"&&secKey!=="tahniaShafaf"&&idx<2000&&
-    (secKey==="duaJamila"||idx>=1000);
+    (secKey==="duaJamila"||idx>=1000||(secKey==="friends"&&idx%4===3));
   /* v16: transparent emoji only in «تهنئة شفاف» (idx 0..999);
      idx 2000..2999 in other sections renders ONLY so transparent
      models already sent from v15 keep their exact look — the
      picker no longer lists them outside «تهنئة شفاف» */
   var emoji=!legacy&&secKey!=="dua"&&
-    (secKey==="tahniaShafaf"||(idx>=2000&&idx<3000));
-  var glass=!legacy&&secKey!=="dua"&&secKey!=="tahniaShafaf"&&idx>=3000;
-  if(secKey==="tahniaShafaf"&&!legacy){text=tahniaShafafText(owner,idx,oi)}
+    (secKey==="tahniaShafaf"||(secKey==="friends"&&idx%4===1)||
+     (secKey!=="friends"&&idx>=2000&&idx<3000));
+  var glass=!legacy&&secKey!=="dua"&&secKey!=="tahniaShafaf"&&
+    (idx>=3000||(secKey==="friends"&&idx%4===2));
+  if(secKey==="friends"&&!legacy){text=friendsText(idx)}
+  else if(secKey==="tahniaShafaf"&&!legacy){text=tahniaShafafText(owner,idx,oi)}
   else if(emoji||glass){var em=emojiText(secKey,idx,owner,oi,glass);
     text=em.text;source=em.source||"";answer=em.answer||""}
   else if(sticker){var st=stickerText(secKey,idx,owner,oi);
@@ -984,24 +1000,23 @@ function readyMakeCard(secKey,idx,owner,legacy){
     else if(secKey==="manasabat"){p=pick3(MAN_OCC,MAN_WISH,MAN_TPL,bidx);
       text=MAN_TPL[p[2]].replace("{o}",MAN_OCC[p[0]])+"، "+MAN_WISH[p[1]]}
     else if(secKey==="hadith"){p=pick3(HADITHS,HADITH_INTRO,HADITH_CLOSE,bidx);
-      text=HADITH_INTRO[p[1]]+" «"+HADITHS[p[0]][0]+"» — "+HADITH_CLOSE[p[2]];
+      text="«"+HADITHS[p[0]][0]+"» ﷺ — "+HADITH_CLOSE[p[2]]+"، "+ownerClose(owner,p[1]);
       source=HADITHS[p[0]][1]}
     else if(secKey==="hikma"){p=pick3(HIKMA,HIKMA_INTRO,HIKMA_CLOSE,bidx);
-      text=HIKMA_INTRO[p[1]]+" "+HIKMA[p[0]]+" — "+HIKMA_CLOSE[p[2]]}
+      text=HIKMA[p[0]]+" — "+HIKMA_CLOSE[p[2]]+"، "+ownerClose(owner,p[1])}
     else if(secKey==="amthal"){p=pick3(AMTHAL,AMTHAL_INTRO,AMTHAL_CLOSE,bidx);
-      text=AMTHAL_INTRO[p[1]]+" "+AMTHAL[p[0]]+" — "+AMTHAL_CLOSE[p[2]]}
+      text=AMTHAL[p[0]]+" — "+AMTHAL_CLOSE[p[2]]+"، "+ownerClose(owner,p[1])}
     else if(secKey==="fukaha"){p=pick3(FUKAHA,FUKAHA_INTRO,FUKAHA_CLOSE,bidx);
-      text=FUKAHA_INTRO[p[1]]+" "+FUKAHA[p[0]]+" "+FUKAHA_CLOSE[p[2]]}
+      text=FUKAHA[p[0]]+" "+FUKAHA_CLOSE[p[2]]+"، "+ownerClose(owner,p[1])}
     else if(secKey==="fawazir"){p=pick3(FAWAZIR,FAWAZIR_INTRO,FAWAZIR_CLOSE,bidx);
-      text=FAWAZIR_INTRO[p[1]]+" "+FAWAZIR[p[0]][0]+" "+FAWAZIR_CLOSE[p[2]];
+      text=FAWAZIR[p[0]][0]+" "+FAWAZIR_CLOSE[p[2]]+"، "+ownerClose(owner,p[1]);
       answer=FAWAZIR[p[0]][1]}
-    var intros=MEMBER_INTRO[owner]||
-      ["من "+member(owner).name+" إلى عائلتي:","أهديكم أنا "+member(owner).name+":",
-       "يا أغلى الناس، من "+member(owner).name+":"];
-    text=intros[(idx+oi)%intros.length]+" "+text}
+    if(secKey==="tahnia"||secKey==="manasabat")
+      text=text+"، "+ownerClose(owner,(idx+oi)%10);
+    text=text+bottomSign(owner,idx+oi)}
   var pal=sec.pals[(idx*7+oi*3+secKey.length)%sec.pals.length];
   var gold=(idx+oi)%4===0;
-  var card={id:(legacy?"rc9:":secKey==="tahniaShafaf"?"rc16:":(emoji||glass)?"rc15:":sticker?"rc14:":"rc13:")+owner+":"+secKey+":"+idx,
+  var card={id:(legacy?"rc9:":secKey==="friends"?"rc17:":secKey==="tahniaShafaf"?"rc16:":(emoji||glass)?"rc15:":sticker?"rc14:":"rc13:")+owner+":"+secKey+":"+idx,
     owner:owner,sec:secKey,cat:sec.name,
     idx:idx,text:text,answer:answer,source:source,gold:gold,
     font:READY_FONTS[(idx+oi)%3],
@@ -1038,12 +1053,14 @@ function readySectionCards(secKey,owner){
      section 3000 = 2000 before + 1000 glass (kept at idx 3000..3999
      so glass models keep their exact text/id); the v15 transparent
      1000 per section are gone from the picker */
-  var count=(secKey==="dua"||secKey==="tahniaShafaf")?1000:3000;
+  var count=(secKey==="dua"||secKey==="tahniaShafaf"||secKey==="friends")?1000:3000;
   var list=[];for(var i=0;i<count;i++)
-    list.push(readyMakeCard(secKey,secKey!=="dua"&&secKey!=="tahniaShafaf"&&i>=2000?i+1000:i,owner));
+    list.push(readyMakeCard(secKey,secKey!=="dua"&&secKey!=="tahniaShafaf"&&secKey!=="friends"&&i>=2000?i+1000:i,owner));
   READY_CACHE[key]=list;return list}
 function readyCardById(id){
   if(!id)return null;
+  if(id.indexOf("rc17:")===0){var p17=id.split(":");
+    return readyMakeCard(p17[2],parseInt(p17[3],10),p17[1])}
   if(id.indexOf("rc16:")===0){var p16=id.split(":");
     return readyMakeCard(p16[2],parseInt(p16[3],10),p16[1])}
   if(id.indexOf("rc15:")===0){var p15=id.split(":");
@@ -1390,9 +1407,9 @@ function startNet(){if(started||!me)return;started=true;
   BROKERS.forEach(function(b,i){connectBroker(b,i)});
   window.addEventListener("online",function(){restartNet()});
   document.addEventListener("visibilitychange",function(){
-    if(document.hidden){publishPresence(false)}
+    if(document.hidden){publishPresence(false);updateAppBadge()}
     else{publishPresence(true);flushOutbox();requestSync();updateAppBadge()}});
-  window.addEventListener("pagehide",function(){publishPresence(false)});
+  window.addEventListener("pagehide",function(){publishPresence(false);updateAppBadge()});
   window.addEventListener("beforeunload",function(){publishPresence(false)});
   setInterval(function(){flushOutbox()},45000);
 }
@@ -1572,18 +1589,48 @@ function notifySoundOn(){return lsGet("famNotifySound")!=="0"}
 function notifyVibrateOn(){return lsGet("famNotifyVibrate")!=="0"}
 function notifyToneName(){var t=lsGet("famNotifyTone");return (t==="soft"||t==="clear")?t:"family"}
 function totalUnread(){var n=0;allConvs().forEach(function(c){n+=unreadOf(c)});return n}
+function applyBadgeCount(n){
+  try{lsSet("famBadgeCount",String(Math.max(0,n)))}catch(e){}
+  try{
+    if(navigator.setAppBadge){
+      var p=n>0?navigator.setAppBadge(n):
+        (navigator.clearAppBadge?navigator.clearAppBadge():null);
+      if(p&&p.catch)p.catch(function(){})}
+  }catch(e){}
+  try{
+    if(navigator.serviceWorker){
+      if(navigator.serviceWorker.controller)
+        navigator.serviceWorker.controller.postMessage({type:"badge",count:n});
+      if(navigator.serviceWorker.ready)
+        navigator.serviceWorker.ready.then(function(reg){
+          if(reg&&reg.active)reg.active.postMessage({type:"badge",count:n});
+          if(reg&&reg.showNotification&&n>0&&document.hidden){
+            /* the notification itself carries the number so the
+               launcher/home-screen icon shows the red badge */
+          }}).catch(function(){})}
+  }catch(e){}}
 function updateAppBadge(){try{var n=totalUnread();
   if(n===0){lastUnreadSender="";lsSet("famLastSender","")}
-  if(navigator.setAppBadge){if(n>0)navigator.setAppBadge(n);else if(navigator.clearAppBadge)navigator.clearAppBadge()}
-  /* Android: red badge on the app icon + small sender name (بابا/حنين/آلاء)
-     in its notification, even while the app is closed/background. */
+  applyBadgeCount(n);
+  /* Android: red numbered badge on the closed icon + sender name */
   if(window.Android&&Android.setUnreadBadge)
     Android.setUnreadBadge(n,lastUnreadSender?shortName(lastUnreadSender):"");
-  /* Browser/PWA (iPhone Mohamed + Hanin tablet): red number on the
-     home-screen icon via the page badge API + service worker. */
-  try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)
-    navigator.serviceWorker.controller.postMessage({type:"badge",count:n})}catch(e){}
 }catch(e){}}
+function testAppBadge(){
+  applyBadgeCount(3);
+  if(window.Android&&Android.setUnreadBadge)
+    Android.setUnreadBadge(3,shortName(me)||"بابا");
+  showWebNotification("🔴 اختبار الشارة","ظهر رقم ٣ على الأيقونة؟ افتح التطبيق فيختفي","family");
+  toast("🔴 وضعت رقم ٣ على الأيقونة للاختبار — أغلق التطبيق وانظر إليها، ثم افتحه فيختفي",7000);
+  setTimeout(updateAppBadge,20000)}
+var deferredInstall=null;
+try{window.addEventListener("beforeinstallprompt",function(e){
+  e.preventDefault();deferredInstall=e})}catch(e){}
+function installFamilyApp(){
+  if(deferredInstall){deferredInstall.prompt();
+    if(deferredInstall.userChoice)deferredInstall.userChoice.then(function(){
+      deferredInstall=null});return}
+  toast("من قائمة المتصفح ⋮ اختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق»، ثم افتح عائلة عادل من أيقونتها واسمح بالإشعارات",9000)}
 function toneNote(freq,at,dur,vol){try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   audioCtx=audioCtx||new AC();if(audioCtx.state==="suspended")audioCtx.resume();
   var t0=audioCtx.currentTime+at;
@@ -1820,7 +1867,7 @@ function showAttachMenu(){
    '<button class="pick" onclick="pickFiles(\'application/pdf,.epub,.mobi,.doc,.docx,.txt\',\'\')">📚 كتاب أو ملف PDF</button>'+
    '<button class="pick" onclick="pickFiles(\'audio/*\',\'\')">🎵 صوت من الجهاز أو تسجيل خارجي</button>'+
    '<button class="pick" onclick="pickFiles(\'*/*\',\'\')">📁 أي ملف من الجهاز</button>'+
-   '<button class="pick" onclick="showReadyCards(true)">🎁 رسائل جاهزة خاصة بك — ٩٠٠٠ نموذج مختلفة عن باقي العائلة</button>'+
+   '<button class="pick" onclick="showReadyCards(true)">🎁 رسائل جاهزة خاصة بك — نماذج مختلفة عن باقي العائلة</button>'+
    '<button class="bigbtn gray" onclick="closeMenu()">إلغاء</button>';
   $("menuCard").innerHTML=h;$("menuModal").style.display="flex";
   menuLayer="attach";navPush("attach")}
@@ -2021,9 +2068,9 @@ function readyCardHtml(card,opts){
     (emoji||glass?"":'<div class="readySym">'+card.sym+"</div>")+
     '<div class="'+cls+" "+(card.font||"f-naskh")+'">'+
     (coloured?stickerTextHtml(card):esc(card.text))+"</div>";
+  /* v17: no section name written on the message itself; only the
+     hadith source stays under a hadith */
   if(card.source)h+='<div class="readyCat">'+esc(card.source)+"</div>";
-  else if(!emoji)h+='<div class="readyCat">'+
-    esc(glass?"🫧 زجاجي — "+card.cat:card.cat)+"</div>";
   if(card.answer){
     if(opts.mine)h+='<div class="readyAns">🔑 الحل (لك وحدك): '+esc(card.answer)+
       (opts.msgId?' <button onclick="revealRiddle(\''+opts.msgId+'\')">📤 أرسل الحل</button>':"")+"</div>";
@@ -2055,15 +2102,23 @@ function renderReadyCards(){
       (c.source&&c.source.indexOf(q)>=0)}):pool;
   readyShown=0;
   $("readyGrid").innerHTML="";
+  var totalModels=mySecs.reduce(function(a,x){
+    return a+((x.key==="tahniaShafaf"||x.key==="friends")?1000:3000)},0);
   $("readyCount").textContent=(readyCat==="الكل"?
-    arDigits(1000+(mySecs.length-1)*3000)+" نموذج خاصة بـ"+member(me).name+
-    " — قسم «تهنئة شفاف» رقم ٣ فيه ١٠٠٠ إيموجي شفاف تماماً لوحده، و٣٠٠٠ في كل قسم آخر منها ١٠٠٠ زجاجي و١٠٠٠ ملصقات، مختلفة عن باقي العائلة":
+    arDigits(totalModels)+" نموذج خاصة بـ"+member(me).name+
+    " — قسم «تهنئة شفاف» رقم ٣ فيه ١٠٠٠ إيموجي شفاف تماماً لوحده"+
+    (me==="adel"?"، وقسم «رسائل لأصدقائي» رقم ٤ فيه ١٠٠٠ رسالة لأصدقائك بلا توقيع":"")+
+    "، و٣٠٠٠ في كل قسم آخر منها ١٠٠٠ زجاجي و١٠٠٠ ملصقات، مختلفة عن باقي العائلة":
     readyCat==="تهنئة شفاف"?
     "١٠٠٠ إيموجي شفاف تماماً في قسم «تهنئة شفاف» خاصة بـ"+member(me).name+
     " — ليس خلفه شيء، والورد بعيد عن الكلام":
+    readyCat==="رسائل لأصدقائي"?
+    "١٠٠٠ رسالة لأصدقائك بلا توقيع في قسم «رسائل لأصدقائي»"+
+    " — اضغط النموذج فيُرسل هنا، أو زر واتساب فيُشارك بلا توقيع":
     "٣٠٠٠ نموذج في قسم "+readyCat+" خاصة بـ"+member(me).name+
     " — منها ١٠٠٠ زجاجي و١٠٠٠ ملصقات")+
-    (q?" — وجدنا "+readyList.length:"")+" — اضغط أي نموذج فيُرسل فوراً";
+    (q?" — وجدنا "+readyList.length:"")+
+    " — اضغط أي نموذج فيُرسل فوراً، وزر «واتساب» يشاركه بلا توقيع";
   readyMore()}
 function readyMore(){
   var grid=$("readyGrid");if(!grid)return;
@@ -2072,8 +2127,10 @@ function readyMore(){
   var next=readyList.slice(readyShown,readyShown+READY_BATCH);
   readyShown+=next.length;
   var h=next.map(function(c){
-    return '<button class="readyPick" onclick="sendReadyCard(\''+c.id+'\')">'+
-      readyCardHtml(c,{mine:true})+"</button>"}).join("");
+    return '<div class="readyPickWrap"><button class="readyPick" onclick="sendReadyCard(\''+c.id+'\')">'+
+      readyCardHtml(c,{mine:true})+"</button>"+
+      '<button class="readyShare" title="مشاركة إلى الواتساب بلا توقيع" '+
+      'onclick="shareReadyCard(\''+c.id+'\',event)">واتساب ↗</button></div>'}).join("");
   if(readyShown<readyList.length)
     h+='<button class="readyMore" id="readyMoreBtn" onclick="readyMore()">⬇️ عرض المزيد ('+
       (readyList.length-readyShown)+' نموذجاً باقياً)</button>';
@@ -2081,6 +2138,129 @@ function readyMore(){
 function readyScroll(el){
   if(el.scrollTop+el.clientHeight>=el.scrollHeight-700&&
      readyShown<readyList.length)readyMore()}
+
+/* ===== v17: share a ready message to WhatsApp WITHOUT the bottom
+   signature/name (Adel's rule for himself and his children alike).
+   The picture keeps the model design, drawn without signature,
+   title or section name; text is the fallback everywhere. */
+function stripSignature(text,owner){
+  var t=String(text||"");
+  var lines=t.split("\n");
+  if(lines.length>1&&/^—\s/.test(lines[lines.length-1]))
+    t=lines.slice(0,-1).join("\n");
+  var names=[];
+  if(owner){names=signOptions(owner).concat([member(owner).name])}
+  names.forEach(function(nm){
+    if(!nm)return;
+    var esc2=nm.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+    t=t.replace(new RegExp("\\s*—\\s*"+esc2+"\\s*$"),"")});
+  t=t.replace(/\s*—\s*(أبيكم|أبوكم|أبوك|بابا عادل|أخوك|أختك|ابنك|ابنتك|محبكم|البشمهندس|البشمهندسة|الدكتورة|حنين)[^—\n]*$/,"");
+  return t.trim()}
+function shareTextForCard(card){
+  return stripSignature(card?card.text:"",card?card.owner:"")}
+function drawShareImage(card){
+  try{
+    if(typeof document==="undefined"||!document.createElement)return null;
+    var cv=document.createElement("canvas");cv.width=1080;cv.height=1080;
+    var x=cv.getContext&&cv.getContext("2d");if(!x)return null;
+    var emoji=card.style==="emoji",glass=card.style==="glass",
+        sticker=card.style==="sticker";
+    function rgb(a,al){return "rgba("+a[0]+","+a[1]+","+a[2]+","+(al==null?1:al)+")"}
+    if(!emoji){
+      var g=x.createLinearGradient(0,0,1080,1080);
+      g.addColorStop(0,rgb(card.rgb1||[255,248,225],glass?0.55:1));
+      g.addColorStop(1,rgb(card.rgb2||[255,224,178],glass?0.75:1));
+      x.fillStyle=g;
+      if(x.roundRect){x.beginPath();x.roundRect(24,24,1032,1032,90);x.fill()}
+      else x.fillRect(24,24,1032,1032);
+      x.strokeStyle="rgba(212,160,32,.9)";x.lineWidth=10;
+      if(x.roundRect){x.beginPath();x.roundRect(40,40,1000,1000,76);x.stroke()}
+      if(glass){var sh=x.createLinearGradient(0,0,1080,1080);
+        sh.addColorStop(0,"rgba(255,255,255,.65)");
+        sh.addColorStop(0.45,"rgba(255,255,255,0)");
+        sh.addColorStop(1,"rgba(255,255,255,.25)");
+        x.fillStyle=sh;x.fillRect(24,24,1032,1032)}
+    }
+    function flower(cx,cy,r,c1){
+      x.fillStyle=c1;
+      for(var a=0;a<6;a++){var t=a*Math.PI/3;
+        x.beginPath();x.arc(cx+Math.cos(t)*r,cy+Math.sin(t)*r,r*0.72,0,7);x.fill()}
+      x.fillStyle="#d4a020";x.beginPath();x.arc(cx,cy,r*0.55,0,7);x.fill()}
+    if(emoji||glass||sticker){
+      flower(70,70,34,"rgba(236,64,122,.9)");flower(1010,70,34,"rgba(244,143,177,.9)");
+      flower(70,1010,34,"rgba(244,143,177,.9)");flower(1010,1010,34,"rgba(216,27,96,.92)")}
+    var text=shareTextForCard(card);
+    var coloured=emoji||glass||sticker;
+    x.textAlign="center";x.textBaseline="middle";x.direction="rtl";
+    var size=text.length>150?44:text.length>85?54:64;
+    x.font="700 "+size+"px 'Traditional Arabic','Amiri','Noto Naskh Arabic',serif";
+    var words=text.split(/\s+/),lines=[],line="";
+    words.forEach(function(w){
+      var trial=line?line+" "+w:w;
+      if(x.measureText(trial).width>820&&line){lines.push(line);line=w}
+      else line=trial});
+    if(line)lines.push(line);
+    var lh=size*1.55,y0=540-(lines.length-1)*lh/2;
+    if(!coloured&&card.sym){x.font="90px serif";x.fillText(card.sym,540,150)}
+    lines.forEach(function(ln,li){
+      var y=y0+li*lh;
+      if(coloured){
+        var ws=ln.split(" "),widths=ws.map(function(w){
+          return x.measureText(w).width});
+        var total=widths.reduce(function(a,b){return a+b},0)+
+          x.measureText(" ").width*(ws.length-1);
+        var cx=540+total/2;
+        ws.forEach(function(w,wi){
+          x.fillStyle=STICKER_WORD_COLORS[(wi+li+(card.tint||0))%
+            STICKER_WORD_COLORS.length];
+          x.shadowColor="rgba(255,255,255,.9)";x.shadowBlur=4;
+          x.fillText(w,cx-widths[wi]/2,y);
+          cx-=widths[wi]+x.measureText(" ").width});
+      }else{
+        x.fillStyle=card.gold?"#4a2c00":"#ffffff";
+        x.shadowColor="rgba(0,0,0,.25)";x.shadowBlur=5;
+        x.fillText(ln,540,y)}});
+    x.shadowBlur=0;
+    if(card.source){x.font="700 36px 'Traditional Arabic',serif";
+      x.fillStyle=coloured?"#5c3a00":"rgba(255,255,255,.92)";
+      x.fillText(card.source,540,980)}
+    return cv.toDataURL?cv.toDataURL("image/png"):null;
+  }catch(e){return null}}
+function shareReadyCard(cardId,ev){
+  if(ev&&ev.stopPropagation)ev.stopPropagation();
+  if(ev&&ev.preventDefault)ev.preventDefault();
+  var card=readyCardById(cardId);if(!card)return;
+  var text=shareTextForCard(card);
+  var img=drawShareImage(card);
+  var b64=img?img.split(",")[1]:"";
+  if(window.Android&&Android.shareWhatsApp){
+    try{Android.shareWhatsApp(b64||"",text);
+      toast("📤 تُفتح المشاركة إلى الواتساب بلا توقيع",4000);return}catch(e){}}
+  function textFallback(){
+    var url="https://wa.me/?text="+encodeURIComponent(text);
+    var opened=null;
+    try{opened=window.open(url,"_blank")}catch(e){}
+    if(!opened){
+      try{navigator.clipboard.writeText(text).then(function(){
+        toast("📋 نُسخت الرسالة بلا توقيع، الصقها في الواتساب",5000)})}
+      catch(e){toast("تعذرت المشاركة هنا",4000)}}
+  }
+  try{
+    if(img&&navigator.share&&typeof File!=="undefined"){
+      var bin=atob(b64),bytes=new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+      var file=new File([bytes],"رسالة-جاهزة.png",{type:"image/png"});
+      if(!navigator.canShare||navigator.canShare({files:[file]})){
+        navigator.share({files:[file],text:text}).catch(function(){});
+        return}}
+    if(navigator.share){
+      navigator.share({text:text}).catch(function(){});return}
+  }catch(e){}
+  textFallback()}
+function shareMsgCard(id){
+  var f=findMsg(id);closeMenu();
+  if(f&&f.m.cardId)shareReadyCard(f.m.cardId,null)}
+
 function sendReadyCard(cardId){
   var card=readyCardById(cardId);if(!card||!curConv)return;
   closeReadyAll();
@@ -2579,6 +2759,8 @@ function msgMenu(ev,id){
   var f=findMsg(id);if(!f)return;
   var mine=f.m.from===me;
   var h="<h2>الرسالة</h2>";
+  if(f.m.kind==="card")
+    h+='<button class="pick" onclick="shareMsgCard(\''+id+'\')">📤 مشاركة إلى الواتساب (بلا توقيع)</button>';
   if(f.m.kind!=="voice")
     h+='<button class="pick" onclick="copyMsg(\''+id+'\')">📋 نسخ الرسالة</button>';
   if(mine)h+='<button class="pick" onclick="delEveryone(\''+id+'\')">🗑️ حذف عند الجميع</button>';
@@ -2637,6 +2819,9 @@ function showNotifySettings(){
    "<p style='font-size:16px;line-height:1.9'>"+esc(notifyPermState())+
    "<br>تصل الرسالة بإشعار عليه <b>شعار عائلة عادل</b> واسم المرسل، والضغط عليه يفتح المحادثة نفسها.</p>"+iosHelp+
    '<button class="bigbtn" onclick="enableNotifications()">🔔 تفعيل الإشعارات وتجربتها</button>'+
+   "<p style='font-size:15px;line-height:1.9'><b>🔴 الرقم الأحمر على الأيقونة المغلقة:</b> حتى يظهر عدد الرسائل على الأيقونة وهي مغلقة: ١) ثبّت «عائلة عادل» على الشاشة الرئيسية (من قائمة المتصفح ⋮: «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق»، وفي الآيفون زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»). ٢) افتحها من أيقونتها على الشاشة الرئيسية لا من داخل المتصفح. ٣) اضغط «تفعيل الإشعارات» هنا واسمح بها. ٤) جرّب زر اختبار الشارة تحت، وأغلق التطبيق وانظر إلى الأيقونة: يظهر رقم أحمر، ويزيد مع كل رسالة، ويختفي عند فتح المحادثة وقراءتها.</p>"+
+   '<button class="pick" onclick="installFamilyApp()">📲 تثبيت عائلة عادل على الشاشة الرئيسية</button>'+
+   '<button class="pick" onclick="testAppBadge()">🔴 اختبار الشارة الحمراء على الأيقونة</button>'+
    '<button class="pick" onclick="toggleNotifySound()">'+(notifySoundOn()?"🔊 صوت النغمة: يعمل":"🔇 صوت النغمة: صامت")+"</button>"+
    '<button class="pick" onclick="toggleNotifyVibrate()">'+(notifyVibrateOn()?"📳 الاهتزاز: يعمل":"📴 الاهتزاز: متوقف")+"</button>"+
    "<p style='font-weight:900;margin:14px 0 4px'>🎵 اختر نغمة الرسائل (اضغط لتسمعها):</p>"+
