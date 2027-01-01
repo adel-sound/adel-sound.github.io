@@ -18,6 +18,10 @@ header .ttl{font-size:20px;font-weight:800;flex:1}
 header .sub{font-size:12px;opacity:.9}
 .hbtn{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:50%;width:42px;height:42px;font-size:20px;cursor:pointer;flex:0 0 auto}
 .hbtn:active{background:rgba(255,255,255,.35)}
+.updbtn{background:#25d366;border:0;color:#fff;border-radius:22px;height:42px;padding:0 16px;font-size:16px;font-weight:800;cursor:pointer;flex:0 0 auto;font-family:inherit;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.updbtn:active{background:#1eb85a}
+.updbtn.new{background:#ff9800;animation:updpulse 1.2s infinite}
+@keyframes updpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
 #main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .conv{display:flex;gap:12px;align-items:center;padding:12px 14px;background:#fff;border-bottom:1px solid #e3e3e3;cursor:pointer}
 .conv:active{background:#f0f0f0}
@@ -126,14 +130,15 @@ header .sub{font-size:12px;opacity:.9}
    with the room key). Calls are WebRTC mesh: media flows directly
    between devices, encrypted by WebRTC (DTLS-SRTP). No phone
    numbers, no accounts; messages live only on the family devices. */
-var APP_VERSION=2;
+var APP_VERSION=4;
+var updNew=false;
 var ROOM="b418e6f3f86433269598700f53771378";
 var MEMBERS=[
   {id:"adel",   name:"بابا عادل", emoji:"👨", color:"#075e54"},
-  {id:"mohamed",name:"محمد",      emoji:"🧑", color:"#1565c0"},
-  {id:"alaa",   name:"آلاء",      emoji:"👧", color:"#ad1457"},
-  {id:"soliman",name:"سليمان",    emoji:"👦", color:"#6a1b9a"},
-  {id:"hanin",  name:"حنين",      emoji:"🌸", color:"#ef6c00"}
+  {id:"mohamed",name:"البشمهندس محمد",   emoji:"🧑", color:"#1565c0"},
+  {id:"alaa",   name:"الدكتورة آلاء",     emoji:"👧", color:"#ad1457"},
+  {id:"soliman",name:"البشمهندس سليمان", emoji:"👦", color:"#6a1b9a"},
+  {id:"hanin",  name:"البشمهندسة حنين",  emoji:"🌸", color:"#ef6c00"}
 ];
 var BROKERS=[
   {name:"EMQX",url:"wss://broker.emqx.io:8084/mqtt"},
@@ -911,6 +916,7 @@ function renderHeader(){
     h.innerHTML='<div style="flex:1"><div class="ttl">👨‍👩‍👧‍👦 عائلة عادل</div>'+
       '<div class="sub">'+(anyConnected()?"🟢 متصل":"🟡 جارٍ الاتصال...")+
       (me?" — أنت "+esc(member(me).name):"")+"</div></div>"+
+      '<button class="updbtn'+(updNew?" new":"")+'" id="updBtn" onclick="checkUpdate(true)" title="تحديث التطبيق">'+(updNew?"🔄 تحديث جديد":"🔄 تحديث")+'</button>'+
       '<button class="hbtn" onclick="showMenu()" title="القائمة">⋮</button>';
   }}
 function lastPreview(conv){var list=msgsOf(conv);if(!list.length)return "لا رسائل بعد — ابدأ الكلام 🌸";
@@ -1012,7 +1018,7 @@ function showMediaHelp(){
   var h="<h2>🎤📷 الميكروفون والكاميرا</h2>"+
    '<p id="mediaTestRes" style="font-size:16px;line-height:1.9">اضغط الزر لاختبار الميكروفون أولاً ثم الكاميرا، كلٌّ وحده.</p>'+
    '<button class="bigbtn" onclick="runMediaTest()">▶️ ابدأ الاختبار الآن</button>'+
-   "<p style='font-size:14px;line-height:1.9;text-align:right'>إذا ظهر أن الميكروفون أو الكاميرا <b>ممنوع</b> على تابلت حنين:<br>"+
+   "<p style='font-size:14px;line-height:1.9;text-align:right'>إذا ظهر أن الميكروفون أو الكاميرا <b>ممنوع</b> على تابلت البشمهندسة حنين:<br>"+
    "1️⃣ في متصفح كروم على التابلت اضغط <b>🔒 القفل</b> بجانب الرابط أعلى الصفحة.<br>"+
    "2️⃣ اضغط <b>الأذونات</b> واجعل <b>الميكروفون: سماح</b> و<b>الكاميرا: سماح</b>.<br>"+
    "3️⃣ أو من كروم: ⋮ ← الإعدادات ← إعدادات المواقع ← الميكروفون والكاميرا ← السماح لهذا الموقع.<br>"+
@@ -1116,13 +1122,15 @@ function autoGrow(){var t=$("txt");t.style.height="auto";
 function checkUpdate(manual){
   if(window.Android&&Android.updateNow){Android.updateNow(manual);return}
   fetch("version.json?x="+Date.now()).then(function(r){return r.json()}).then(function(v){
-    if(v.version>APP_VERSION){$("updbar").style.display="block";
+    if(v.version>APP_VERSION){$("updbar").style.display="block";markUpdBtn();
       if(manual)toast("🔄 يوجد تحديث — اضغط شريط التحديث أعلى الصفحة",6000)}
     else if(manual)toast("✅ التطبيق محدّث لآخر نسخة",4000);
   }).catch(function(){if(manual)toast("تعذر فحص التحديث — تأكد من الإنترنت",5000)})}
-function updateAvailable(){$("updbar").style.display="block"}
+function markUpdBtn(){updNew=true;var b=$("updBtn");if(b){b.className="updbtn new";b.textContent="🔄 تحديث جديد"}}
+function updateAvailable(){$("updbar").style.display="block";markUpdBtn()}
 function updateProgress(p){$("updbar").style.display="block";
-  $("updbar").textContent="⬇️ جارٍ تحميل التحديث "+p+"٪"}
+  $("updbar").textContent="⬇️ جارٍ تحميل التحديث "+p+"٪";
+  var b=$("updBtn");if(b)b.textContent="⬇️ "+p+"٪"}
 function updateUpToDate(){toast("✅ التطبيق محدّث لآخر نسخة",4000)}
 function updateError(){$("updbar").textContent="🔄 يوجد تحديث جديد — اضغط هنا للتحديث";
   toast("تعذر التحديث الآن — حاول مرة أخرى",6000)}
