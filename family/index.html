@@ -20,7 +20,7 @@ header .ttl{font-size:20px;font-weight:800;flex:1}
 header .sub{font-size:12px;opacity:.9}
 .hbtn{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:50%;width:42px;height:42px;font-size:20px;cursor:pointer;flex:0 0 auto}
 .hbtn:active{background:rgba(255,255,255,.35)}
-.updbtn{background:#25d366;border:0;color:#fff;border-radius:22px;height:42px;padding:0 16px;font-size:16px;font-weight:800;cursor:pointer;flex:0 0 auto;font-family:inherit;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.updbtn{background:#1565c0;border:0;color:#fff;border-radius:22px;height:42px;padding:0 16px;font-size:16px;font-weight:800;cursor:pointer;flex:0 0 auto;font-family:inherit;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .updbtn:active{background:#1eb85a}
 .updbtn.new{background:#ff9800;animation:updpulse 1.2s infinite}
 @keyframes updpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
@@ -272,7 +272,7 @@ header .sub{font-size:12px;opacity:.9}
    with the room key). Calls are WebRTC mesh: media flows directly
    between devices, encrypted by WebRTC (DTLS-SRTP). No phone
    numbers, no accounts; messages live only on the family devices. */
-var APP_VERSION=17;
+var APP_VERSION=18;
 var updNew=false;
 var ROOM="b418e6f3f86433269598700f53771378";
 var MEMBERS=[
@@ -2114,11 +2114,11 @@ function renderReadyCards(){
     " — ليس خلفه شيء، والورد بعيد عن الكلام":
     readyCat==="رسائل لأصدقائي"?
     "١٠٠٠ رسالة لأصدقائك بلا توقيع في قسم «رسائل لأصدقائي»"+
-    " — اضغط النموذج فيُرسل هنا، أو زر واتساب فيُشارك بلا توقيع":
+    " — اضغط النموذج فيُرسل هنا، أو زر «مشاركة» فيشارك الصورة فقط بلا توقيع":
     "٣٠٠٠ نموذج في قسم "+readyCat+" خاصة بـ"+member(me).name+
     " — منها ١٠٠٠ زجاجي و١٠٠٠ ملصقات")+
     (q?" — وجدنا "+readyList.length:"")+
-    " — اضغط أي نموذج فيُرسل فوراً، وزر «واتساب» يشاركه بلا توقيع";
+    " — اضغط أي نموذج فيُرسل فوراً، وزر «مشاركة» يشارك الصورة فقط بلا توقيع وبلا نص تحتها";
   readyMore()}
 function readyMore(){
   var grid=$("readyGrid");if(!grid)return;
@@ -2129,8 +2129,8 @@ function readyMore(){
   var h=next.map(function(c){
     return '<div class="readyPickWrap"><button class="readyPick" onclick="sendReadyCard(\''+c.id+'\')">'+
       readyCardHtml(c,{mine:true})+"</button>"+
-      '<button class="readyShare" title="مشاركة إلى الواتساب بلا توقيع" '+
-      'onclick="shareReadyCard(\''+c.id+'\',event)">واتساب ↗</button></div>'}).join("");
+      '<button class="readyShare" title="مشاركة الصورة فقط بلا توقيع" '+
+      'onclick="shareReadyCard(\''+c.id+'\',event)">مشاركة ↗</button></div>'}).join("");
   if(readyShown<readyList.length)
     h+='<button class="readyMore" id="readyMoreBtn" onclick="readyMore()">⬇️ عرض المزيد ('+
       (readyList.length-readyShown)+' نموذجاً باقياً)</button>';
@@ -2139,10 +2139,11 @@ function readyScroll(el){
   if(el.scrollTop+el.clientHeight>=el.scrollHeight-700&&
      readyShown<readyList.length)readyMore()}
 
-/* ===== v17: share a ready message to WhatsApp WITHOUT the bottom
-   signature/name (Adel's rule for himself and his children alike).
-   The picture keeps the model design, drawn without signature,
-   title or section name; text is the fallback everywhere. */
+/* ===== v18: «مشاركة» shares the ready message PICTURE ONLY to any
+   app (WhatsApp, Facebook, ...) through the system share sheet:
+   no accompanying text/caption under it, and the bottom signature/
+   name is removed from the picture itself (Adel's rule for himself
+   and his children alike), no title, no section name. */
 function stripSignature(text,owner){
   var t=String(text||"");
   var lines=t.split("\n");
@@ -2230,33 +2231,29 @@ function shareReadyCard(cardId,ev){
   if(ev&&ev.stopPropagation)ev.stopPropagation();
   if(ev&&ev.preventDefault)ev.preventDefault();
   var card=readyCardById(cardId);if(!card)return;
-  var text=shareTextForCard(card);
   var img=drawShareImage(card);
   var b64=img?img.split(",")[1]:"";
-  if(window.Android&&Android.shareWhatsApp){
-    try{Android.shareWhatsApp(b64||"",text);
-      toast("📤 تُفتح المشاركة إلى الواتساب بلا توقيع",4000);return}catch(e){}}
-  function textFallback(){
-    var url="https://wa.me/?text="+encodeURIComponent(text);
-    var opened=null;
-    try{opened=window.open(url,"_blank")}catch(e){}
-    if(!opened){
-      try{navigator.clipboard.writeText(text).then(function(){
-        toast("📋 نُسخت الرسالة بلا توقيع، الصقها في الواتساب",5000)})}
-      catch(e){toast("تعذرت المشاركة هنا",4000)}}
-  }
+  if(!b64){toast("تعذّر تجهيز الصورة هنا، جرّب مرة أخرى",4000);return}
+  if(window.Android&&Android.shareImage){
+    try{Android.shareImage(b64);
+      toast("📤 اختر أين تشارك الصورة",4000);return}catch(e){}}
+  function downloadImage(){
+    try{
+      var a=document.createElement("a");
+      a.href=img;a.download="رسالة-جاهزة.png";
+      document.body.appendChild(a);a.click();a.remove();
+      toast("⬇️ نُزّلت الصورة بلا توقيع، شاركها من جهازك",5000);
+    }catch(e){toast("تعذرت المشاركة هنا",4000)}}
   try{
-    if(img&&navigator.share&&typeof File!=="undefined"){
+    if(navigator.share&&typeof File!=="undefined"){
       var bin=atob(b64),bytes=new Uint8Array(bin.length);
       for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
       var file=new File([bytes],"رسالة-جاهزة.png",{type:"image/png"});
       if(!navigator.canShare||navigator.canShare({files:[file]})){
-        navigator.share({files:[file],text:text}).catch(function(){});
+        navigator.share({files:[file]}).catch(function(){});
         return}}
-    if(navigator.share){
-      navigator.share({text:text}).catch(function(){});return}
   }catch(e){}
-  textFallback()}
+  downloadImage()}
 function shareMsgCard(id){
   var f=findMsg(id);closeMenu();
   if(f&&f.m.cardId)shareReadyCard(f.m.cardId,null)}
@@ -2760,7 +2757,7 @@ function msgMenu(ev,id){
   var mine=f.m.from===me;
   var h="<h2>الرسالة</h2>";
   if(f.m.kind==="card")
-    h+='<button class="pick" onclick="shareMsgCard(\''+id+'\')">📤 مشاركة إلى الواتساب (بلا توقيع)</button>';
+    h+='<button class="pick" onclick="shareMsgCard(\''+id+'\')">📤 مشاركة (الصورة فقط بلا توقيع)</button>';
   if(f.m.kind!=="voice")
     h+='<button class="pick" onclick="copyMsg(\''+id+'\')">📋 نسخ الرسالة</button>';
   if(mine)h+='<button class="pick" onclick="delEveryone(\''+id+'\')">🗑️ حذف عند الجميع</button>';
