@@ -95,22 +95,48 @@ header .sub{font-size:12px;opacity:.9}
 .fileBtns button.alt{background:#e7f3ef;color:#075e54}
 .attMedia{display:block;width:100%;max-height:430px;object-fit:contain;border-radius:12px;background:#000;margin-bottom:5px}
 .attAudio{width:100%;margin:4px 0}
-.readyCard{position:relative;overflow:hidden;border-radius:18px;aspect-ratio:4/3;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:20px;box-shadow:inset 0 0 0 3px rgba(255,255,255,.35),0 3px 12px rgba(0,0,0,.18)}
-.readyCard:before,.readyCard:after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.18)}
-.readyCard:before{width:150px;height:150px;top:-70px;left:-45px}
-.readyCard:after{width:190px;height:190px;bottom:-105px;right:-55px}
-.readySym{font-size:74px;line-height:1.05;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25));z-index:1}
-.readyTxt{font-size:27px;font-weight:900;line-height:1.55;margin-top:10px;text-shadow:0 2px 7px rgba(0,0,0,.35);z-index:1}
-.readyCat{font-size:13px;font-weight:800;background:rgba(0,0,0,.22);border-radius:14px;padding:3px 11px;margin-top:10px;z-index:1}
-#readyModal .card{max-width:760px;height:92%}
-.readyGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:12px}
-.readyPick{border:0;padding:0;background:none;cursor:pointer;font-family:inherit}
-.readyPick .readySym{font-size:62px}.readyPick .readyTxt{font-size:23px}
-.chips{display:flex;gap:7px;overflow-x:auto;padding:8px 0 3px}
-.chip{flex:0 0 auto;border:2px solid #128c7e;background:#fff;color:#075e54;border-radius:18px;padding:7px 13px;font-weight:800;cursor:pointer;font-family:inherit}
-.chip.sel{background:#128c7e;color:#fff}
-#readySearch{width:100%;border:2px solid #ddd;border-radius:14px;padding:11px 14px;font-size:16px;font-family:inherit;outline:none}
-@media(max-width:560px){#composer{gap:5px;padding:7px}.cbtn{width:44px;height:44px;font-size:20px}#txt{padding:11px 12px}.readyGrid{grid-template-columns:1fr}.readyPick .readySym{font-size:72px}.readyPick .readyTxt{font-size:26px}}
+.bub.cardBub{background:transparent!important;box-shadow:none;padding:2px}
+.readyWrap{filter:drop-shadow(0 6px 14px rgba(0,0,0,.28))}
+.readyCard{position:relative;overflow:hidden;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:16% 13%;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);box-shadow:inset 0 0 0 2px rgba(255,255,255,.65),inset 0 18px 34px rgba(255,255,255,.35),inset 0 -22px 34px rgba(0,0,0,.18)}
+.readyCard:before{content:"✨";position:absolute;top:7%;inset-inline-start:9%;font-size:20px;opacity:.9;animation:readyTwinkle 1.6s ease-in-out infinite alternate}
+.readyCard:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 28% 18%,rgba(255,255,255,.55),rgba(255,255,255,0) 42%),radial-gradient(circle at 82% 88%,rgba(255,255,255,.30),rgba(255,255,255,0) 45%);pointer-events:none}
+@keyframes readyTwinkle{from{opacity:.25;transform:scale(.8) rotate(-8deg)}to{opacity:1;transform:scale(1.15) rotate(8deg)}}
+.sh-circle{border-radius:50%}
+.sh-oval{border-radius:50%;aspect-ratio:4/5}
+.sh-square{border-radius:15%}
+.sh-arch{border-radius:999px 999px 18% 18%}
+.sh-blob{border-radius:58% 42% 55% 45%/55% 48% 52% 45%}
+.sh-heart{clip-path:polygon(50% 100%,6% 62%,0% 38%,8% 16%,26% 6%,42% 12%,50% 24%,58% 12%,74% 6%,92% 16%,100% 38%,94% 62%);padding:20% 17% 24%}
+.sh-triangle{clip-path:polygon(50% 0%,100% 100%,0% 100%);padding:34% 17% 9%}
+.sh-diamond{clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%);padding:24% 22%}
+.sh-hex{clip-path:polygon(25% 0%,75% 0%,100% 50%,75% 100%,25% 100%,0% 50%);padding:15% 17%}
+.sh-star{clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);padding:24% 20%}
+.readySym{font-size:52px;line-height:1.05;filter:drop-shadow(0 4px 8px rgba(0,0,0,.30));z-index:1}
+.readyTxt{font-size:21px;font-weight:900;line-height:1.55;margin-top:7px;text-shadow:0 2px 8px rgba(0,0,0,.55),0 0 14px rgba(0,0,0,.25);z-index:1;max-width:100%}
+.readyTxt.long{font-size:16.5px;line-height:1.5}
+.readyTxt.xlong{font-size:14.5px;line-height:1.45}
+.readyCat{font-size:12.5px;font-weight:800;background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.55);border-radius:14px;padding:2px 11px;margin-top:8px;z-index:1;text-shadow:0 1px 4px rgba(0,0,0,.4)}
+.readyAns{font-size:14px;font-weight:900;background:rgba(0,0,0,.38);border-radius:12px;padding:4px 12px;margin-top:8px;z-index:1;line-height:1.5}
+.readyAns button{border:0;border-radius:10px;background:#25d366;color:#fff;font-weight:900;padding:5px 12px;cursor:pointer;font-family:inherit;font-size:14px}
+#readyModal{padding:8px}
+#readyModal .card.readySheet{max-width:840px;width:100%;height:96%;max-height:96%;padding:0;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(160deg,#fdf6e3,#e0f2f1 45%,#fce4ec)}
+.readyHead{flex:0 0 auto;padding:12px 14px 9px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);box-shadow:0 3px 14px rgba(0,0,0,.16);z-index:3}
+.readyHeadRow{display:flex;align-items:center;gap:10px}
+.readyHeadRow h2{flex:1;margin:0}
+.readyClose{flex:0 0 auto;width:42px;height:42px;border:0;border-radius:50%;background:#e53935;color:#fff;font-size:19px;font-weight:900;cursor:pointer}
+#readyCount{text-align:center;color:#075e54;font-weight:800;font-size:13.5px;margin-top:5px}
+.readyGrid{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:16px;padding:18px 16px 26px;align-content:start}
+.readyPick{border:0;padding:0;background:none;cursor:pointer;font-family:inherit;min-width:0}
+.readyPick:active{transform:scale(.96)}
+.readyPick .readySym{font-size:44px}.readyPick .readyTxt{font-size:18px}
+.readyPick .readyTxt.long{font-size:15px}.readyPick .readyTxt.xlong{font-size:13.5px}
+.readyMore{grid-column:1/-1;border:0;border-radius:14px;background:#128c7e;color:#fff;font-size:17px;font-weight:900;padding:14px;cursor:pointer;font-family:inherit}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:9px 1px 3px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:2px solid #128c7e;background:rgba(255,255,255,.75);color:#075e54;border-radius:18px;padding:8px 15px;font-weight:900;font-size:15.5px;cursor:pointer;font-family:inherit}
+.chip.sel{background:#128c7e;color:#fff;box-shadow:0 3px 10px rgba(18,140,126,.45)}
+#readySearch{width:100%;border:2px solid #b2dfdb;border-radius:14px;padding:11px 14px;font-size:16px;font-family:inherit;outline:none;margin-top:9px;background:#fff}
+@media(max-width:560px){#composer{gap:5px;padding:7px}.cbtn{width:44px;height:44px;font-size:20px}#txt{padding:11px 12px}.readyGrid{grid-template-columns:repeat(2,1fr);gap:13px;padding:15px 12px 24px}.readyPick .readySym{font-size:40px}.readyPick .readyTxt{font-size:16.5px}.readyPick .readyTxt.long{font-size:14px}.readyPick .readyTxt.xlong{font-size:12.8px}}
 </style>
 </head>
 <body>
@@ -126,7 +152,7 @@ header .sub{font-size:12px;opacity:.9}
       <button style="background:#eee" onclick="stopVoiceRecord(false)">✕ إلغاء</button></div>
     <div id="composer">
       <button class="cbtn" onclick="showAttachMenu()" title="إضافة ملف أو صورة أو كتاب">📎</button>
-      <button class="cbtn" onclick="showReadyCards()" title="رسائل وصور جاهزة">🎁</button>
+      <button class="cbtn" onclick="showReadyCards()" title="رسائل جاهزة مبهرة">🎁</button>
       <textarea id="txt" rows="1" placeholder="اكتب رسالة..."></textarea>
       <button class="cbtn" id="micBtn" onclick="startVoiceRecord()" title="رسالة صوتية">🎤</button>
       <button class="cbtn" id="sendBtn" onclick="sendText()" title="إرسال">📤</button>
@@ -142,13 +168,15 @@ header .sub{font-size:12px;opacity:.9}
 </div></div>
 
 <div class="modal" id="menuModal"><div class="card" id="menuCard"></div></div>
-<div class="modal" id="readyModal"><div class="card">
-  <h2>🎁 رسائل وصور جاهزة</h2>
-  <p style="text-align:center;margin:4px 0">مئة صورة كبيرة أنيقة — اضغط الصورة فتُرسل فوراً إلى هذه المحادثة.</p>
-  <input id="readySearch" type="search" placeholder="ابحث: سلام، دعاء، شكر، بحر..." oninput="renderReadyCards()">
-  <div class="chips" id="readyChips"></div>
-  <div class="readyGrid" id="readyGrid"></div>
-  <button class="bigbtn gray" onclick="closeReadyCards()">إغلاق</button>
+<div class="modal" id="readyModal"><div class="card readySheet">
+  <div class="readyHead">
+    <div class="readyHeadRow"><h2>🎁 رسائل جاهزة مبهرة</h2>
+      <button class="readyClose" onclick="closeReadyCards()" title="إغلاق">✕</button></div>
+    <input id="readySearch" type="search" placeholder="ابحث: دعاء، حديث، فزورة، ضحك..." oninput="renderReadyCards()">
+    <div class="chips" id="readyChips"></div>
+    <div id="readyCount"></div>
+  </div>
+  <div class="readyGrid" id="readyGrid" onscroll="readyScroll(this)"></div>
 </div></div>
 
 <div id="callScr">
@@ -166,7 +194,7 @@ header .sub{font-size:12px;opacity:.9}
    with the room key). Calls are WebRTC mesh: media flows directly
    between devices, encrypted by WebRTC (DTLS-SRTP). No phone
    numbers, no accounts; messages live only on the family devices. */
-var APP_VERSION=5;
+var APP_VERSION=6;
 var updNew=false;
 var ROOM="b418e6f3f86433269598700f53771378";
 var MEMBERS=[
@@ -212,6 +240,288 @@ READY_GROUPS.forEach(function(g,gi){g[3].forEach(function(text,i){
   READY_CARDS.push({id:"card-"+(gi*10+i+1),cat:g[0],text:text,
     sym:READY_SYMBOLS[g[0]][i],c1:g[2][0],c2:g[2][1]})})});
 function readyCard(id){for(var i=0;i<READY_CARDS.length;i++)if(READY_CARDS[i].id===id)return READY_CARDS[i];return null}
+/* ===== Ready messages v6: 8 sections x 1000 models, directed to
+   the family ("أتمنى لكم...، الله يحفظكم، شدوا حيلكم"), dazzling
+   transparent glass shapes (circle/heart/square/triangle/diamond/
+   hexagon/arch/blob/star). Cards travel by id only ("rc:dua:537")
+   so every device renders the identical model; old "card-N" ids
+   from v5 still render from READY_CARDS above. Hadith models cycle
+   50 famous authentic short hadiths with their sources under 10
+   directed introductions x 2 closings = 1000 models, so nothing is
+   ever attributed to the Prophet ﷺ that he did not say. Riddles:
+   the answer shows only on the sender's device. */
+var READY_SHAPES=["circle","heart","square","triangle","diamond","hex","arch","blob","star","oval"];
+var READY_SECTIONS=[
+ {key:"dua",name:"الدعاء",icon:"🤲",
+  syms:["🤲","🕊️","🌿","✨","🌙","💚","🌸","☀️","🕌","🌼"],
+  pals:[[[6,95,70],[16,185,129]],[[20,83,45],[34,197,94]],[[12,74,110],[56,189,248]],[[88,28,135],[192,132,252]],[[154,52,18],[251,146,60]],[[19,78,74],[45,212,191]]]},
+ {key:"tahnia",name:"التهنئة",icon:"🎉",
+  syms:["🎉","🌹","🌻","🎈","💐","🌈","☀️","🌺","✨","🎁"],
+  pals:[[[190,24,93],[236,72,153]],[[217,119,6],[245,158,11]],[[124,58,237],[219,39,119]],[[2,132,199],[34,211,238]],[[22,163,74],[163,230,53]],[[220,38,38],[251,146,60]]]},
+ {key:"hadith",name:"الحديث",icon:"📜",
+  syms:["📜","🌙","🕌","✨","📖","🕊️","🌿","💚","⭐","🌸"],
+  pals:[[[120,53,15],[217,119,6]],[[69,26,3],[180,83,9]],[[20,83,45],[22,163,74]],[[30,58,138],[59,130,246]],[[88,28,135],[168,85,247]],[[12,74,110],[14,165,233]]]},
+ {key:"hikma",name:"الحكمة",icon:"💡",
+  syms:["💡","🌟","🦉","🌳","🔭","✨","🕯️","🌅","🍃","💎"],
+  pals:[[[180,83,9],[234,179,8]],[[30,41,59],[100,116,139]],[[19,78,74],[20,184,166]],[[76,29,149],[167,139,250]],[[154,52,18],[249,115,22]],[[22,101,52],[74,222,128]]]},
+ {key:"amthal",name:"الأمثال",icon:"🌿",
+  syms:["🌿","🌳","🏡","🌾","🍀","🌴","🪴","🌻","🐪","🏺"],
+  pals:[[[54,83,20],[132,204,22]],[[120,53,15],[202,138,4]],[[19,78,74],[52,211,153]],[[113,63,18],[234,179,8]],[[22,101,52],[34,197,94]],[[124,45,18],[251,146,60]]]},
+ {key:"fukaha",name:"الفكاهة",icon:"🎭",
+  syms:["🎭","🎈","🎪","🍉","🎨","🪁","🎠","🍦","🎲","🃏"],
+  pals:[[[219,39,119],[251,113,133]],[[234,88,12],[251,191,36]],[[37,99,235],[56,189,248]],[[22,163,74],[190,242,100]],[[147,51,234],[240,171,252]],[[220,38,38],[252,165,165]]]},
+ {key:"fawazir",name:"الفوازير",icon:"🧩",
+  syms:["🧩","🔍","🗝️","❓","💭","🎯","🔐","🧠","🪄","🎩"],
+  pals:[[[76,29,149],[139,92,246]],[[12,74,110],[56,189,248]],[[134,25,143],[232,121,249]],[[19,78,74],[45,212,191]],[[154,52,18],[251,146,60]],[[30,58,138],[96,165,250]]]},
+ {key:"manasabat",name:"المناسبات",icon:"🎊",
+  syms:["🎊","🎉","🌙","🕌","🎓","🏆","💐","🎂","✨","🎁"],
+  pals:[[[124,58,237],[236,72,153]],[[190,24,93],[251,113,133]],[[217,119,6],[250,204,21]],[[4,120,87],[52,211,153]],[[29,78,216],[96,165,250]],[[194,65,12],[251,146,60]]]}
+];
+function readySection(key){for(var i=0;i<READY_SECTIONS.length;i++)if(READY_SECTIONS[i].key===key)return READY_SECTIONS[i];return null}
+var DUA_OPEN=["الله يحفظكم","ربنا يبارك فيكم","الله يرضى عنكم","ربنا يسعدكم","الله يوفقكم","ربنا يحميكم من كل شر","الله يشرح صدوركم","ربنا يرزقكم من واسع فضله","الله يجبر خواطركم","ربنا يطمن قلوبكم","الله ينور دروبكم","ربنا ييسر أموركم","الله يعافيكم ويقويكم","ربنا يفرح قلوبكم","الله يثبت خطاكم على الخير","ربنا يجمعنا دائماً على الخير","الله يبارك في أعماركم","ربنا يحقق لكم ما تتمنون","الله يجعل لكم من كل هم فرجاً","ربنا يفتح لكم أبواب رحمته"];
+var DUA_MID=["ويملأ أيامكم سعادة ورضا","ويبارك في صحتكم وعافيتكم","ويجعل النجاح حليفكم في كل خطوة","ويحفظكم من كل سوء ومكروه","ويرزقكم راحة البال وطمأنينة القلب","ويكتب لكم الخير حيثما كنتم","ويجعل بيوتكم عامرة بالمحبة والسكينة","ويوفقكم في دراستكم وعملكم وحياتكم","ويبارك في ذريتكم وأهليكم","ويجعل لكم نوراً في الدنيا والآخرة"];
+var DUA_CLOSE=["يا أغلى الناس","يا أحباب قلبي","دائماً وأبداً بإذن الله","في كل وقت وحين","اليوم وغداً وكل يوم"];
+var TAH_OPEN=["أتمنى لكم","أهديكم من قلبي","أبعث لكم مع كل محبتي","أرسل لكم","أقول لكم من كل قلبي: لكم","أدعو لكم بـ","أتمنى من الله لكم","أهدي إليكم","أبعث إليكم أطيب","أرسل إليكم أجمل"];
+var TAH_WISH=["يوماً طيباً","حياة سعيدة","صباحاً مشرقاً بالنور","مساءً هادئاً مطمئناً","أسبوعاً موفقاً مباركاً","أياماً مليئة بالفرح","صحة وعافية دائمة","نجاحاً يليق بكم","راحة بال وطمأنينة قلب","سعادة لا تنتهي","خيراً وبركة في كل خطوة","ابتسامة لا تغيب عن وجوهكم","قلوباً مطمئنة راضية","رزقاً واسعاً حلالاً طيباً","توفيقاً في الدراسة والعمل","محبة تجمعنا دائماً","أملاً جديداً كل صباح","نوراً يملأ دروبكم","فرحاً يسكن بيوتكم","عمراً مديداً في طاعة الله"];
+var TAH_CLOSE=["يا أحبابي","يا أغلى الناس","مليئاً بالخير والبركة","تشرق فيه ابتساماتكم","يا نور عيني"];
+var TAH_SPECIAL=["أتمنى لكم يوماً طيباً يا أحبابي","أتمنى لكم حياة سعيدة مليئة بالفرح","شدوا حيلكم، ربنا معاكم دائماً","الله يحفظكم يا أغلى الناس","أنا فخور بكم دائماً، واصلوا التقدم","صباحكم نور وسرور يا أحباب قلبي","مساءكم ورد وياسمين يا أجمل عائلة","ربنا معاكم في كل خطوة، لا تخافوا","ابتسموا، فابتسامتكم أجمل ما في الدنيا","أنتم سندي وفرحتي، حفظكم الله لي"];
+var MAN_OCC=["عيد الفطر المبارك","عيد الأضحى المبارك","شهر رمضان الكريم","يوم الجمعة المبارك","العام الجديد","النجاح والتفوق","عيد ميلادكم","التخرج","الوظيفة الجديدة","البيت الجديد","الشفاء والعافية","السفر والعودة بالسلامة","الزواج المبارك","المولود الجديد","ليلة القدر","يوم عرفة","المولد النبوي الشريف","بداية العام الدراسي","الإجازة السعيدة","كل مناسبة جميلة"];
+var MAN_TPL=["كل عام وأنتم بخير بمناسبة {o}","أهنئكم من قلبي بمناسبة {o}","مبارك عليكم {o} يا أحبابي","أجمل التهاني لكم بمناسبة {o}","بمناسبة {o} أهديكم أطيب الأمنيات"];
+var MAN_WISH=["أعاده الله عليكم بالخير واليمن والبركات","جعله الله بداية خير وسعادة لكم","بارك الله لكم فيه وحفظكم من كل شر","تقبل الله منكم صالح الأعمال","أتمنى لكم فيه الصحة والعافية وراحة البال","جعله الله عام فرح ونجاح وتوفيق لكم","أسعد الله قلوبكم وحقق لكم ما تتمنون","دامت أفراحكم عامرة وبيوتكم مليئة بالنور","كل عام وأنتم إلى الله أقرب","أطيب الأمنيات لكم ولأهليكم جميعاً"];
+var HADITHS=[
+["إنما الأعمال بالنيات، وإنما لكل امرئ ما نوى","متفق عليه"],
+["الدين النصيحة","رواه مسلم"],
+["الطهور شطر الإيمان، والحمد لله تملأ الميزان","رواه مسلم"],
+["خيركم من تعلم القرآن وعلمه","رواه البخاري"],
+["المسلم من سلم المسلمون من لسانه ويده","متفق عليه"],
+["لا يؤمن أحدكم حتى يحب لأخيه ما يحب لنفسه","متفق عليه"],
+["من كان يؤمن بالله واليوم الآخر فليقل خيراً أو ليصمت","متفق عليه"],
+["البر حسن الخلق، والإثم ما حاك في صدرك","رواه مسلم"],
+["اتق الله حيثما كنت، وأتبع السيئة الحسنة تمحها، وخالق الناس بخلق حسن","رواه الترمذي"],
+["أحب الأعمال إلى الله أدومها وإن قل","متفق عليه"],
+["يسروا ولا تعسروا، وبشروا ولا تنفروا","متفق عليه"],
+["من صلى البردين دخل الجنة","متفق عليه"],
+["الكلمة الطيبة صدقة","متفق عليه"],
+["تبسمك في وجه أخيك لك صدقة","رواه الترمذي"],
+["خيركم خيركم لأهله، وأنا خيركم لأهلي","رواه الترمذي"],
+["من لا يرحم لا يُرحم","متفق عليه"],
+["الراحمون يرحمهم الرحمن، ارحموا من في الأرض يرحمكم من في السماء","رواه الترمذي"],
+["إن الله طيب لا يقبل إلا طيباً","رواه مسلم"],
+["دع ما يريبك إلى ما لا يريبك","رواه الترمذي"],
+["من حسن إسلام المرء تركه ما لا يعنيه","رواه الترمذي"],
+["لا ضرر ولا ضرار","رواه ابن ماجه"],
+["المؤمن القوي خير وأحب إلى الله من المؤمن الضعيف، وفي كل خير","رواه مسلم"],
+["احرص على ما ينفعك، واستعن بالله ولا تعجز","رواه مسلم"],
+["عجباً لأمر المؤمن، إن أمره كله خير","رواه مسلم"],
+["من قرأ حرفاً من كتاب الله فله به حسنة، والحسنة بعشر أمثالها","رواه الترمذي"],
+["اقرؤوا القرآن فإنه يأتي يوم القيامة شفيعاً لأصحابه","رواه مسلم"],
+["مثل المؤمنين في توادهم وتراحمهم وتعاطفهم مثل الجسد، إذا اشتكى منه عضو تداعى له سائر الجسد بالسهر والحمى","متفق عليه"],
+["من غدا إلى المسجد أو راح أعد الله له في الجنة نزلاً كلما غدا أو راح","متفق عليه"],
+["سبعة يظلهم الله في ظله يوم لا ظل إلا ظله","متفق عليه"],
+["من بنى مسجداً يبتغي به وجه الله بنى الله له مثله في الجنة","متفق عليه"],
+["أقرب ما يكون العبد من ربه وهو ساجد، فأكثروا الدعاء","رواه مسلم"],
+["الدعاء هو العبادة","رواه الترمذي"],
+["من قال سبحان الله وبحمده في يوم مائة مرة حطت خطاياه وإن كانت مثل زبد البحر","متفق عليه"],
+["كلمتان خفيفتان على اللسان، ثقيلتان في الميزان: سبحان الله وبحمده، سبحان الله العظيم","متفق عليه"],
+["الصلاة نور، والصدقة برهان، والصبر ضياء","رواه مسلم"],
+["من صام رمضان إيماناً واحتساباً غفر له ما تقدم من ذنبه","متفق عليه"],
+["من قام ليلة القدر إيماناً واحتساباً غفر له ما تقدم من ذنبه","متفق عليه"],
+["العمرة إلى العمرة كفارة لما بينهما، والحج المبرور ليس له جزاء إلا الجنة","متفق عليه"],
+["من حج فلم يرفث ولم يفسق رجع كيوم ولدته أمه","متفق عليه"],
+["تهادوا تحابوا","رواه البخاري في الأدب المفرد"],
+["لا تحاسدوا ولا تناجشوا ولا تباغضوا ولا تدابروا، وكونوا عباد الله إخواناً","رواه مسلم"],
+["المسلم أخو المسلم، لا يظلمه ولا يخذله ولا يحقره","رواه مسلم"],
+["من نفس عن مؤمن كربة من كرب الدنيا نفس الله عنه كربة من كرب يوم القيامة","رواه مسلم"],
+["من سلك طريقاً يلتمس فيه علماً سهل الله له به طريقاً إلى الجنة","رواه مسلم"],
+["إن الله وملائكته وأهل السماوات والأرضين حتى النملة في جحرها ليصلون على معلم الناس الخير","رواه الترمذي"],
+["بلغوا عني ولو آية","رواه البخاري"],
+["خيركم من طال عمره وحسن عمله","رواه الترمذي"],
+["اغتنم خمساً قبل خمس: شبابك قبل هرمك، وصحتك قبل سقمك، وغناك قبل فقرك، وفراغك قبل شغلك، وحياتك قبل موتك","رواه الحاكم"],
+["كن في الدنيا كأنك غريب أو عابر سبيل","رواه البخاري"],
+["من أصبح منكم آمناً في سربه، معافى في جسده، عنده قوت يومه، فكأنما حيزت له الدنيا","رواه الترمذي"]];
+var HADITH_INTRO=["أهديكم هذا الحديث عن النبي ﷺ:","قال رسول الله ﷺ:","من أحاديث النبي ﷺ:","تأملوا حديث النبي ﷺ يا أحبابي:","أبعث لكم حديثاً نبوياً ﷺ جميلاً:","قال نبينا محمد ﷺ:","حديث النبي ﷺ اليوم لكم يا أغلى الناس:","اسمعوا حديث النبي ﷺ واعملوا به:","من هدي النبي ﷺ:","أهدي إليكم هذا الحديث الشريف عن النبي ﷺ:"];
+var HADITH_CLOSE=["اعملوا به يا أحبابي، بارك الله فيكم","جعله الله نوراً لقلوبكم ودروبكم"];
+var HIKMA=[
+"من جد وجد، ومن زرع حصد","الصبر مفتاح الفرج","العلم نور والجهل ظلام","خير الكلام ما قل ودل",
+"الوقت كالسيف إن لم تقطعه قطعك","من حفر حفرة لأخيه وقع فيها","القناعة كنز لا يفنى","الصحة تاج على رؤوس الأصحاء",
+"من طلب العلا سهر الليالي","الاتحاد قوة والتفرق ضعف","الصديق وقت الضيق","من شب على شيء شاب عليه",
+"العقل السليم في الجسم السليم","لا تؤجل عمل اليوم إلى الغد","من راقب الناس مات هماً","الجار قبل الدار والرفيق قبل الطريق",
+"من كثر كلامه كثر خطؤه","الحق يعلو ولا يعلى عليه","من صبر ظفر","الظلم ظلمات يوم القيامة",
+"خير جليس في الزمان كتاب","من تعلم لغة قوم أمن مكرهم","العلم في الصغر كالنقش على الحجر","من أراد العلا هجر القرى",
+"الدنيا ساعة فاجعلها طاعة","من عرف نفسه عرف ربه","الكذب حبله قصير","من حاسب نفسه ربح",
+"الأمانة زينة الإيمان","من تواضع لله رفعه","الغضب أوله جنون وآخره ندم","من لزم الاستغفار جعل الله له من كل هم فرجاً",
+"الابتسامة مفتاح القلوب","من زرع المعروف حصد الشكر","العجلة من الشيطان والتأني من الرحمن","من كتم سره ملك أمره",
+"الرفق ما كان في شيء إلا زانه","من أحب شيئاً أكثر من ذكره","الفراغ مفسدة للمرء","من طلب صديقاً بلا عيب بقي بلا صديق",
+"الحياء شعبة من الإيمان","من يزرع الشوك لا يحصد العنب","العلم بلا عمل كالشجر بلا ثمر","من عاشر قوماً أربعين يوماً صار منهم",
+"الستر على الناس عبادة","من أصلح ما بينه وبين الله أصلح الله ما بينه وبين الناس","القلب مرآة صاحبه","من حفظ لسانه حفظ كرامته",
+"الرضا بالمقسوم عبادة","من أراد أن يسلم فليزم الصمت"];
+var HIKMA_INTRO=["أهديكم هذه الحكمة:","تذكروا دائماً يا أحبابي:","خذوا مني هذه الكلمة:","حكمة اليوم لكم:","أبعث لكم حكمة جميلة:","فكروا في هذه الحكمة:","من أجمل الحكم:","أقول لكم يا أغلى الناس:","حكمة أهديها إليكم:","تأملوا معي:"];
+var HIKMA_CLOSE=["خلوها في بالكم دائماً يا أحبابي","شدوا حيلكم، ربنا معاكم"];
+var AMTHAL=[
+"اللي يزرع يحصد","الصبر طيب","الوقت من دهب","القرد في عين أمه غزال","اللي ما يعرفش يقول عدس",
+"إيد لوحدها ما تسقفش","الجار للجار ولو جار","من قدم السبت لقى الحد قدامه","اللي في إيده القلم ما يكتبش نفسه من الأشقيا",
+"عصفور في اليد خير من عشرة على الشجرة","اللي يخاف من العفريت يطلع له","باب النجار مخلع","اللي تحسبه موسى يطلع فرعون",
+"امشي عدل يحتار عدوك فيك","اللي له ظهر ما ينضربش على بطنه","يا بخت من زار وخفف","اللي يعيش ياما يشوف",
+"ابن الوز عوام","اللي ما لوش كبير يشتري له كبير","الحلو ما يكملش","اللي يتلسع من الشوربة ينفخ في الزبادي",
+"من حفر حفرة لأخيه وقع فيها","اللي يصبر ينول","الغالي تمنه فيه","اللي أوله شرط آخره نور",
+"خد من التل يختل","اللي ما يشوفش من الغربال يبقى أعمى","يا واخد القرد على ماله يروح المال ويبقى القرد على حاله",
+"اللي ياكل على ضرسه ينفع نفسه","اسأل مجرب ولا تسأل طبيب","اللي في قلبه على لسانه","من شابه أباه فما ظلم",
+"اللي يخبط على الباب يسمع الجواب","العين بصيرة والإيد قصيرة","اللي يمشي على مهله يوصل","الكتاب باين من عنوانه",
+"اللي معاه قرش محيره يشتري حمام ويطيره","من طلع من داره اتقل مقداره","اللي ما يعرف الصقر يشويه","الضحك من غير سبب قلة أدب",
+"اللي يزرع الريح يحصد العاصفة","يا داخل بين البصلة وقشرتها ما ينوبك إلا ريحتها","اللي له عينين وراس يعمل زي ما تعمل الناس",
+"السر في بير","اللي يخاف يسلم","من عاشر القوم أربعين يوم صار منهم","اللي يضحك أخيراً يضحك كثيراً",
+"خير البر عاجله","اللي بيته من إزاز ما يحدفش الناس بالطوب","من شب على شيء شاب عليه"];
+var AMTHAL_INTRO=["مثل يقول:","قالوا في الأمثال:","خذوا الحكمة من هذا المثل:","مثل من تراثنا الجميل:","أهديكم هذا المثل:","اسمعوا هذا المثل يا أحبابي:","من أمثال أجدادنا:","مثل اليوم لكم:","فكروا في هذا المثل:","أبعث لكم مثلاً جميلاً:"];
+var AMTHAL_CLOSE=["خلوه في بالكم يا أحبابي","ربنا معاكم في كل خطوة"];
+var FUKAHA=[
+"مرة كتاب راح للدكتور، قال له: عندي صفحات كتير ومش قادر أقلبها!",
+"ليه السمكة ما بتخافش من المية؟ لأنها عايشة فيها ومبسوطة!",
+"مرة قلم قال للورقة: أنا بكتب وأنت بتستحملي، إحنا فريق واحد!",
+"ليه الساعة دايماً مستعجلة؟ لأنها خايفة الوقت يعديها!",
+"مرة شجرة قالت للهوا: هزني براحتك، أنا جذوري ثابتة!",
+"ليه الكمبيوتر راح للدكتور؟ قال له: عندي فيروس ومحتاج تحديث!",
+"مرة لمبة قالت لصاحبتها: أنا منورة الدنيا وأنت لسه نايمة!",
+"ليه القمر بيظهر بالليل بس؟ لأنه بيحب الهدوء والنجوم!",
+"مرة مفتاح قال للباب: من غيري ما حدش يعرف يدخلك!",
+"ليه البحر دايماً هادي؟ لأنه شايل هموم الدنيا وبيضحك بالموج!",
+"مرة ساعة منبه قالت: أنا بصحي الناس وهم بيكرهوني، دي مهنتي!",
+"ليه النحلة شاطرة؟ لأنها بتشتغل وبتطلع عسل!",
+"مرة مراية قالت: أنا بقول الحقيقة دايماً، عشان كده الناس بتحبني!",
+"ليه الطيارة ما بتتعبش؟ لأنها دايماً فوق السحاب ومبسوطة!",
+"مرة كرسي قال: أنا شايل الناس كلها ومحدش بيقولي شكراً!",
+"ليه الشمس بتطلع بدري؟ لأنها بتحب تصحي الدنيا كلها!",
+"مرة تلاجة قالت: أنا بحفظ الأكل وباردة الأعصاب!",
+"ليه القلم الرصاص حزين؟ لأن حياته بتقصر كل ما يكتب!",
+"مرة شنطة قالت: أنا شايلة هموم المدرسة كلها على ضهري!",
+"ليه العصافير بتغني الصبح؟ لأنها بتحمد ربنا على يوم جديد!",
+"مرة نضارة قالت: أنا بوضح الرؤية وبخلي الدنيا أوضح!",
+"ليه الموبايل دايماً مشغول؟ لأن كل الناس عايزاه في نفس الوقت!",
+"مرة جزمة قالت لصاحبتها: إحنا دايماً ماشيين مع بعض!",
+"ليه الوردة حلوة؟ لأنها بتفتح قلبها للدنيا كلها!",
+"مرة مروحة قالت: أنا بهوي على الناس وهم مبسوطين!",
+"ليه القطة بتحب تنام؟ لأنها بتحلم بسمك كتير!",
+"مرة عجلة قالت: أنا بلف الدنيا ومش بتعب!",
+"ليه الكوباية فاضية حزينة؟ لأنها مستنية تتملي بالخير!",
+"مرة باب قال: أنا بفتح وبقفل، ودي حياتي كلها!",
+"ليه النجمة بتلمع؟ لأنها فرحانة بنورها في السما!",
+"مرة مسطرة قالت: أنا مستقيمة دايماً ومبحبش العوج!",
+"ليه السفينة ما بتغرقش؟ لأنها بتعرف تعوم وتتوكل على الله!",
+"مرة شمعة قالت: أنا بنور لغيري حتى لو دوبت!",
+"ليه البطيخة كبيرة؟ لأن قلبها أحمر وحلو!",
+"مرة مكنسة قالت: أنا بنضف الدنيا ومحدش بيقدرني!",
+"ليه العسل غالي؟ لأنه تعب النحل كله!",
+"مرة مخدة قالت: أنا بحضن الأحلام كل ليلة!",
+"ليه القطر سريع؟ لأنه ماشي على قضبان ومش بيتلخبط!",
+"مرة فرشة أسنان قالت: أنا بحارب التسوس كل يوم!",
+"ليه البرتقالة مبسوطة؟ لأنها مليانة فيتامين وطاقة!",
+"مرة حلة قالت: أنا بطبخ الأكل وريحتي حلوة!",
+"ليه الغيمة بتمطر؟ لأنها عايزة تروي الأرض وتفرح الزرع!",
+"مرة ساعة يد قالت: أنا معاك في كل وقت!",
+"ليه الفراشة جميلة؟ لأنها صبرت في الشرنقة لحد ما طارت!",
+"مرة كورة قالت: أنا بلف وبدور وكل الناس بتلعب بيا!",
+"ليه الشاي سخن؟ لأنه بيحب يدفي القلوب في الشتا!",
+"مرة مظلة قالت: أنا بحميكم من المطر والشمس!",
+"ليه الجبل ثابت؟ لأنه صابر وواقف بشموخ!",
+"مرة بطارية قالت: أنا الطاقة اللي بتشغل الدنيا!",
+"ليه الضحكة حلوة؟ لأنها بتعدي وبتفرح كل اللي حواليها!"];
+var FUKAHA_INTRO=["اضحكوا معايا يا أحبابي:","نكتة خفيفة على الماشي:","ابتسموا، دي ليكم:","ضحكة من القلب لكم:","أهديكم ضحكة جميلة:","اسمعوا دي وابتسموا:","فكاهة اليوم لكم:","عشان ضحكتكم بالدنيا:","خدوا دي مني:","يلا نضحك سوا:"];
+var FUKAHA_CLOSE=["ربنا يديم ضحكتكم يا أحبابي","ضحكتكم أجمل ما في الدنيا"];
+var FAWAZIR=[
+["ما هو الشيء الذي له أسنان ولا يعض؟","المشط"],
+["ما هو الشيء الذي يمشي بلا رجلين ويدخل الأذن؟","الصوت"],
+["ما هو الشيء الذي كلما أخذت منه كبر؟","الحفرة"],
+["ما هو البيت الذي ليس فيه أبواب ولا نوافذ؟","بيت الشعر"],
+["ما هو الشيء الذي له عين واحدة ولا يرى؟","الإبرة"],
+["ما هو الشيء الذي يصعد ولا ينزل أبداً؟","العمر"],
+["ما هو الشيء الذي أمامك دائماً ولا تراه؟","المستقبل"],
+["ما هو الشيء الذي يملأ الغرفة ولا يشغل مكاناً؟","النور"],
+["ما هو الشيء الذي له رأس ولا عين له؟","الدبوس"],
+["ما هو الشيء الذي يكتب ولا يقرأ؟","القلم"],
+["ما هو الشيء الذي إذا لمسته صرخ؟","الجرس"],
+["ما هو الشيء الذي له رقبة ولا رأس له؟","الزجاجة"],
+["ما هو الشيء الذي يطير بلا جناحين؟","الوقت"],
+["ما هو الشيء الذي كلما زاد نقص؟","العمر"],
+["ما هو الشيء الذي تراه في الليل ثلاث مرات وفي النهار مرة واحدة؟","حرف اللام"],
+["ما هو الشيء الذي له أوراق وليس شجرة؟","الكتاب"],
+["ما هو الشيء الذي يدور حول البيت ولا يتحرك؟","السور"],
+["ما هو الشيء الذي يقرصك ولا تراه؟","الجوع"],
+["ما هو الشيء الذي إذا وضعته في الثلاجة لا يبرد؟","الفلفل الحار"],
+["ما هو الشيء الذي له قلب ولا ينبض؟","الخس"],
+["ما هو الشيء الذي يسمع بلا أذن ويتكلم بلا لسان؟","الهاتف"],
+["ما هو الشيء الذي يمشي على أربع في الصباح واثنتين في الظهر وثلاث في المساء؟","الإنسان"],
+["ما هو الشيء الذي كل الناس تفعله في نفس الوقت؟","التنفس"],
+["ما هو الشيء الذي له مفتاح ولا يفتح باباً؟","البيانو"],
+["ما هو الشيء الذي إذا أكلته كله استفدت وإذا أكلت نصفه مت؟","السمسم"],
+["ما هو الشيء الذي يولد كبيراً ويموت صغيراً؟","الشمعة"],
+["ما هو الشيء الذي له وجهان ولا يرى؟","العملة"],
+["ما هو الشيء الذي يخترق الزجاج ولا يكسره؟","الضوء"],
+["ما هو الشيء الذي كلما غسلته اتسخ؟","الماء"],
+["ما هو الشيء الذي يرميه الإنسان كلما احتاج إليه؟","شبكة الصيد"],
+["ما هو الشيء الذي له ساق ولا يمشي؟","الشجرة"],
+["ما هو الشيء الذي ينام ولا يستيقظ؟","الرماد"],
+["ما هو الشيء الذي يأكل ولا يشبع؟","النار"],
+["ما هو الشيء الذي إذا شرب مات؟","النار"],
+["ما هو الشيء الذي له جناحان ولا يطير؟","المروحة"],
+["ما هو الشيء الذي يسبقك دائماً ولا تراه؟","ظلك في الظلام"],
+["ما هو الشيء الذي كلما اقتربت منه ابتعد؟","الأفق"],
+["ما هو الشيء الذي له عيون كثيرة ولا يرى؟","البطاطس"],
+["ما هو الشيء الذي يلبس قبعة ولا رأس له؟","القلم"],
+["ما هو الشيء الذي إذا قطعته بكى؟","البصل"],
+["ما هو الشيء الذي يمشي ويقف وليس له أرجل؟","الساعة"],
+["ما هو الشيء الذي له أذن ولا يسمع؟","الكوب"],
+["ما هو الشيء الذي يطير في السماء ويلد ولا يبيض؟","الوطواط"],
+["ما هو الشيء الذي أوله في لبنان وآخره في إسطنبول؟","حرف اللام"],
+["ما هو الشيء الذي إذا ذكرته اختفى؟","الصمت"],
+["ما هو الشيء الذي له خمسة أصابع ولا لحم فيه؟","القفاز"],
+["ما هو الشيء الذي يدخل الماء ولا يبتل؟","الضوء"],
+["ما هو الشيء الذي كلما زاد عندك قل عند غيرك؟","العلم لا ينقص، بل الكلام عنه يزيد"],
+["ما هو الشيء الذي يبكي بلا عيون ويمشي بلا رجلين؟","السحاب"],
+["ما هو الشيء الذي له تاج ولا ملك له؟","الديك"]];
+var FAWAZIR_INTRO=["فزورة لكم يا أذكياء:","مين الشاطر اللي يعرف دي؟","فكروا معايا يا أحبابي:","فزورة اليوم لكم:","أهديكم فزورة جميلة:","يلا نشغل مخنا سوا:","مين يقدر يحل دي؟","فزورة مني ليكم:","تحدي الذكاء لكم:","اسمعوا الفزورة دي:"];
+var FAWAZIR_CLOSE=["مين يعرف الحل؟ جاوبوني هنا","الحل عندي، فكروا وخمنوا"];
+function pick3(a,b,c,idx){var i=idx%a.length,j=Math.floor(idx/a.length)%b.length,k=Math.floor(idx/(a.length*b.length))%c.length;return[i,j,k]}
+function readyMakeCard(secKey,idx){
+  var sec=readySection(secKey);if(!sec||idx<0||idx>=1000)return null;
+  var text="",answer="",source="",p;
+  if(secKey==="dua"){p=pick3(DUA_OPEN,DUA_MID,DUA_CLOSE,idx);
+    text=DUA_OPEN[p[0]]+" "+DUA_MID[p[1]]+" "+DUA_CLOSE[p[2]]}
+  else if(secKey==="tahnia"){
+    if(idx<TAH_SPECIAL.length)text=TAH_SPECIAL[idx];
+    else{p=pick3(TAH_WISH,TAH_OPEN,TAH_CLOSE,idx-TAH_SPECIAL.length);
+      text=TAH_OPEN[p[1]]+" "+TAH_WISH[p[0]]+" "+TAH_CLOSE[p[2]]}}
+  else if(secKey==="manasabat"){p=pick3(MAN_OCC,MAN_WISH,MAN_TPL,idx);
+    text=MAN_TPL[p[2]].replace("{o}",MAN_OCC[p[0]])+"، "+MAN_WISH[p[1]]}
+  else if(secKey==="hadith"){p=pick3(HADITHS,HADITH_INTRO,HADITH_CLOSE,idx);
+    text=HADITH_INTRO[p[1]]+" «"+HADITHS[p[0]][0]+"» — "+HADITH_CLOSE[p[2]];
+    source=HADITHS[p[0]][1]}
+  else if(secKey==="hikma"){p=pick3(HIKMA,HIKMA_INTRO,HIKMA_CLOSE,idx);
+    text=HIKMA_INTRO[p[1]]+" "+HIKMA[p[0]]+" — "+HIKMA_CLOSE[p[2]]}
+  else if(secKey==="amthal"){p=pick3(AMTHAL,AMTHAL_INTRO,AMTHAL_CLOSE,idx);
+    text=AMTHAL_INTRO[p[1]]+" "+AMTHAL[p[0]]+" — "+AMTHAL_CLOSE[p[2]]}
+  else if(secKey==="fukaha"){p=pick3(FUKAHA,FUKAHA_INTRO,FUKAHA_CLOSE,idx);
+    text=FUKAHA_INTRO[p[1]]+" "+FUKAHA[p[0]]+" "+FUKAHA_CLOSE[p[2]]}
+  else if(secKey==="fawazir"){p=pick3(FAWAZIR,FAWAZIR_INTRO,FAWAZIR_CLOSE,idx);
+    text=FAWAZIR_INTRO[p[1]]+" "+FAWAZIR[p[0]][0]+" "+FAWAZIR_CLOSE[p[2]];
+    answer=FAWAZIR[p[0]][1]}
+  var pal=sec.pals[(idx*7+secKey.length)%sec.pals.length];
+  return{id:"rc:"+secKey+":"+idx,sec:secKey,cat:sec.name,idx:idx,text:text,
+    answer:answer,source:source,sym:sec.syms[idx%sec.syms.length],
+    shape:READY_SHAPES[(idx+secKey.length)%READY_SHAPES.length],
+    rgb1:pal[0],rgb2:pal[1]}}
+var READY_CACHE={};
+function readySectionCards(secKey){
+  if(READY_CACHE[secKey])return READY_CACHE[secKey];
+  var list=[];for(var i=0;i<1000;i++)list.push(readyMakeCard(secKey,i));
+  READY_CACHE[secKey]=list;return list}
+function readyCardById(id){
+  if(!id)return null;
+  if(id.indexOf("rc:")===0){var parts=id.split(":");
+    return readyMakeCard(parts[1],parseInt(parts[2],10))}
+  var old=readyCard(id);
+  if(old&&!old.shape){var n=parseInt(String(id).replace("card-",""),10)||1;
+    old.shape=READY_SHAPES[n%READY_SHAPES.length]}
+  return old}
+
 function member(id){for(var i=0;i<MEMBERS.length;i++)if(MEMBERS[i].id===id)return MEMBERS[i];return {id:id,name:id,emoji:"👤",color:"#555"}}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function $(id){return document.getElementById(id)}
@@ -792,7 +1102,7 @@ function showAttachMenu(){
    '<button class="pick" onclick="pickFiles(\'application/pdf,.epub,.mobi,.doc,.docx,.txt\',\'\')">📚 كتاب أو ملف PDF</button>'+
    '<button class="pick" onclick="pickFiles(\'audio/*\',\'\')">🎵 صوت من الجهاز أو تسجيل خارجي</button>'+
    '<button class="pick" onclick="pickFiles(\'*/*\',\'\')">📁 أي ملف من الجهاز</button>'+
-   '<button class="pick" onclick="closeMenu();showReadyCards()">🎁 رسالة أو صورة جاهزة</button>'+
+   '<button class="pick" onclick="closeMenu();showReadyCards()">🎁 رسائل جاهزة مبهرة — ٨٠٠٠ نموذج</button>'+
    '<button class="bigbtn gray" onclick="closeMenu()">إلغاء</button>';
   $("menuCard").innerHTML=h;$("menuModal").style.display="flex"}
 function pickFiles(accept,capture){
@@ -880,33 +1190,78 @@ function saveAttachment(id){
       if(a.remove)a.remove()})})}
 function attachmentSaved(name){toast("✅ حُفظ «"+name+"» في التنزيلات",6000)}
 function attachmentError(){toast("تعذر فتح الملف هنا — جرّب حفظه أولاً",6000)}
-var readyCat="الكل";
+var readyCat="الكل",readyList=[],readyShown=0;
+var READY_BATCH=48;
 function showReadyCards(){
   if(!curConv&&call)curConv=call.conv;
   if(!curConv)return;
   $("readyModal").style.display="flex";renderReadyCards()}
 function closeReadyCards(){$("readyModal").style.display="none"}
-function setReadyCat(cat){readyCat=cat;renderReadyCards()}
-function readyCardHtml(card){
-  return '<div class="readyCard" style="background:linear-gradient(145deg,'+
-    card.c1+","+card.c2+')"><div class="readySym">'+card.sym+
-    '</div><div class="readyTxt">'+esc(card.text)+
-    '</div><div class="readyCat">'+esc(card.cat)+"</div></div>"}
+function setReadyCat(cat){readyCat=cat;renderReadyCards();
+  var g=$("readyGrid");if(g)g.scrollTop=0}
+function readyBg(card){
+  if(card.rgb1)return "linear-gradient(145deg,rgba("+card.rgb1.join(",")+
+    ",.58),rgba("+card.rgb2.join(",")+",.34))";
+  return "linear-gradient(145deg,"+card.c1+","+card.c2+")"}
+function readyCardHtml(card,opts){
+  opts=opts||{};
+  var len=card.text.length;
+  var cls="readyTxt"+(len>150?" xlong":len>85?" long":"");
+  var h='<div class="readyWrap"><div class="readyCard sh-'+(card.shape||"square")+
+    '" style="background:'+readyBg(card)+'"><div class="readySym">'+card.sym+
+    '</div><div class="'+cls+'">'+esc(card.text)+"</div>";
+  if(card.source)h+='<div class="readyCat">'+esc(card.source)+"</div>";
+  else h+='<div class="readyCat">'+esc(card.cat)+"</div>";
+  if(card.answer){
+    if(opts.mine)h+='<div class="readyAns">🔑 الحل (لك وحدك): '+esc(card.answer)+
+      (opts.msgId?' <button onclick="revealRiddle(\''+opts.msgId+'\')">📤 أرسل الحل</button>':"")+"</div>";
+    else if(opts.inChat)h+='<div class="readyAns">🔒 الحل عند المُرسل — فكروا وخمنوا!</div>';
+    else h+='<div class="readyAns">🔑 الحل (لك وحدك): '+esc(card.answer)+"</div>";
+  }
+  return h+"</div></div>"}
+function readyAllCards(){
+  var all=[];
+  READY_SECTIONS.forEach(function(sec){
+    readySectionCards(sec.key).forEach(function(c){all.push(c)})});
+  return all}
 function renderReadyCards(){
-  var cats=["الكل"];READY_GROUPS.forEach(function(g){cats.push(g[0])});
+  var cats=["الكل"].concat(READY_SECTIONS.map(function(x){return x.name}));
   $("readyChips").innerHTML=cats.map(function(c){
+    var sec=READY_SECTIONS.filter(function(x){return x.name===c})[0];
     return '<button class="chip'+(readyCat===c?" sel":"")+
-      '" onclick="setReadyCat(\''+c+'\')">'+esc(c)+"</button>"}).join("");
+      '" onclick="setReadyCat(\''+c+'\')">'+(sec?sec.icon+" ":"🌟 ")+esc(c)+"</button>"}).join("");
   var q=String(($("readySearch")||{}).value||"").trim();
-  var list=READY_CARDS.filter(function(c){
-    return (readyCat==="الكل"||c.cat===readyCat)&&
-      (!q||c.text.indexOf(q)>=0||c.cat.indexOf(q)>=0)});
-  $("readyGrid").innerHTML=list.length?list.map(function(c){
+  var pool;
+  if(readyCat==="الكل")pool=readyAllCards();
+  else{var sec=READY_SECTIONS.filter(function(x){return x.name===readyCat})[0];
+    pool=sec?readySectionCards(sec.key):[]}
+  readyList=q?pool.filter(function(c){
+    return c.text.indexOf(q)>=0||c.cat.indexOf(q)>=0||
+      (c.source&&c.source.indexOf(q)>=0)}):pool;
+  readyShown=0;
+  $("readyGrid").innerHTML="";
+  $("readyCount").textContent=(readyCat==="الكل"?
+    "٨٠٠٠ نموذج — ١٠٠٠ في كل قسم":"١٠٠٠ نموذج في قسم "+readyCat)+
+    (q?" — وجدنا "+readyList.length:"")+" — اضغط أي نموذج فيُرسل فوراً";
+  readyMore()}
+function readyMore(){
+  var grid=$("readyGrid");if(!grid)return;
+  var old=$("readyMoreBtn");if(old&&old.remove)old.remove();
+  if(!readyList.length){grid.innerHTML='<div class="empty">لا نموذج بهذا البحث 🌸</div>';return}
+  var next=readyList.slice(readyShown,readyShown+READY_BATCH);
+  readyShown+=next.length;
+  var h=next.map(function(c){
     return '<button class="readyPick" onclick="sendReadyCard(\''+c.id+'\')">'+
-      readyCardHtml(c)+"</button>"}).join(""):
-    '<div class="empty">لا صورة بهذا البحث 🌸</div>'}
+      readyCardHtml(c,{mine:true})+"</button>"}).join("");
+  if(readyShown<readyList.length)
+    h+='<button class="readyMore" id="readyMoreBtn" onclick="readyMore()">⬇️ عرض المزيد ('+
+      (readyList.length-readyShown)+' نموذجاً باقياً)</button>';
+  grid.insertAdjacentHTML?grid.insertAdjacentHTML("beforeend",h):grid.innerHTML+=h}
+function readyScroll(el){
+  if(el.scrollTop+el.clientHeight>=el.scrollHeight-700&&
+     readyShown<readyList.length)readyMore()}
 function sendReadyCard(cardId){
-  var card=readyCard(cardId);if(!card||!curConv)return;
+  var card=readyCardById(cardId);if(!card||!curConv)return;
   closeReadyCards();
   var m={id:newMsgId(),conv:curConv,from:me,kind:"card",cardId:card.id,
     text:card.text,at:Date.now(),read:true,status:"pending",
@@ -914,7 +1269,19 @@ function sendReadyCard(cardId){
   upsertMsg(curConv,m);
   var sent=publishMsg(m);
   if(sent>0)patchMsg(curConv,m.id,function(x){x.status="sent";x.publishedAt=Date.now()});
-  else toast("⏳ حُفظت الصورة وستُرسل عند عودة الاتصال",5000);
+  else toast("⏳ حُفظت الرسالة وستُرسل عند عودة الاتصال",5000);
+  renderMsgs(true);renderMain()}
+function revealRiddle(msgId){
+  var f=findMsg(msgId);if(!f)return;
+  var card=readyCardById(f.m.cardId);
+  if(!card||!card.answer||f.m.from!==me)return;
+  curConv=f.conv;
+  var m={id:newMsgId(),conv:f.conv,from:me,kind:"text",
+    text:"🔑 حل الفزورة: "+card.answer,at:Date.now(),read:true,
+    status:"pending",deliveredTo:{},readBy:{}};
+  upsertMsg(f.conv,m);
+  var sent=publishMsg(m);
+  if(sent>0)patchMsg(f.conv,m.id,function(x){x.status="sent";x.publishedAt=Date.now()});
   renderMsgs(true);renderMain()}
 
 /* ---------- calls (WebRTC mesh) ---------- */
@@ -1321,7 +1688,7 @@ function renderMsgs(scroll){
     if(day!==lastDay){h+='<div class="daysep"><span>'+esc(day)+"</span></div>";lastDay=day}
     var mine=m.from===me;
     h+='<div style="display:flex"><div class="bub '+(mine?"me":"them")+
-      (m.kind==="file"||m.kind==="card"?" wide":"")+'" '+
+      (m.kind==="file"||m.kind==="card"?" wide":"")+(m.kind==="card"?" cardBub":"")+'" '+
       'oncontextmenu="msgMenu(event,\''+m.id+'\');return false" '+
       'ontouchstart="pressStart(event,\''+m.id+'\')" ontouchend="pressEnd()" ontouchmove="pressEnd()">';
     if(!mine&&curConv==="family")
@@ -1333,8 +1700,8 @@ function renderMsgs(scroll){
         "<span>"+fmtDur(m.dur)+"</span></div>"+
         (m.voiceReady?"":'<div style="font-size:12px;color:#888">⏳ جارٍ وصول الصوت...</div>');
     }else if(m.kind==="card"){
-      var card=readyCard(m.cardId);
-      h+=card?readyCardHtml(card):esc(m.text);
+      var card=readyCardById(m.cardId);
+      h+=card?readyCardHtml(card,{inChat:true,mine:mine,msgId:m.id}):esc(m.text);
     }else if(m.kind==="file"){
       var mime=m.mime||"",pct=attProgress[m.id];
       if(m.fileReady&&mime.indexOf("image/")===0)
