@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Download release assets and place files
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -29,4 +31,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Hanin-All.apk hanin-all/Hanin-All.apk hanin-all/version.json hanin-all/data.js .github/workflows/transfer-hanin-all.yml
           git commit -m "Update Hanin All to version 14"
+          git pull --rebase origin main
           git push
