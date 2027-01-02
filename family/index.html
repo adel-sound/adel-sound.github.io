@@ -200,6 +200,11 @@ header .sub{font-size:12px;opacity:.9}
 .readyPick:active{transform:scale(.96)}
 .readyPick .readySym{font-size:44px}.readyPick .readyTxt{font-size:18px}
 .readyPick .readyTxt.long{font-size:15px}.readyPick .readyTxt.xlong{font-size:13.5px}
+.homeReady{display:block;width:calc(100% - 24px);margin:12px;border:0;border-radius:18px;padding:17px 14px;background:linear-gradient(135deg,#ad1457,#ef6c00 55%,#f9a825);color:#fff;font-family:inherit;font-size:21px;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(173,20,87,.35)}
+.homeReady small{display:block;font-size:13.5px;font-weight:800;opacity:.95;margin-top:3px}
+.homeReady:active{transform:scale(.98)}
+.stickerAdd{display:block;width:100%;margin-top:9px;border:0;border-radius:14px;padding:12px;background:#128c7e;color:#fff;font-family:inherit;font-size:16.5px;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(18,140,126,.35)}
+.stickerHint{text-align:center;color:#075e54;font-weight:800;font-size:13px;margin-top:6px}
 .readyMore{grid-column:1/-1;border:0;border-radius:14px;background:#128c7e;color:#fff;font-size:17px;font-weight:900;padding:14px;cursor:pointer;font-family:inherit}
 .chips{display:flex;gap:7px;overflow-x:auto;padding:9px 1px 3px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -274,6 +279,8 @@ header .sub{font-size:12px;opacity:.9}
   <div class="readyHead">
     <div class="readyHeadRow"><h2>🎁 رسائل جاهزة مبهرة</h2>
       <button class="readyClose" onclick="closeReadyAll()" title="إغلاق">✕</button></div>
+    <button class="stickerAdd" onclick="addWhatsAppStickers()">🫧 أضف ملصقات عائلة عادل إلى واتساب</button>
+    <div class="stickerHint">الشفافة تصل واتساب ملصقاً شفافاً بلا خلفية سوداء — اضغط الزر ثم «إضافة» في واتساب، وبعدها أرسلها من ملصقات واتساب</div>
     <input id="readySearch" type="search" placeholder="ابحث: تهنئة شفاف، رسائل لأصدقائي، أدعية جميلة، حديث، فزورة..." oninput="renderReadyCards()">
     <div class="chips" id="readyChips"></div>
     <div id="readyCount"></div>
@@ -299,7 +306,7 @@ header .sub{font-size:12px;opacity:.9}
    with the room key). Calls are WebRTC mesh: media flows directly
    between devices, encrypted by WebRTC (DTLS-SRTP). No phone
    numbers, no accounts; messages live only on the family devices. */
-var APP_VERSION=23;
+var APP_VERSION=24;
 var updNew=false;
 var ROOM="b418e6f3f86433269598700f53771378";
 var MEMBERS=[
@@ -2448,9 +2455,13 @@ function attachmentSaved(name){toast("✅ حُفظ «"+name+"» في التنز�
 function attachmentError(){toast("تعذر فتح الملف هنا — جرّب حفظه أولاً",6000)}
 var readyCat="الكل",readyList=[],readyShown=0;
 var READY_BATCH=48;
+var readyStandalone=false;
 function showReadyCards(fromAttach){
   if(!curConv&&call)curConv=call.conv;
-  if(!curConv)return;
+  /* v24 (Adel): a big «رسائل جاهزة مبهرة» button on the home
+     screen opens the picker directly, without entering any
+     child's chat; tapping a model there shares it at once. */
+  readyStandalone=!curConv;
   if(fromAttach)$("menuModal").style.display="none";
   $("readyModal").style.display="flex";renderReadyCards();
   navPush("ready",fromAttach?function(){
@@ -2608,7 +2619,9 @@ function renderReadyCards(){
     "٣٠٠٠ نموذج في قسم "+readyCat+" خاصة بـ"+member(me).name+
     " — منها ١٠٠٠ زجاجي و١٠٠٠ ملصقات")+
     (q?" — وجدنا "+readyList.length:"")+
-    " — اضغط أي نموذج فيُرسل فوراً، وزر «مشاركة» يشارك الصورة فقط بلا توقيع وبلا نص تحتها";
+    (readyStandalone?
+     " — اضغط أي نموذج فتشاركه مباشرة على واتساب وغيره، بلا دخول أي محادثة":
+     " — اضغط أي نموذج فيُرسل فوراً، وزر «مشاركة» يشارك الصورة فقط بلا توقيع وبلا نص تحتها");
   readyMore()}
 function readyMore(){
   var grid=$("readyGrid");if(!grid)return;
@@ -2649,7 +2662,7 @@ function stripSignature(text,owner){
   return t.trim()}
 function shareTextForCard(card){
   return stripSignature(card?card.text:"",card?card.owner:"")}
-function drawShareImage(card){
+function drawShareImage(card,forceBg){
   try{
     if(typeof document==="undefined"||!document.createElement)return null;
     var emoji=card.style==="emoji",glass=card.style==="glass",
@@ -2660,10 +2673,11 @@ function drawShareImage(card){
        big vivid calligraphy, roses far from the words. WhatsApp
        flattens an ordinary transparent picture to black, so the
        sticker format is the route that keeps transparency. */
+    var asSticker=emoji&&!forceBg;
     var cv=document.createElement("canvas");
-    cv.width=emoji?512:1080;cv.height=emoji?512:1080;
+    cv.width=asSticker?512:1080;cv.height=asSticker?512:1080;
     var x=cv.getContext&&cv.getContext("2d");if(!x)return null;
-    if(emoji)x.scale(512/1080,512/1080);
+    if(asSticker)x.scale(512/1080,512/1080);
     function rgb(a,al){return "rgba("+a[0]+","+a[1]+","+a[2]+","+(al==null?1:al)+")"}
     function mixWhite(a,t){return [Math.round(a[0]+(255-a[0])*t),
       Math.round(a[1]+(255-a[1])*t),Math.round(a[2]+(255-a[2])*t)]}
@@ -2674,8 +2688,15 @@ function drawShareImage(card){
        the shiny coloured calligraphy shows big and clear with no
        black. Inside the app it stays fully transparent as before.
        Glass likewise gets an opaque light blend instead of alpha. */
-    if(emoji){
-      /* no background at all: real transparency */
+    if(asSticker){
+      /* no background at all: real transparency (sticker pack) */
+    }else if(emoji){
+      /* v24 alternative picture share: elegant light background,
+         never black, big vivid slanted calligraphy */
+      var eg=x.createLinearGradient(0,0,1080,1080);
+      eg.addColorStop(0,"#fff8e1");eg.addColorStop(.5,"#fce4ec");
+      eg.addColorStop(1,"#e0f2f1");
+      x.fillStyle=eg;x.fillRect(0,0,1080,1080);
     }else{
       var c1=card.rgb1||[255,248,225],c2=card.rgb2||[255,224,178];
       if(glass){c1=mixWhite(c1,0.45);c2=mixWhite(c2,0.30)}
@@ -2709,7 +2730,7 @@ function drawShareImage(card){
        margins; no letter ever leaves the square (Adel's yellow
        card overflowed because the symbol font size leaked into
        the text). The font is re-set before every draw. */
-    var maxW=emoji?800:640;
+    var maxW=emoji?860:640;
     var maxH=emoji?800:700;
     function wrapAt(size){
       x.font="700 "+size+"px 'Traditional Arabic','Amiri','Noto Naskh Arabic',serif";
@@ -2758,8 +2779,11 @@ function drawShareImage(card){
       x.fillStyle=coloured?"#5c3a00":"rgba(255,255,255,.92)";
       x.fillText(card.source,540,980)}
     if(!cv.toDataURL)return null;
-    if(emoji){
-      var webp=cv.toDataURL("image/webp",0.92);
+    if(asSticker){
+      /* WhatsApp static sticker: 512x512 WebP, at most 100KB */
+      var q=0.92,webp=cv.toDataURL("image/webp",q);
+      while(webp&&webp.length>133000&&q>0.45){q-=0.12;
+        webp=cv.toDataURL("image/webp",q)}
       if(webp&&webp.indexOf("data:image/webp")===0)return webp;
       return cv.toDataURL("image/png")}
     return cv.toDataURL("image/png");
@@ -2768,13 +2792,28 @@ function shareReadyCard(cardId,ev){
   if(ev&&ev.stopPropagation)ev.stopPropagation();
   if(ev&&ev.preventDefault)ev.preventDefault();
   var card=readyCardById(cardId);if(!card)return;
-  var img=drawShareImage(card);
+  /* v24: an ordinary shared transparent picture is flattened by
+     WhatsApp to a dull BLACK background (Adel's photo), so the
+     transparent design offers the official WhatsApp sticker
+     pack (truly transparent) or an elegant picture share. */
+  if(card.style==="emoji"){
+    var h='<h2>🫧 رسالة شفافة</h2>'+
+      '<p style="text-align:center;font-weight:800">لتصل واتساب شفافة بلا خلفية سوداء اختر الملصق</p>'+
+      '<button class="pick" onclick="closeMenu();addWhatsAppStickers(\''+cardId+'\')">🫧 أضفها ملصقاً شفافاً إلى واتساب</button>'+
+      '<button class="pick" onclick="closeMenu();shareReadyImage(\''+cardId+'\',true)">🖼️ مشاركة كصورة بخلفية أنيقة</button>'+
+      '<button class="pick" onclick="closeMenu()">✕ إلغاء</button>';
+    $("menuCard").innerHTML=h;$("menuModal").style.display="flex";
+    menuLayer="share";navPush("share");return}
+  shareReadyImage(cardId,false)}
+function shareReadyImage(cardId,forceBg){
+  var card=readyCardById(cardId);if(!card)return;
+  var img=drawShareImage(card,forceBg);
   var b64=img?img.split(",")[1]:"";
   var isWebp=!!(img&&img.indexOf("data:image/webp")===0);
   if(!b64){toast("تعذّر تجهيز الصورة هنا، جرّب مرة أخرى",4000);return}
   if(window.Android&&(isWebp?Android.shareSticker:Android.shareImage)){
-    try{if(isWebp)Android.shareSticker(b64);else Android.shareImage(b64);
-      toast(isWebp?"📤 اختر واتساب لتصل شفافة كملصق":"📤 اختر أين تشارك الصورة",4000);return}catch(e){}}
+    try{Android.shareImage(b64);
+      toast("📤 اختر أين تشارك الصورة",4000);return}catch(e){}}
   function downloadImage(){
     try{
       var a=document.createElement("a");
@@ -2793,12 +2832,40 @@ function shareReadyCard(cardId,ev){
         return}}
   }catch(e){}
   downloadImage()}
+/* v24: official WhatsApp sticker pack of the transparent ready
+   messages. Draws up to 12 (the chosen one first), each 512x512
+   transparent WebP within WhatsApp's 100KB limit, and hands them
+   to the native side, which stores the pack and asks WhatsApp to
+   add it. One clear step for Adel: press «إضافة» in WhatsApp. */
+function addWhatsAppStickers(cardId){
+  if(!(window.Android&&Android.addWhatsAppStickerPack)){
+    toast("🫧 ملصقات واتساب الشفافة من تطبيق أندرويد — هنا شاركها كصورة بخلفية أنيقة",6000);
+    return}
+  var cards=[],seen={};
+  if(cardId){var c0=readyCardById(cardId);
+    if(c0&&c0.style==="emoji"){cards.push(c0);seen[c0.id]=1}}
+  readySectionCards("tahniaShafaf").forEach(function(c){
+    if(cards.length<12&&!seen[c.id]){cards.push(c);seen[c.id]=1}});
+  var imgs=[];
+  cards.forEach(function(c){
+    var img=drawShareImage(c,false);
+    if(img&&img.indexOf("data:image/webp")===0)
+      imgs.push(img.split(",")[1])});
+  if(imgs.length<3){toast("تعذّر تجهيز الملصقات هنا، جرّب مرة أخرى",5000);return}
+  try{Android.addWhatsAppStickerPack(JSON.stringify(imgs));
+    toast("🫧 جارٍ تجهيز ملصقات عائلة عادل لواتساب...",5000)}
+  catch(e){toast("تعذّر تجهيز الملصقات هنا",5000)}}
+function stickerPackOpened(n){
+  toast("✅ في واتساب اضغط «إضافة» — ثم أرسل الملصقات الشفافة من ملصقات واتساب ("+n+" ملصقاً)",9000)}
+function stickerPackFailed(){
+  toast("تعذّرت إضافة الملصقات — تأكد أن واتساب مثبّت، أو شاركها كصورة بخلفية أنيقة",7000)}
 function shareMsgCard(id){
   var f=findMsg(id);closeMenu();
   if(f&&f.m.cardId)shareReadyCard(f.m.cardId,null)}
 
 function sendReadyCard(cardId){
-  var card=readyCardById(cardId);if(!card||!curConv)return;
+  var card=readyCardById(cardId);if(!card)return;
+  if(!curConv){shareReadyCard(cardId,null);return}
   closeReadyAll();
   var m={id:newMsgId(),conv:curConv,from:me,kind:"card",cardId:card.id,
     text:card.text,at:Date.now(),read:true,status:"pending",
@@ -3245,7 +3312,9 @@ function lastUnreadOf(conv){var list=msgsOf(conv);
 function renderMain(){
   if(view!=="home")return;
   $("main").style.display="block";$("chatWrap").style.display="none";
-  var h='<div class="sect">المحادثات</div>';
+  var h='<button class="homeReady" onclick="showReadyCards()">🎁 رسائل جاهزة مبهرة'+
+    '<small>ادخل وشاركها مباشرة على واتساب وغيره — بلا دخول أي محادثة</small></button>'+
+    '<div class="sect">المحادثات</div>';
   allConvs().forEach(function(conv){
     var list=msgsOf(conv),last=list[list.length-1],un=unreadOf(conv);
     var av,dot="";
