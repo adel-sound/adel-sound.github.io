@@ -187,6 +187,9 @@ header .sub{font-size:12px;opacity:.9}
 .readyAns{font-size:14px;font-weight:900;background:rgba(0,0,0,.38);border-radius:12px;padding:4px 12px;margin-top:8px;z-index:1;line-height:1.5}
 .readyAns button{border:0;border-radius:10px;background:#25d366;color:#fff;font-weight:900;padding:5px 12px;cursor:pointer;font-family:inherit;font-size:14px}
 #readyModal{padding:8px}
+/* v25: share options must appear ABOVE the ready picker (both were z70 and the picker, later in the page, covered the transparent share menu so the button seemed dead) */
+#menuModal{z-index:90}
+#toast{z-index:96}
 #readyModal .card.readySheet{max-width:840px;width:100%;height:96%;max-height:96%;padding:0;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(160deg,#fdf6e3,#e0f2f1 45%,#fce4ec)}
 .readyHead{flex:0 0 auto;padding:12px 14px 9px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);box-shadow:0 3px 14px rgba(0,0,0,.16);z-index:3}
 .readyHeadRow{display:flex;align-items:center;gap:10px}
@@ -306,7 +309,7 @@ header .sub{font-size:12px;opacity:.9}
    with the room key). Calls are WebRTC mesh: media flows directly
    between devices, encrypted by WebRTC (DTLS-SRTP). No phone
    numbers, no accounts; messages live only on the family devices. */
-var APP_VERSION=24;
+var APP_VERSION=25;
 var updNew=false;
 var ROOM="b418e6f3f86433269598700f53771378";
 var MEMBERS=[
@@ -2791,7 +2794,8 @@ function drawShareImage(card,forceBg){
 function shareReadyCard(cardId,ev){
   if(ev&&ev.stopPropagation)ev.stopPropagation();
   if(ev&&ev.preventDefault)ev.preventDefault();
-  var card=readyCardById(cardId);if(!card)return;
+  var card=readyCardById(cardId);
+  if(!card){toast("تعذّر العثور على هذه الرسالة — افتح الرسائل الجاهزة وجرّب مرة أخرى",5000);return}
   /* v24: an ordinary shared transparent picture is flattened by
      WhatsApp to a dull BLACK background (Adel's photo), so the
      transparent design offers the official WhatsApp sticker
@@ -2806,21 +2810,26 @@ function shareReadyCard(cardId,ev){
     menuLayer="share";navPush("share");return}
   shareReadyImage(cardId,false)}
 function shareReadyImage(cardId,forceBg){
-  var card=readyCardById(cardId);if(!card)return;
+  var card=readyCardById(cardId);
+  if(!card){toast("تعذّر العثور على هذه الرسالة للمشاركة — جرّب من الرسائل الجاهزة",5000);return}
   var img=drawShareImage(card,forceBg);
+  if(!img&&card.style==="emoji"&&!forceBg)img=drawShareImage(card,true);
   var b64=img?img.split(",")[1]:"";
   var isWebp=!!(img&&img.indexOf("data:image/webp")===0);
-  if(!b64){toast("تعذّر تجهيز الصورة هنا، جرّب مرة أخرى",4000);return}
+  if(!b64){toast("تعذّر تجهيز صورة المشاركة هنا — جرّب مرة أخرى أو اختر رسالة أخرى",6000);return}
   if(window.Android&&(isWebp?Android.shareSticker:Android.shareImage)){
-    try{Android.shareImage(b64);
-      toast("📤 اختر أين تشارك الصورة",4000);return}catch(e){}}
+    try{
+      if(isWebp&&Android.shareSticker)Android.shareSticker(b64);
+      else Android.shareImage(b64);
+      toast("📤 اختر أين تشارك الصورة",4000);return;
+    }catch(e){/* fall through to web share / download, never silent */}}
   function downloadImage(){
     try{
       var a=document.createElement("a");
       a.href=img;a.download=isWebp?"رسالة-جاهزة.webp":"رسالة-جاهزة.png";
       document.body.appendChild(a);a.click();a.remove();
       toast("⬇️ نُزّلت الصورة بلا توقيع، شاركها من جهازك",5000);
-    }catch(e){toast("تعذرت المشاركة هنا",4000)}}
+    }catch(e){toast("تعذرت المشاركة هنا — جرّب من تطبيق أندرويد أو اختر رسالة أخرى",6000)}}
   try{
     if(navigator.share&&typeof File!=="undefined"){
       var bin=atob(b64),bytes=new Uint8Array(bin.length);
@@ -2828,7 +2837,9 @@ function shareReadyImage(cardId,forceBg){
       var file=new File([bytes],isWebp?"رسالة-جاهزة.webp":"رسالة-جاهزة.png",
         {type:isWebp?"image/webp":"image/png"});
       if(!navigator.canShare||navigator.canShare({files:[file]})){
-        navigator.share({files:[file]}).catch(function(){});
+        navigator.share({files:[file]}).catch(function(err){
+          if(err&&err.name==="AbortError"){toast("أُلغيت المشاركة",3000);return}
+          downloadImage()});
         return}}
   }catch(e){}
   downloadImage()}
@@ -2837,9 +2848,17 @@ function shareReadyImage(cardId,forceBg){
    transparent WebP within WhatsApp's 100KB limit, and hands them
    to the native side, which stores the pack and asks WhatsApp to
    add it. One clear step for Adel: press «إضافة» in WhatsApp. */
+var pendingStickerCard="";
+function stickerFallbackImage(cardId,why){
+  var id=cardId||pendingStickerCard;
+  if(!id){var cs=readySectionCards("tahniaShafaf");if(cs.length)id=cs[0].id}
+  toast(why+" — أشاركها الآن كصورة بخلفية أنيقة",6000);
+  if(id)shareReadyImage(id,true);
+  else toast("افتح الرسائل الجاهزة واختر رسالة شفافة ثم اضغط مشاركة",6000)}
 function addWhatsAppStickers(cardId){
+  pendingStickerCard=cardId||pendingStickerCard;
   if(!(window.Android&&Android.addWhatsAppStickerPack)){
-    toast("🫧 ملصقات واتساب الشفافة من تطبيق أندرويد — هنا شاركها كصورة بخلفية أنيقة",6000);
+    stickerFallbackImage(cardId,"🫧 ملصقات واتساب الشفافة من تطبيق أندرويد");
     return}
   var cards=[],seen={};
   if(cardId){var c0=readyCardById(cardId);
@@ -2851,17 +2870,19 @@ function addWhatsAppStickers(cardId){
     var img=drawShareImage(c,false);
     if(img&&img.indexOf("data:image/webp")===0)
       imgs.push(img.split(",")[1])});
-  if(imgs.length<3){toast("تعذّر تجهيز الملصقات هنا، جرّب مرة أخرى",5000);return}
+  if(imgs.length<3){stickerFallbackImage(cardId,"تعذّر تجهيز الملصقات الشفافة هنا");return}
   try{Android.addWhatsAppStickerPack(JSON.stringify(imgs));
     toast("🫧 جارٍ تجهيز ملصقات عائلة عادل لواتساب...",5000)}
-  catch(e){toast("تعذّر تجهيز الملصقات هنا",5000)}}
+  catch(e){stickerFallbackImage(cardId,"تعذّر تجهيز الملصقات الشفافة هنا")}}
 function stickerPackOpened(n){
   toast("✅ في واتساب اضغط «إضافة» — ثم أرسل الملصقات الشفافة من ملصقات واتساب ("+n+" ملصقاً)",9000)}
 function stickerPackFailed(){
-  toast("تعذّرت إضافة الملصقات — تأكد أن واتساب مثبّت، أو شاركها كصورة بخلفية أنيقة",7000)}
+  stickerFallbackImage(pendingStickerCard,
+    "تعذّرت إضافة الملصقات — تأكد أن واتساب مثبّت")}
 function shareMsgCard(id){
   var f=findMsg(id);closeMenu();
-  if(f&&f.m.cardId)shareReadyCard(f.m.cardId,null)}
+  if(f&&f.m.cardId)shareReadyCard(f.m.cardId,null);
+  else toast("تعذّرت مشاركة هذه الرسالة — افتح الرسائل الجاهزة وشاركها من هناك",6000)}
 
 function sendReadyCard(cardId){
   var card=readyCardById(cardId);if(!card)return;
