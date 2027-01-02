@@ -1,11 +1,11 @@
-/* عائلة عادل service worker v22:
+/* عائلة عادل service worker v23:
    wakes the closed tablet/iPhone page on Web Push, keeps the red
    badge count in a STABLE state cache (v19 kept it in the versioned
    cache, so every update wiped the count), rings calls with a
    persistent notification + answer/decline, re-subscribes when the
    browser rotates the subscription, and reports its state to the
    in-page diagnostics. */
-const C = 'adel-family-v22';
+const C = 'adel-family-v23';
 const STATE = 'adel-family-state';
 async function stateGet(key) {
   try {
@@ -226,7 +226,7 @@ self.addEventListener('message', e => {
         badgeState: badgeState,
         lastPush: lastPush,
         lastError: await stateGet('last-error'),
-        version: '22'};
+        version: '23'};
       if (e.ports && e.ports[0]) e.ports[0].postMessage(reply);
       else if (e.source) e.source.postMessage(reply);
     })());

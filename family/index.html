@@ -212,6 +212,33 @@ header .sub{font-size:12px;opacity:.9}
 #callPill.ringing{background:#e53935;animation:updpulse 1s infinite}
 #edgeHint{position:fixed;top:50%;z-index:77;width:52px;height:52px;border-radius:50%;background:#075e54;color:#fff;display:none;align-items:center;justify-content:center;font-size:24px;box-shadow:0 3px 12px rgba(0,0,0,.4);pointer-events:none;transform:translateY(-50%)}
 @media(max-width:560px){#composer{gap:5px;padding:7px}.cbtn{width:44px;height:44px;font-size:20px}#txt{padding:11px 12px}.readyGrid{grid-template-columns:repeat(2,1fr);gap:13px;padding:15px 12px 24px}.readyPick .readySym{font-size:40px}.readyPick .readyTxt{font-size:16.5px}.readyPick .readyTxt.long{font-size:14px}.readyPick .readyTxt.xlong{font-size:12.8px}}
+/* v23 (Adel): the same elegant formatting INSIDE the app as in
+   the shared picture, in the picker and in the chat alike.
+   Transparent: slanted, big vivid calligraphy, nothing behind.
+   Every other design: narrower text block + balanced wrapping so
+   a long two-line message becomes three lines and three become
+   four, inside the design, with big vivid writing. */
+.readyCard .readyTxt{max-width:84%;text-wrap:balance}
+.readyCard.emoji{padding:15% 13%}
+.readyCard.emoji .readyTxt{transform:rotate(-4deg);font-size:27px;line-height:1.6;max-width:92%}
+.readyCard.emoji .readyTxt.long{font-size:22px}
+.readyCard.emoji .readyTxt.xlong{font-size:18px}
+.readyPick .readyCard.emoji .readyTxt{font-size:23px}
+.readyPick .readyCard.emoji .readyTxt.long{font-size:19px}
+.readyPick .readyCard.emoji .readyTxt.xlong{font-size:16px}
+.readyCard:not(.emoji) .readyTxt{font-size:21.5px;line-height:1.55}
+.readyCard:not(.emoji) .readyTxt.long{font-size:18px}
+.readyCard:not(.emoji) .readyTxt.xlong{font-size:15.5px}
+.readyPick .readyCard:not(.emoji) .readyTxt{font-size:19px}
+.readyPick .readyCard:not(.emoji) .readyTxt.long{font-size:16px}
+.readyPick .readyCard:not(.emoji) .readyTxt.xlong{font-size:14px}
+@media(max-width:560px){
+.readyPick .readyCard.emoji .readyTxt{font-size:20px}
+.readyPick .readyCard.emoji .readyTxt.long{font-size:17px}
+.readyPick .readyCard.emoji .readyTxt.xlong{font-size:14.5px}
+.readyPick .readyCard:not(.emoji) .readyTxt{font-size:17.5px}
+.readyPick .readyCard:not(.emoji) .readyTxt.long{font-size:15px}
+.readyPick .readyCard:not(.emoji) .readyTxt.xlong{font-size:13.5px}}
 </style>
 </head>
 <body>
@@ -272,7 +299,7 @@ header .sub{font-size:12px;opacity:.9}
    with the room key). Calls are WebRTC mesh: media flows directly
    between devices, encrypted by WebRTC (DTLS-SRTP). No phone
    numbers, no accounts; messages live only on the family devices. */
-var APP_VERSION=22;
+var APP_VERSION=23;
 var updNew=false;
 var ROOM="b418e6f3f86433269598700f53771378";
 var MEMBERS=[
@@ -2625,15 +2652,36 @@ function shareTextForCard(card){
 function drawShareImage(card){
   try{
     if(typeof document==="undefined"||!document.createElement)return null;
-    var cv=document.createElement("canvas");cv.width=1080;cv.height=1080;
-    var x=cv.getContext&&cv.getContext("2d");if(!x)return null;
     var emoji=card.style==="emoji",glass=card.style==="glass",
         sticker=card.style==="sticker";
+    /* v23 clarified by Adel: the transparent design stays TRULY
+       transparent when shared too. It is drawn as a 512x512
+       sticker with real alpha (WebP below), slanted elegantly,
+       big vivid calligraphy, roses far from the words. WhatsApp
+       flattens an ordinary transparent picture to black, so the
+       sticker format is the route that keeps transparency. */
+    var cv=document.createElement("canvas");
+    cv.width=emoji?512:1080;cv.height=emoji?512:1080;
+    var x=cv.getContext&&cv.getContext("2d");if(!x)return null;
+    if(emoji)x.scale(512/1080,512/1080);
     function rgb(a,al){return "rgba("+a[0]+","+a[1]+","+a[2]+","+(al==null?1:al)+")"}
-    if(!emoji){
+    function mixWhite(a,t){return [Math.round(a[0]+(255-a[0])*t),
+      Math.round(a[1]+(255-a[1])*t),Math.round(a[2]+(255-a[2])*t)]}
+    /* v23 (Adel's WhatsApp photo): WhatsApp turns PNG transparency
+       into an ugly BLACK background, so the SHARED picture is never
+       raw alpha. The transparent design is drawn on a very light
+       elegant gradient that imitates transparency, full-bleed, so
+       the shiny coloured calligraphy shows big and clear with no
+       black. Inside the app it stays fully transparent as before.
+       Glass likewise gets an opaque light blend instead of alpha. */
+    if(emoji){
+      /* no background at all: real transparency */
+    }else{
+      var c1=card.rgb1||[255,248,225],c2=card.rgb2||[255,224,178];
+      if(glass){c1=mixWhite(c1,0.45);c2=mixWhite(c2,0.30)}
       var g=x.createLinearGradient(0,0,1080,1080);
-      g.addColorStop(0,rgb(card.rgb1||[255,248,225],glass?0.55:1));
-      g.addColorStop(1,rgb(card.rgb2||[255,224,178],glass?0.75:1));
+      g.addColorStop(0,rgb(c1));g.addColorStop(1,rgb(c2));
+      x.fillStyle="#fffdf5";x.fillRect(0,0,1080,1080);
       x.fillStyle=g;
       if(x.roundRect){x.beginPath();x.roundRect(24,24,1032,1032,90);x.fill()}
       else x.fillRect(24,24,1032,1032);
@@ -2651,21 +2699,37 @@ function drawShareImage(card){
         x.beginPath();x.arc(cx+Math.cos(t)*r,cy+Math.sin(t)*r,r*0.72,0,7);x.fill()}
       x.fillStyle="#d4a020";x.beginPath();x.arc(cx,cy,r*0.55,0,7);x.fill()}
     if(emoji||glass||sticker){
-      flower(70,70,34,"rgba(236,64,122,.9)");flower(1010,70,34,"rgba(244,143,177,.9)");
-      flower(70,1010,34,"rgba(244,143,177,.9)");flower(1010,1010,34,"rgba(216,27,96,.92)")}
+      flower(66,66,30,"rgba(236,64,122,.9)");flower(1014,66,30,"rgba(244,143,177,.9)");
+      flower(66,1014,30,"rgba(244,143,177,.9)");flower(1014,1014,30,"rgba(216,27,96,.92)")}
     var text=shareTextForCard(card);
     var coloured=emoji||glass||sticker;
     x.textAlign="center";x.textBaseline="middle";x.direction="rtl";
-    var size=text.length>150?44:text.length>85?54:64;
+    /* v23: wrap the words onto 3-4 lines and shrink the font step
+       by step until EVERY line fits inside the box with safe
+       margins; no letter ever leaves the square (Adel's yellow
+       card overflowed because the symbol font size leaked into
+       the text). The font is re-set before every draw. */
+    var maxW=emoji?800:640;
+    var maxH=emoji?800:700;
+    function wrapAt(size){
+      x.font="700 "+size+"px 'Traditional Arabic','Amiri','Noto Naskh Arabic',serif";
+      var words=text.split(/\s+/),lines=[],line="";
+      words.forEach(function(w){
+        var trial=line?line+" "+w:w;
+        if(x.measureText(trial).width>maxW&&line){lines.push(line);line=w}
+        else line=trial});
+      if(line)lines.push(line);
+      return lines}
+    var size=emoji?96:88,lines=wrapAt(size);
+    while(size>34&&((lines.length>4&&size>48)||lines.length*size*1.55>maxH||
+        lines.some(function(ln){return x.measureText(ln).width>maxW}))){
+      size-=4;lines=wrapAt(size)}
     x.font="700 "+size+"px 'Traditional Arabic','Amiri','Noto Naskh Arabic',serif";
-    var words=text.split(/\s+/),lines=[],line="";
-    words.forEach(function(w){
-      var trial=line?line+" "+w:w;
-      if(x.measureText(trial).width>820&&line){lines.push(line);line=w}
-      else line=trial});
-    if(line)lines.push(line);
     var lh=size*1.55,y0=540-(lines.length-1)*lh/2;
-    if(!coloured&&card.sym){x.font="90px serif";x.fillText(card.sym,540,150)}
+    if(!coloured&&card.sym){x.font="90px serif";x.fillText(card.sym,540,150);
+      x.font="700 "+size+"px 'Traditional Arabic','Amiri','Noto Naskh Arabic',serif"}
+    if(emoji){x.save();x.translate(540,540);x.rotate(-0.07);
+      x.translate(-540,-540)}
     lines.forEach(function(ln,li){
       var y=y0+li*lh;
       if(coloured){
@@ -2684,11 +2748,21 @@ function drawShareImage(card){
         x.fillStyle=card.gold?"#4a2c00":"#ffffff";
         x.shadowColor="rgba(0,0,0,.25)";x.shadowBlur=5;
         x.fillText(ln,540,y)}});
+    if(emoji)x.restore();
     x.shadowBlur=0;
-    if(card.source){x.font="700 36px 'Traditional Arabic',serif";
+    if(card.source){
+      var ss=36;
+      x.font="700 "+ss+"px 'Traditional Arabic',serif";
+      while(ss>22&&x.measureText(card.source).width>860){ss-=2;
+        x.font="700 "+ss+"px 'Traditional Arabic',serif"}
       x.fillStyle=coloured?"#5c3a00":"rgba(255,255,255,.92)";
       x.fillText(card.source,540,980)}
-    return cv.toDataURL?cv.toDataURL("image/png"):null;
+    if(!cv.toDataURL)return null;
+    if(emoji){
+      var webp=cv.toDataURL("image/webp",0.92);
+      if(webp&&webp.indexOf("data:image/webp")===0)return webp;
+      return cv.toDataURL("image/png")}
+    return cv.toDataURL("image/png");
   }catch(e){return null}}
 function shareReadyCard(cardId,ev){
   if(ev&&ev.stopPropagation)ev.stopPropagation();
@@ -2696,14 +2770,15 @@ function shareReadyCard(cardId,ev){
   var card=readyCardById(cardId);if(!card)return;
   var img=drawShareImage(card);
   var b64=img?img.split(",")[1]:"";
+  var isWebp=!!(img&&img.indexOf("data:image/webp")===0);
   if(!b64){toast("تعذّر تجهيز الصورة هنا، جرّب مرة أخرى",4000);return}
-  if(window.Android&&Android.shareImage){
-    try{Android.shareImage(b64);
-      toast("📤 اختر أين تشارك الصورة",4000);return}catch(e){}}
+  if(window.Android&&(isWebp?Android.shareSticker:Android.shareImage)){
+    try{if(isWebp)Android.shareSticker(b64);else Android.shareImage(b64);
+      toast(isWebp?"📤 اختر واتساب لتصل شفافة كملصق":"📤 اختر أين تشارك الصورة",4000);return}catch(e){}}
   function downloadImage(){
     try{
       var a=document.createElement("a");
-      a.href=img;a.download="رسالة-جاهزة.png";
+      a.href=img;a.download=isWebp?"رسالة-جاهزة.webp":"رسالة-جاهزة.png";
       document.body.appendChild(a);a.click();a.remove();
       toast("⬇️ نُزّلت الصورة بلا توقيع، شاركها من جهازك",5000);
     }catch(e){toast("تعذرت المشاركة هنا",4000)}}
@@ -2711,7 +2786,8 @@ function shareReadyCard(cardId,ev){
     if(navigator.share&&typeof File!=="undefined"){
       var bin=atob(b64),bytes=new Uint8Array(bin.length);
       for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
-      var file=new File([bytes],"رسالة-جاهزة.png",{type:"image/png"});
+      var file=new File([bytes],isWebp?"رسالة-جاهزة.webp":"رسالة-جاهزة.png",
+        {type:isWebp?"image/webp":"image/png"});
       if(!navigator.canShare||navigator.canShare({files:[file]})){
         navigator.share({files:[file]}).catch(function(){});
         return}}
